@@ -1,0 +1,6 @@
+INC-001 warmup r0: correct=True cites=True calls=16 in=145358 $0.012686 49.3s
+INC-001 sentinel r1: correct=True cites=True calls=12 in=138200 $0.010829 40.4s
+INC-008 sentinel r1: correct=True cites=True calls=18 in=186842 $0.013458 53.0s
+INC-016 sentinel r1: correct=False cites=True calls=11 in=75794 $0.010109 41.8s
+inquest.diff.StaleBaseline: sentinel outside the floor on INC-008: rerun the baseline
+INC-008 sentinel: calls 18 against the A/A median 12.5 (+0.44, floor 0.24, outside); input tokens +0.39 (floor 0.39, inside). INC-001 and INC-016 inside on both fields. The arm did not run.
