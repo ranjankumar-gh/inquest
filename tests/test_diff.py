@@ -337,3 +337,45 @@ def test_run_diff_runs_the_arm_and_a_third_repeat_inside_the_floor(
     # The warm-up, the sentinel, two repeats and the third.
     arms = [json.loads(line)["arm"] for line in out.read_text("utf-8").splitlines()]
     assert arms == ["warmup", "sentinel", *["completion-check"] * 3]
+
+
+def test_the_resolvable_effect_is_an_output_of_the_aa() -> None:
+    from inquest.diff import resolvable
+
+    steady = [rec("INC-001", 10) for _ in range(6)]
+    # Calls narrow enough to resolve at some effect; input tokens never.
+    medium = [rec("INC-008", c) for c in (8, 9, 10, 10, 11, 12)]
+    for r, tokens in zip(medium, (1, 1, 1, 100, 100, 100)):
+        r["input_tokens"] = tokens * 1000
+    out = resolvable(steady + medium)
+    assert out["easy"]["model_calls"] == {"effect": 0.25, "k": 1}
+    assert out["easy"]["input_tokens"] == {"effect": 0.25, "k": 1}
+    assert out["medium"]["model_calls"]["effect"] is not None
+    assert out["medium"]["input_tokens"] == {"effect": None, "k": None}
+    counts = repeat_count(steady + medium)
+    assert counts["medium"]["k_by_field"]["input_tokens"] is None
+    assert counts["medium"]["k"] is None
+
+
+def test_inquest_floor_prints_the_resolvable_effect(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from inquest.cli import main
+    from inquest.records import RunRecord
+
+    path = tmp_path / "aa.jsonl"
+    fields = set(RunRecord.__dataclass_fields__)
+    path.write_text(
+        "".join(
+            json.dumps({k: v for k, v in rec("INC-001", c).items() if k in fields})
+            + "\n"
+            for c in (9, 10, 10, 10, 11, 10)
+        ),
+        encoding="utf-8",
+    )
+    out = tmp_path / "floor.txt"
+    assert main(["floor", str(path), "--out", str(out)]) == 0
+    printed = capsys.readouterr().out
+    assert "smallest resolvable effect" in printed
+    assert "easy: model_calls: 25% at k=1" in printed
+    assert out.read_text("utf-8").strip() == printed.strip()

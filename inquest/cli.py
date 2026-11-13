@@ -129,8 +129,12 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--ceiling", type=float, default=5.0)
     sc = sub.add_parser("scorecard")
     sc.add_argument("files", nargs="+")
+    sc.add_argument("--json", action="store_true", help="the full card as JSON")
+    sc.add_argument("--out", default=None, help="also write the printout here")
     fl = sub.add_parser("floor")
     fl.add_argument("file")
+    fl.add_argument("--json", action="store_true", help="every rate as JSON too")
+    fl.add_argument("--out", default=None, help="also write the printout here")
     rs = sub.add_parser("rescore")
     rs.add_argument("file")
     led = sub.add_parser("ledger")
@@ -228,25 +232,22 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.diff import scorecard
         from inquest.records import read
 
+        lines = []
         for f in args.files:
             records = read(Path(f))
             for model in sorted({r["model"] for r in records}):
-                print(f"== {f} on {model}")
+                lines.append(f"== {f} on {model}")
                 card = scorecard(
                     [r for r in records if r["model"] == model], apart=("INC-013",)
                 )
-                print(json.dumps(card, indent=2))
+                lines += _card_table(card)
+                if args.json:
+                    lines.append(json.dumps(card, indent=2))
+        _emit(lines, args.out)
     elif args.cmd == "floor":
-        from inquest.aa import floor_by_grade
-        from inquest.diff import repeat_count
         from inquest.records import read
 
-        records = read(Path(args.file))
-        for name in ("model_calls", "input_tokens", "cost_usd"):
-            print(f"noise floor ({name}):")
-            print(json.dumps(floor_by_grade(records, name), indent=2))
-        print("repeat count (25% effect, 10% false-difference rate, k <= 3):")
-        print(json.dumps(repeat_count(records), indent=2))
+        _emit(_floor_report(read(Path(args.file)), args.json), args.out)
     elif args.cmd == "rescore":
         from inquest.diff import rescore
         from inquest.records import read
@@ -305,6 +306,73 @@ def _per_run(model: str) -> float:
     if not costs:
         raise SystemExit(f"no stored runs of {model} to estimate from; pass --per-run")
     return float(statistics.median(costs))
+
+
+def _emit(lines: list[str], out: str | None) -> None:
+    text = "\n".join(lines)
+    print(text)
+    if out:
+        Path(out).write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
+_CARD = (
+    "runs", "errors_excluded", "correct", "cites_evidence", "parsed", "cold",
+    "model_calls", "input_tokens", "output_tokens", "cost_usd", "cost_plain_usd",
+    "seconds",
+)
+
+
+def _card_table(card: dict[str, dict[str, Any]]) -> list[str]:
+    """The scorecard as text: each grade's summary, then its incidents."""
+    lines = []
+    order = ["easy", "medium", "hard"]
+    for key in sorted(card, key=lambda k: (order.index(k) if k in order else 9, k)):
+        s = card[key]["summary"]
+        t = s["total"]
+        lines.append(
+            f"[{key}] " + "  ".join(f"{n}={s.get(n, '-')}" for n in _CARD)
+            + f"  total ${t['cache_rates']} at cache rates, ${t['plain_input']} "
+            f"as plain input ({t['saving']:.0%} saved)"
+        )
+        for incident, row in card[key]["incidents"].items():
+            lines.append(
+                f"  {incident} " + "  ".join(f"{n}={row.get(n, '-')}" for n in _CARD)
+            )
+    return lines
+
+
+def _floor_report(records: list[dict[str, Any]], full: bool = False) -> list[str]:
+    """Floors per grade, the repeat count, and the smallest resolvable effect."""
+    from inquest.aa import floor_by_grade
+    from inquest.diff import EFFECTS, repeat_count, resolvable
+
+    lines = []
+    for name in ("model_calls", "input_tokens", "cost_usd"):
+        lines.append(f"noise floor ({name}): per grade median / widest, per incident")
+        for key, g in floor_by_grade(records, name).items():
+            lines.append(f"  {key}: {g['median']} / {g['max']}  {g['incidents']}")
+    for effect in EFFECTS:
+        lines.append(
+            f"false-difference rate by k at a {effect:.0%} effect "
+            "(calls / input tokens); k chosen at 10%"
+        )
+        for key, g in repeat_count(records, effect).items():
+            rates = "  ".join(
+                f"k={k}: {r['model_calls']:.3f} / {r['input_tokens']:.3f}"
+                for k, r in g["false_rate"].items()
+            )
+            lines.append(f"  {key}: {rates}  k={g['k']} by field {g['k_by_field']}")
+    lines.append("smallest resolvable effect (of 25/35/50%, k <= 3, rate <= 10%):")
+    for key, fields in resolvable(records).items():
+        cells = "  ".join(
+            f"{n}: "
+            + (f"{f['effect']:.0%} at k={f['k']}" if f["effect"] else "none")
+            for n, f in fields.items()
+        )
+        lines.append(f"  {key}: {cells}")
+    if full:
+        lines.append(json.dumps(repeat_count(records), indent=2))
+    return lines
 
 
 def _diff_table(result: dict[str, Any]) -> str:

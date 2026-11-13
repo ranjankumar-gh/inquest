@@ -4,8 +4,9 @@ Every run carries a fingerprint of the conditions it was measured under. `compar
 lets two run sets differ in the arm only (a harness diff); zero differences is a
 repeatability check, and anything else raises `IncomparableRuns`, naming the
 fields. This is Right-Sized AI's one-variable rule (Chapter 2) applied to an agent
-harness. `scorecard` reads a run set per grade, and `repeat_count` sets how many
-repeats a diff needs from an A/A's spread.
+harness. `scorecard` reads a run set per grade, `repeat_count` sets how many
+repeats a diff needs from an A/A's spread, and `resolvable` reports the smallest
+effect each grade can resolve.
 """
 
 from __future__ import annotations
@@ -50,6 +51,8 @@ JUDGED = ("model_calls", "input_tokens")
 # One incident per grade, one repeat: the check before a cached baseline is reused.
 SENTINELS = ("INC-001", "INC-008", "INC-016")
 CEILING_USD = 5.0
+# The effect sizes a diff may claim, smallest first (Chapter 3's decided set).
+EFFECTS = (0.25, 0.35, 0.50)
 
 
 class IncomparableRuns(ValueError):
@@ -531,7 +534,8 @@ def repeat_count(
     is a diff between identical arms. Its difference of medians, as a fraction of
     the incident's median, is a false difference when it exceeds EFFECT. The
     repeat count is the smallest k whose false-difference rate is at most RATE on
-    every judged field; None when no k up to CAP gets there.
+    every judged field; None when no k up to CAP gets there. `k_by_field` gives
+    the same count for each judged field alone.
     """
     ok = _ok(records)
     out: dict[str, dict[str, Any]] = {}
@@ -564,7 +568,46 @@ def repeat_count(
             (k for k, r in sorted(rates.items()) if all(v <= rate for v in r.values())),
             None,
         )
-        out[key] = {"incidents": incidents, "false_rate": rates, "k": chosen}
+        by_field = {
+            n: next((k for k, r in sorted(rates.items()) if r[n] <= rate), None)
+            for n in JUDGED
+        }
+        out[key] = {
+            "incidents": incidents,
+            "false_rate": rates,
+            "k": chosen,
+            "k_by_field": by_field,
+        }
+    return out
+
+
+def resolvable(
+    records: list[dict[str, Any]],
+    effects: Sequence[float] = EFFECTS,
+    rate: float = 0.10,
+    cap: int = 3,
+    apart: Sequence[str] = ("INC-013",),
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """The smallest effect each grade can resolve, per judged field, from an A/A.
+
+    For each grade and field: the smallest of EFFECTS at which some k <= CAP keeps
+    the false-difference rate at most RATE, and that k; both None when no effect
+    in EFFECTS gets there. A diff on that grade claims nothing smaller.
+    """
+    counts = {e: repeat_count(records, e, rate, cap, apart) for e in effects}
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for key in counts[effects[0]] if effects else {}:
+        out[key] = {}
+        for name in JUDGED:
+            found = next(
+                (
+                    (e, counts[e][key]["k_by_field"][name])
+                    for e in effects
+                    if counts[e][key]["k_by_field"][name] is not None
+                ),
+                (None, None),
+            )
+            out[key][name] = {"effect": found[0], "k": found[1]}
     return out
 
 
