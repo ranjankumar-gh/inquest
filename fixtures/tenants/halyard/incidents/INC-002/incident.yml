@@ -1,0 +1,8 @@
+id: INC-002
+title: Card payments failing
+opened_at: '2027-02-08T14:25:00Z'
+severity: SEV1
+reporter: Every card payment fails with 'payment could not be processed'.
+services_named:
+- payments-gateway
+- checkout-api

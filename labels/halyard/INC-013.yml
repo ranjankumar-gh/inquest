@@ -1,0 +1,16 @@
+id: INC-013
+tenant: halyard
+grade: medium
+root_causes:
+- category: resource_leak
+  component: notification-worker
+  summary: relaymail-client 3.2.0 never returns connections to the pool; throughput
+    falls as the pool drains
+accepted_categories:
+- resource_leak
+evidence:
+- file: deploys.json
+  match: relaymail-client 3.2.0
+- file: logs/notification-worker.log
+  match: pool exhausted
+red_herrings: []

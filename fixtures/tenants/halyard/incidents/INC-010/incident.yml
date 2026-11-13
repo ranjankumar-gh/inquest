@@ -1,0 +1,8 @@
+id: INC-010
+title: Checkout outage
+opened_at: '2027-02-11T12:50:00Z'
+severity: SEV1
+reporter: Checkout is down for almost everyone.
+services_named:
+- checkout-api
+- payments-gateway

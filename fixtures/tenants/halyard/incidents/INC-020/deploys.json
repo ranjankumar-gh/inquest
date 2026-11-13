@@ -1,0 +1,16 @@
+[
+  {
+    "at": "2027-02-14T19:00:00Z",
+    "service": "checkout-api",
+    "version": "v4.12.4",
+    "change": "copy fix on the basket page",
+    "author": "deploy-bot"
+  },
+  {
+    "at": "2027-02-08T20:00:00Z",
+    "service": "checkout-api",
+    "version": "v4.10.0",
+    "change": "bump pricing-sdk 5.0.2 -> pricing-sdk 5.1.0",
+    "author": "deploy-bot"
+  }
+]

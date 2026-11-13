@@ -1,0 +1,8 @@
+id: INC-003
+title: Orders not saving
+opened_at: '2027-02-09T03:45:00Z'
+severity: SEV1
+reporter: Orders fail at the last step; the app says 'try again later'.
+services_named:
+- postgres-orders
+- checkout-api

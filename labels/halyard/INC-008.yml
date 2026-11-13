@@ -1,0 +1,17 @@
+id: INC-008
+tenant: halyard
+grade: medium
+root_causes:
+- category: config_change
+  component: redis-cache
+  summary: redis-cache maxmemory-policy changed from allkeys-lru to noeviction-volatile-ttl,
+    so stock keys are evicted
+accepted_categories:
+- config_change
+evidence:
+- file: changes.json
+  match: maxmemory-policy
+- file: metrics/cache_hit_ratio.csv
+  match: ''
+red_herrings:
+- the inventory-svc v3.8.1 deploy five minutes earlier only changed log format

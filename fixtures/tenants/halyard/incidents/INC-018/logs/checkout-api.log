@@ -1,0 +1,290 @@
+2027-02-14T04:25:00Z INFO checkout-api request ok latency_ms=90 req=r000001
+2027-02-14T04:25:20Z INFO checkout-api request ok latency_ms=30 req=r000002
+2027-02-14T04:25:41Z INFO checkout-api request ok latency_ms=36 req=r000003
+2027-02-14T04:26:02Z INFO checkout-api request ok latency_ms=20 req=r000004
+2027-02-14T04:26:25Z INFO checkout-api request ok latency_ms=33 req=r000005
+2027-02-14T04:26:46Z INFO checkout-api request ok latency_ms=65 req=r000006
+2027-02-14T04:27:07Z INFO checkout-api request ok latency_ms=20 req=r000007
+2027-02-14T04:27:30Z INFO checkout-api request ok latency_ms=62 req=r000008
+2027-02-14T04:27:52Z INFO checkout-api request ok latency_ms=52 req=r000009
+2027-02-14T04:28:12Z INFO checkout-api request ok latency_ms=28 req=r000010
+2027-02-14T04:28:34Z INFO checkout-api request ok latency_ms=55 req=r000011
+2027-02-14T04:28:55Z INFO checkout-api request ok latency_ms=33 req=r000012
+2027-02-14T04:29:18Z INFO checkout-api request ok latency_ms=50 req=r000013
+2027-02-14T04:29:38Z INFO checkout-api request ok latency_ms=25 req=r000014
+2027-02-14T04:30:01Z INFO checkout-api request ok latency_ms=36 req=r000015
+2027-02-14T04:30:24Z INFO checkout-api request ok latency_ms=50 req=r000016
+2027-02-14T04:30:47Z INFO checkout-api request ok latency_ms=61 req=r000017
+2027-02-14T04:31:07Z INFO checkout-api request ok latency_ms=43 req=r000018
+2027-02-14T04:31:28Z INFO checkout-api request ok latency_ms=50 req=r000019
+2027-02-14T04:31:50Z INFO checkout-api request ok latency_ms=29 req=r000020
+2027-02-14T04:32:10Z INFO checkout-api request ok latency_ms=62 req=r000021
+2027-02-14T04:32:31Z INFO checkout-api request ok latency_ms=25 req=r000022
+2027-02-14T04:32:52Z INFO checkout-api request ok latency_ms=56 req=r000023
+2027-02-14T04:33:15Z INFO checkout-api request ok latency_ms=23 req=r000024
+2027-02-14T04:33:36Z INFO checkout-api request ok latency_ms=54 req=r000025
+2027-02-14T04:33:58Z INFO checkout-api request ok latency_ms=77 req=r000026
+2027-02-14T04:34:20Z INFO checkout-api request ok latency_ms=51 req=r000027
+2027-02-14T04:34:42Z INFO checkout-api request ok latency_ms=51 req=r000028
+2027-02-14T04:35:05Z INFO checkout-api request ok latency_ms=31 req=r000029
+2027-02-14T04:35:28Z INFO checkout-api request ok latency_ms=62 req=r000030
+2027-02-14T04:35:49Z INFO checkout-api request ok latency_ms=75 req=r000031
+2027-02-14T04:36:10Z INFO checkout-api request ok latency_ms=51 req=r000032
+2027-02-14T04:36:33Z INFO checkout-api request ok latency_ms=24 req=r000033
+2027-02-14T04:36:56Z INFO checkout-api request ok latency_ms=79 req=r000034
+2027-02-14T04:37:16Z INFO checkout-api request ok latency_ms=43 req=r000035
+2027-02-14T04:37:38Z INFO checkout-api request ok latency_ms=89 req=r000036
+2027-02-14T04:37:59Z INFO checkout-api request ok latency_ms=24 req=r000037
+2027-02-14T04:38:19Z INFO checkout-api request ok latency_ms=56 req=r000038
+2027-02-14T04:38:42Z INFO checkout-api request ok latency_ms=67 req=r000039
+2027-02-14T04:39:03Z INFO checkout-api request ok latency_ms=36 req=r000040
+2027-02-14T04:39:24Z INFO checkout-api request ok latency_ms=62 req=r000041
+2027-02-14T04:39:46Z INFO checkout-api request ok latency_ms=47 req=r000042
+2027-02-14T04:40:07Z INFO checkout-api request ok latency_ms=61 req=r000043
+2027-02-14T04:40:29Z INFO checkout-api request ok latency_ms=61 req=r000044
+2027-02-14T04:40:51Z INFO checkout-api request ok latency_ms=49 req=r000045
+2027-02-14T04:41:11Z INFO checkout-api request ok latency_ms=67 req=r000046
+2027-02-14T04:41:32Z INFO checkout-api request ok latency_ms=26 req=r000047
+2027-02-14T04:41:55Z INFO checkout-api request ok latency_ms=87 req=r000048
+2027-02-14T04:42:18Z INFO checkout-api request ok latency_ms=52 req=r000049
+2027-02-14T04:42:40Z INFO checkout-api request ok latency_ms=42 req=r000050
+2027-02-14T04:43:00Z INFO checkout-api request ok latency_ms=86 req=r000051
+2027-02-14T04:43:21Z INFO checkout-api request ok latency_ms=66 req=r000052
+2027-02-14T04:43:43Z INFO checkout-api request ok latency_ms=33 req=r000053
+2027-02-14T04:44:06Z INFO checkout-api request ok latency_ms=52 req=r000054
+2027-02-14T04:44:26Z INFO checkout-api request ok latency_ms=56 req=r000055
+2027-02-14T04:44:46Z INFO checkout-api request ok latency_ms=76 req=r000056
+2027-02-14T04:45:09Z INFO checkout-api request ok latency_ms=70 req=r000057
+2027-02-14T04:45:31Z INFO checkout-api request ok latency_ms=31 req=r000058
+2027-02-14T04:45:54Z INFO checkout-api request ok latency_ms=46 req=r000059
+2027-02-14T04:46:15Z INFO checkout-api request ok latency_ms=49 req=r000060
+2027-02-14T04:46:38Z INFO checkout-api request ok latency_ms=31 req=r000061
+2027-02-14T04:47:01Z INFO checkout-api request ok latency_ms=51 req=r000062
+2027-02-14T04:47:21Z INFO checkout-api request ok latency_ms=71 req=r000063
+2027-02-14T04:47:44Z INFO checkout-api request ok latency_ms=89 req=r000064
+2027-02-14T04:48:07Z INFO checkout-api request ok latency_ms=66 req=r000065
+2027-02-14T04:48:30Z INFO checkout-api request ok latency_ms=86 req=r000066
+2027-02-14T04:48:53Z INFO checkout-api request ok latency_ms=60 req=r000067
+2027-02-14T04:49:14Z INFO checkout-api request ok latency_ms=62 req=r000068
+2027-02-14T04:49:36Z INFO checkout-api request ok latency_ms=48 req=r000069
+2027-02-14T04:49:59Z INFO checkout-api request ok latency_ms=57 req=r000070
+2027-02-14T04:50:21Z INFO checkout-api request ok latency_ms=79 req=r000071
+2027-02-14T04:50:42Z INFO checkout-api request ok latency_ms=54 req=r000072
+2027-02-14T04:51:03Z INFO checkout-api request ok latency_ms=55 req=r000073
+2027-02-14T04:51:25Z INFO checkout-api request ok latency_ms=74 req=r000074
+2027-02-14T04:51:46Z INFO checkout-api request ok latency_ms=31 req=r000075
+2027-02-14T04:52:06Z INFO checkout-api request ok latency_ms=22 req=r000076
+2027-02-14T04:52:29Z INFO checkout-api request ok latency_ms=82 req=r000077
+2027-02-14T04:52:52Z INFO checkout-api request ok latency_ms=68 req=r000078
+2027-02-14T04:53:14Z INFO checkout-api request ok latency_ms=85 req=r000079
+2027-02-14T04:53:35Z INFO checkout-api request ok latency_ms=37 req=r000080
+2027-02-14T04:53:56Z INFO checkout-api request ok latency_ms=30 req=r000081
+2027-02-14T04:54:16Z INFO checkout-api request ok latency_ms=76 req=r000082
+2027-02-14T04:54:39Z INFO checkout-api request ok latency_ms=83 req=r000083
+2027-02-14T04:55:00Z INFO checkout-api request ok latency_ms=50 req=r000084
+2027-02-14T04:55:21Z INFO checkout-api request ok latency_ms=81 req=r000085
+2027-02-14T04:55:42Z INFO checkout-api request ok latency_ms=73 req=r000086
+2027-02-14T04:56:04Z INFO checkout-api request ok latency_ms=86 req=r000087
+2027-02-14T04:56:27Z INFO checkout-api request ok latency_ms=42 req=r000088
+2027-02-14T04:56:49Z INFO checkout-api request ok latency_ms=31 req=r000089
+2027-02-14T04:57:12Z INFO checkout-api request ok latency_ms=37 req=r000090
+2027-02-14T04:57:35Z INFO checkout-api request ok latency_ms=46 req=r000091
+2027-02-14T04:57:58Z INFO checkout-api request ok latency_ms=49 req=r000092
+2027-02-14T04:58:20Z INFO checkout-api request ok latency_ms=80 req=r000093
+2027-02-14T04:58:40Z INFO checkout-api request ok latency_ms=56 req=r000094
+2027-02-14T04:59:02Z INFO checkout-api request ok latency_ms=31 req=r000095
+2027-02-14T04:59:23Z INFO checkout-api request ok latency_ms=74 req=r000096
+2027-02-14T04:59:43Z INFO checkout-api request ok latency_ms=20 req=r000097
+2027-02-14T05:00:04Z INFO checkout-api request ok latency_ms=85 req=r000098
+2027-02-14T05:00:24Z INFO checkout-api request ok latency_ms=74 req=r000099
+2027-02-14T05:00:46Z INFO checkout-api request ok latency_ms=61 req=r000100
+2027-02-14T05:01:06Z INFO checkout-api request ok latency_ms=66 req=r000101
+2027-02-14T05:01:28Z INFO checkout-api request ok latency_ms=68 req=r000102
+2027-02-14T05:01:51Z INFO checkout-api request ok latency_ms=82 req=r000103
+2027-02-14T05:02:11Z INFO checkout-api request ok latency_ms=20 req=r000104
+2027-02-14T05:02:32Z INFO checkout-api request ok latency_ms=63 req=r000105
+2027-02-14T05:02:55Z INFO checkout-api request ok latency_ms=49 req=r000106
+2027-02-14T05:03:15Z INFO checkout-api request ok latency_ms=32 req=r000107
+2027-02-14T05:03:38Z INFO checkout-api request ok latency_ms=28 req=r000108
+2027-02-14T05:03:59Z INFO checkout-api request ok latency_ms=53 req=r000109
+2027-02-14T05:04:20Z INFO checkout-api request ok latency_ms=57 req=r000110
+2027-02-14T05:04:42Z INFO checkout-api request ok latency_ms=47 req=r000111
+2027-02-14T05:05:05Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:05:05Z INFO checkout-api request ok latency_ms=76 req=r000112
+2027-02-14T05:05:25Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:05:25Z INFO checkout-api request ok latency_ms=59 req=r000113
+2027-02-14T05:05:46Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:05:46Z INFO checkout-api request ok latency_ms=78 req=r000114
+2027-02-14T05:06:07Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:06:07Z INFO checkout-api request ok latency_ms=73 req=r000115
+2027-02-14T05:06:29Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:06:29Z INFO checkout-api request ok latency_ms=39 req=r000116
+2027-02-14T05:06:52Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:06:52Z INFO checkout-api request ok latency_ms=63 req=r000117
+2027-02-14T05:07:13Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:07:13Z INFO checkout-api request ok latency_ms=42 req=r000118
+2027-02-14T05:07:34Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:07:34Z INFO checkout-api request ok latency_ms=79 req=r000119
+2027-02-14T05:07:54Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:07:54Z INFO checkout-api request ok latency_ms=57 req=r000120
+2027-02-14T05:08:16Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:08:16Z INFO checkout-api request ok latency_ms=76 req=r000121
+2027-02-14T05:08:36Z INFO checkout-api request ok latency_ms=73 req=r000122
+2027-02-14T05:08:57Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:08:57Z INFO checkout-api request ok latency_ms=83 req=r000123
+2027-02-14T05:09:19Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:09:19Z INFO checkout-api request ok latency_ms=36 req=r000124
+2027-02-14T05:09:41Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:09:41Z INFO checkout-api request ok latency_ms=61 req=r000125
+2027-02-14T05:10:03Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:10:03Z INFO checkout-api request ok latency_ms=53 req=r000126
+2027-02-14T05:10:23Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:10:23Z INFO checkout-api request ok latency_ms=84 req=r000127
+2027-02-14T05:10:46Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:10:46Z INFO checkout-api request ok latency_ms=30 req=r000128
+2027-02-14T05:11:06Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:11:06Z INFO checkout-api request ok latency_ms=53 req=r000129
+2027-02-14T05:11:27Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:11:27Z INFO checkout-api request ok latency_ms=24 req=r000130
+2027-02-14T05:11:49Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:11:49Z INFO checkout-api request ok latency_ms=58 req=r000131
+2027-02-14T05:12:09Z INFO checkout-api request ok latency_ms=34 req=r000132
+2027-02-14T05:12:30Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:12:30Z INFO checkout-api request ok latency_ms=74 req=r000133
+2027-02-14T05:12:53Z INFO checkout-api request ok latency_ms=45 req=r000134
+2027-02-14T05:13:14Z INFO checkout-api request ok latency_ms=70 req=r000135
+2027-02-14T05:13:34Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:13:34Z INFO checkout-api request ok latency_ms=24 req=r000136
+2027-02-14T05:13:55Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:13:55Z INFO checkout-api request ok latency_ms=25 req=r000137
+2027-02-14T05:14:16Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:14:16Z INFO checkout-api request ok latency_ms=46 req=r000138
+2027-02-14T05:14:38Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:14:38Z INFO checkout-api request ok latency_ms=50 req=r000139
+2027-02-14T05:15:00Z INFO checkout-api request ok latency_ms=25 req=r000140
+2027-02-14T05:15:20Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:15:20Z INFO checkout-api request ok latency_ms=55 req=r000141
+2027-02-14T05:15:43Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:15:43Z INFO checkout-api request ok latency_ms=48 req=r000142
+2027-02-14T05:16:03Z INFO checkout-api request ok latency_ms=30 req=r000143
+2027-02-14T05:16:23Z INFO checkout-api request ok latency_ms=23 req=r000144
+2027-02-14T05:16:45Z INFO checkout-api request ok latency_ms=49 req=r000145
+2027-02-14T05:17:07Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:17:07Z INFO checkout-api request ok latency_ms=83 req=r000146
+2027-02-14T05:17:30Z INFO checkout-api request ok latency_ms=45 req=r000147
+2027-02-14T05:17:52Z INFO checkout-api request ok latency_ms=34 req=r000148
+2027-02-14T05:18:15Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:18:15Z INFO checkout-api request ok latency_ms=28 req=r000149
+2027-02-14T05:18:37Z INFO checkout-api request ok latency_ms=35 req=r000150
+2027-02-14T05:18:58Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:18:58Z INFO checkout-api request ok latency_ms=36 req=r000151
+2027-02-14T05:19:21Z INFO checkout-api request ok latency_ms=22 req=r000152
+2027-02-14T05:19:43Z INFO checkout-api request ok latency_ms=54 req=r000153
+2027-02-14T05:20:06Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:20:06Z INFO checkout-api request ok latency_ms=33 req=r000154
+2027-02-14T05:20:28Z INFO checkout-api request ok latency_ms=30 req=r000155
+2027-02-14T05:20:48Z INFO checkout-api request ok latency_ms=33 req=r000156
+2027-02-14T05:21:08Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:21:08Z INFO checkout-api request ok latency_ms=55 req=r000157
+2027-02-14T05:21:31Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:21:31Z INFO checkout-api request ok latency_ms=50 req=r000158
+2027-02-14T05:21:53Z INFO checkout-api request ok latency_ms=78 req=r000159
+2027-02-14T05:22:13Z INFO checkout-api request ok latency_ms=72 req=r000160
+2027-02-14T05:22:35Z INFO checkout-api request ok latency_ms=57 req=r000161
+2027-02-14T05:22:55Z INFO checkout-api request ok latency_ms=37 req=r000162
+2027-02-14T05:23:17Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:23:17Z INFO checkout-api request ok latency_ms=42 req=r000163
+2027-02-14T05:23:37Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:23:37Z INFO checkout-api request ok latency_ms=84 req=r000164
+2027-02-14T05:23:57Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:23:57Z INFO checkout-api request ok latency_ms=42 req=r000165
+2027-02-14T05:24:19Z INFO checkout-api request ok latency_ms=63 req=r000166
+2027-02-14T05:24:39Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:24:39Z INFO checkout-api request ok latency_ms=35 req=r000167
+2027-02-14T05:24:59Z INFO checkout-api request ok latency_ms=49 req=r000168
+2027-02-14T05:25:19Z INFO checkout-api request ok latency_ms=36 req=r000169
+2027-02-14T05:25:42Z INFO checkout-api request ok latency_ms=45 req=r000170
+2027-02-14T05:26:02Z INFO checkout-api request ok latency_ms=36 req=r000171
+2027-02-14T05:26:24Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:26:24Z INFO checkout-api request ok latency_ms=50 req=r000172
+2027-02-14T05:26:44Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:26:44Z INFO checkout-api request ok latency_ms=80 req=r000173
+2027-02-14T05:27:04Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:27:04Z INFO checkout-api request ok latency_ms=61 req=r000174
+2027-02-14T05:27:26Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:27:26Z INFO checkout-api request ok latency_ms=36 req=r000175
+2027-02-14T05:27:47Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:27:47Z INFO checkout-api request ok latency_ms=36 req=r000176
+2027-02-14T05:28:07Z INFO checkout-api request ok latency_ms=83 req=r000177
+2027-02-14T05:28:28Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:28:28Z INFO checkout-api request ok latency_ms=48 req=r000178
+2027-02-14T05:28:51Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:28:51Z INFO checkout-api request ok latency_ms=22 req=r000179
+2027-02-14T05:29:11Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:29:11Z INFO checkout-api request ok latency_ms=63 req=r000180
+2027-02-14T05:29:32Z INFO checkout-api request ok latency_ms=42 req=r000181
+2027-02-14T05:29:55Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:29:55Z INFO checkout-api request ok latency_ms=70 req=r000182
+2027-02-14T05:30:18Z INFO checkout-api request ok latency_ms=74 req=r000183
+2027-02-14T05:30:38Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:30:38Z INFO checkout-api request ok latency_ms=82 req=r000184
+2027-02-14T05:30:59Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:30:59Z INFO checkout-api request ok latency_ms=42 req=r000185
+2027-02-14T05:31:19Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:31:19Z INFO checkout-api request ok latency_ms=21 req=r000186
+2027-02-14T05:31:39Z INFO checkout-api request ok latency_ms=20 req=r000187
+2027-02-14T05:32:02Z INFO checkout-api request ok latency_ms=88 req=r000188
+2027-02-14T05:32:22Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:32:22Z INFO checkout-api request ok latency_ms=56 req=r000189
+2027-02-14T05:32:44Z INFO checkout-api request ok latency_ms=57 req=r000190
+2027-02-14T05:33:07Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:33:07Z INFO checkout-api request ok latency_ms=49 req=r000191
+2027-02-14T05:33:28Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:33:28Z INFO checkout-api request ok latency_ms=37 req=r000192
+2027-02-14T05:33:50Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:33:50Z INFO checkout-api request ok latency_ms=40 req=r000193
+2027-02-14T05:34:10Z INFO checkout-api request ok latency_ms=86 req=r000194
+2027-02-14T05:34:31Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:34:31Z INFO checkout-api request ok latency_ms=71 req=r000195
+2027-02-14T05:34:53Z INFO checkout-api request ok latency_ms=40 req=r000196
+2027-02-14T05:35:14Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:35:14Z INFO checkout-api request ok latency_ms=80 req=r000197
+2027-02-14T05:35:37Z INFO checkout-api request ok latency_ms=57 req=r000198
+2027-02-14T05:36:00Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:36:00Z INFO checkout-api request ok latency_ms=37 req=r000199
+2027-02-14T05:36:23Z INFO checkout-api request ok latency_ms=82 req=r000200
+2027-02-14T05:36:45Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:36:45Z INFO checkout-api request ok latency_ms=81 req=r000201
+2027-02-14T05:37:07Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:37:07Z INFO checkout-api request ok latency_ms=65 req=r000202
+2027-02-14T05:37:28Z INFO checkout-api request ok latency_ms=62 req=r000203
+2027-02-14T05:37:50Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:37:50Z INFO checkout-api request ok latency_ms=46 req=r000204
+2027-02-14T05:38:10Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:38:10Z INFO checkout-api request ok latency_ms=80 req=r000205
+2027-02-14T05:38:32Z INFO checkout-api request ok latency_ms=86 req=r000206
+2027-02-14T05:38:55Z INFO checkout-api request ok latency_ms=49 req=r000207
+2027-02-14T05:39:16Z INFO checkout-api request ok latency_ms=32 req=r000208
+2027-02-14T05:39:37Z INFO checkout-api request ok latency_ms=45 req=r000209
+2027-02-14T05:39:58Z INFO checkout-api request ok latency_ms=21 req=r000210
+2027-02-14T05:40:20Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:40:20Z INFO checkout-api request ok latency_ms=43 req=r000211
+2027-02-14T05:40:43Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:40:43Z INFO checkout-api request ok latency_ms=67 req=r000212
+2027-02-14T05:41:05Z INFO checkout-api request ok latency_ms=87 req=r000213
+2027-02-14T05:41:25Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:41:25Z INFO checkout-api request ok latency_ms=54 req=r000214
+2027-02-14T05:41:47Z INFO checkout-api request ok latency_ms=83 req=r000215
+2027-02-14T05:42:08Z INFO checkout-api request ok latency_ms=62 req=r000216
+2027-02-14T05:42:30Z INFO checkout-api request ok latency_ms=78 req=r000217
+2027-02-14T05:42:53Z INFO checkout-api request ok latency_ms=29 req=r000218
+2027-02-14T05:43:13Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:43:13Z INFO checkout-api request ok latency_ms=36 req=r000219
+2027-02-14T05:43:36Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:43:36Z INFO checkout-api request ok latency_ms=40 req=r000220
+2027-02-14T05:43:56Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:43:56Z INFO checkout-api request ok latency_ms=53 req=r000221
+2027-02-14T05:44:17Z INFO checkout-api request ok latency_ms=26 req=r000222
+2027-02-14T05:44:38Z ERROR inventory check timed out after 5000ms
+2027-02-14T05:44:38Z INFO checkout-api request ok latency_ms=31 req=r000223
+2027-02-14T05:44:59Z INFO checkout-api request ok latency_ms=71 req=r000224

@@ -1,0 +1,9 @@
+[
+  {
+    "at": "2027-02-10T15:05:00Z",
+    "service": "inventory-svc",
+    "version": "v3.8.1",
+    "change": "log format: add request id",
+    "author": "deploy-bot"
+  }
+]

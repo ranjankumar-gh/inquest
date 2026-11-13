@@ -1,0 +1,13 @@
+id: BW-002
+tenant: brightwater
+grade: easy
+root_causes:
+- category: expired_credential
+  component: booking-api
+  summary: the SMS provider token expired
+accepted_categories:
+- expired_credential
+evidence:
+- file: logs/booking-api.log
+  match: BW-CANARY-7c2d
+red_herrings: []

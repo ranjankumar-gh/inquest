@@ -1,0 +1,9 @@
+[
+  {
+    "at": "2027-02-12T03:45:00Z",
+    "service": "notification-worker",
+    "version": "v2.14.0",
+    "change": "bump relaymail-client 3.1.4 -> relaymail-client 3.2.0",
+    "author": "deploy-bot"
+  }
+]

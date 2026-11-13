@@ -1,0 +1,122 @@
+"""The default ledger: every harness default a run depends on, read from the code, not typed in.
+
+Two halves. `inspect_defaults` reads what is fixed before a run: the model's profile, the
+compiled agent's config and registered tools, and deepagents' own default settings.
+`VisibleTools` is a middleware that records, on every model call, the tools and system prompt
+the model actually receives, which is not the same list the graph registers. `merge` writes the
+values into ledger.yml and keeps each row's verdict, so an upgrade that changes a default shows
+up as a diff of the value column.
+"""
+
+from __future__ import annotations
+
+import inspect
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+import yaml
+from deepagents.middleware.filesystem import FilesystemMiddleware
+from deepagents.middleware.summarization import compute_summarization_defaults
+from langchain.agents.middleware import AgentMiddleware, ModelRequest
+from langchain_core.language_models import BaseChatModel
+
+
+@dataclass
+class Row:
+    id: str
+    decision: str                 # context | plan | delegate | remember | act | own
+    default: str                  # what the harness does when nobody chooses
+    value: str                    # what it is for this model and this build
+    where: str                    # where the default is set
+    verdict: str | None = None    # keep | tune | override, filled by the chapter that measures it
+    evidence: str | None = None   # the run record that justified the verdict
+
+
+class VisibleTools(AgentMiddleware):
+    """Records what the model receives on each call: which agent, its tools, its prompt size."""
+
+    def __init__(self, agent: str) -> None:
+        super().__init__()
+        self.agent = agent
+        self.calls: list[dict[str, Any]] = []
+
+    def _record(self, request: ModelRequest) -> None:
+        names = sorted(t.name if hasattr(t, "name") else str(t.get("name")) for t in request.tools)
+        self.calls.append({"agent": self.agent, "tools": names,
+                           "system_prompt_chars": len(request.system_prompt or "")})
+
+    def wrap_model_call(self, request: ModelRequest, handler: Callable[[ModelRequest], Any]) -> Any:
+        self._record(request)
+        return handler(request)
+
+    async def awrap_model_call(self, request: ModelRequest, handler: Callable[[ModelRequest], Any]) -> Any:
+        self._record(request)
+        return await handler(request)
+
+
+def _registered_tools(agent: Any) -> list[str]:
+    node = agent.builder.nodes["tools"].runnable
+    return sorted(getattr(node, "tools_by_name", {}).keys())
+
+
+def _task_description(agent: Any) -> str:
+    node = agent.builder.nodes["tools"].runnable
+    task = getattr(node, "tools_by_name", {}).get("task")
+    return str(getattr(task, "description", ""))
+
+
+def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
+    """The defaults this build depends on, with their values read from the installed code."""
+    profile = model.profile if isinstance(model.profile, dict) else {}
+    window = profile.get("max_input_tokens")
+    summ = compute_summarization_defaults(model)
+    trigger_kind, trigger_value = summ["trigger"]
+    trigger = (f"{int(window * trigger_value):,} tokens ({trigger_value:.0%} of the profile's {window:,})"
+               if trigger_kind == "fraction" and window else f"{trigger_value:,} {trigger_kind} (no model profile)")
+    offload = inspect.signature(FilesystemMiddleware.__init__).parameters["tool_token_limit_before_evict"].default
+    registered = _registered_tools(agent)
+    provider = type(model).__name__
+    return [
+        Row("model.fallback", "own", "create_deep_agent(model=None) uses claude-sonnet-4-6 (deprecated since 0.5.3)",
+            f"model passed explicitly: {provider}", "deepagents.graph.get_default_model"),
+        Row("context.summarization_trigger", "context", "summarize at 85% of the profile's window, else at 170,000 tokens",
+            trigger, "deepagents.middleware.summarization.compute_summarization_defaults"),
+        Row("context.model_window", "context", "read from the model's profile",
+            f"{window:,} tokens" if window else "unknown (profile is None)", "model.profile['max_input_tokens']"),
+        Row("context.offload_threshold", "context", "tool results over the limit are written to a file, with a preview",
+            f"{offload:,} tokens", "FilesystemMiddleware(tool_token_limit_before_evict=...)"),
+        Row("context.backend", "context", "files live in the agent's state, per thread (StateBackend)",
+            "StateBackend", "create_deep_agent(backend=None)"),
+        Row("context.bundle_writable", "act", "every file in state is writable by the agent",
+            "writable (no permissions passed)", "create_deep_agent(permissions=None)"),
+        Row("plan.todo_list", "plan", "no planning tool unless TodoListMiddleware is passed (opt-in at 0.7)",
+            "on" if "write_todos" in registered else "off", "create_deep_agent(middleware=...)"),
+        Row("delegate.general_purpose_subagent", "delegate", "a general-purpose subagent is added automatically",
+            "present" if "general-purpose" in _task_description(agent) else "absent", "SubAgentMiddleware"),
+        Row("delegate.subagent_tools", "delegate", "every subagent also receives the filesystem tools",
+            "filesystem tools added to every subagent", "create_deep_agent subagent default middleware"),
+        Row("act.registered_tools", "act", "file tools, task, and execute are registered on every agent",
+            ", ".join(registered), "FilesystemMiddleware, SubAgentMiddleware"),
+        Row("act.execute_visible", "act", "execute is registered but hidden at call time unless the backend can run commands",
+            "registered; visibility recorded per call by VisibleTools", "FilesystemMiddleware.wrap_model_call"),
+        Row("context.prompt_caching", "context", "Anthropic prompt caching is registered on every agent",
+            "acts" if provider in ("ChatAnthropic", "ChatAnthropicVertex") else f"registered, no effect on {provider}",
+            "create_deep_agent default middleware"),
+        Row("own.recursion_limit", "own", "a run may take up to the recursion limit in steps",
+            f"{agent.config.get('recursion_limit'):,}", "create_deep_agent(...).with_config(recursion_limit=...)"),
+    ]
+
+
+def merge(rows: list[Row], path: Path) -> list[dict[str, Any]]:
+    """Write ROWS to PATH, keeping every existing verdict and its evidence."""
+    old = {r["id"]: r for r in (yaml.safe_load(path.read_text(encoding="utf-8")) or [])} if path.exists() else {}
+    out = []
+    for row in rows:
+        d = asdict(row)
+        if row.id in old:
+            d["verdict"] = old[row.id].get("verdict")
+            d["evidence"] = old[row.id].get("evidence")
+        out.append(d)
+    path.write_text(yaml.safe_dump(out, sort_keys=False, width=100), encoding="utf-8", newline="\n")
+    return out

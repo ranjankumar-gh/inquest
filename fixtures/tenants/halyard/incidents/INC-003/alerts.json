@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-09T03:40:00Z",
+    "alert": "DiskFull",
+    "service": "postgres-orders",
+    "detail": "wal volume 100%"
+  }
+]

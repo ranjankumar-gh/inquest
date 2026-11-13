@@ -1,0 +1,16 @@
+id: INC-009
+tenant: halyard
+grade: medium
+root_causes:
+- category: schema_migration
+  component: postgres-orders
+  summary: migration 0412 dropped and re-created orders_customer_id_idx without CONCURRENTLY;
+    the index was missing for hours
+accepted_categories:
+- schema_migration
+evidence:
+- file: changes.json
+  match: '0412'
+- file: logs/postgres-orders.log
+  match: Seq Scan
+red_herrings: []

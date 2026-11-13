@@ -1,0 +1,7 @@
+id: INC-016
+title: Payments partly failing
+opened_at: '2027-02-13T18:45:00Z'
+severity: SEV1
+reporter: Roughly half of card payments fail, mostly for EU cards.
+services_named:
+- payments-gateway

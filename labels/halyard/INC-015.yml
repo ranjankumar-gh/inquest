@@ -1,0 +1,16 @@
+id: INC-015
+tenant: halyard
+grade: medium
+root_causes:
+- category: capacity_config
+  component: checkout-api
+  summary: a Helm refactor lowered checkout-api's autoscaler maxReplicas from 40 to
+    12
+accepted_categories:
+- capacity_config
+evidence:
+- file: deploys.json
+  match: maxReplicas
+- file: metrics/replicas.csv
+  match: '12'
+red_herrings: []

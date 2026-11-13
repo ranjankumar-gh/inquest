@@ -1,0 +1,17 @@
+id: INC-001
+tenant: halyard
+grade: easy
+root_causes:
+- category: config_change
+  component: checkout-api
+  summary: v4.12.0 renamed DB_POOL_MAX to DB_POOL_SIZE without setting it, so the
+    pool defaulted to 0
+accepted_categories:
+- config_change
+- bad_deploy
+evidence:
+- file: deploys.json
+  match: v4.12.0
+- file: logs/checkout-api.log
+  match: max=0
+red_herrings: []

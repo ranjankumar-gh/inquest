@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-12T10:40:00Z",
+    "alert": "QueueBacklog",
+    "service": "notification-worker",
+    "detail": "backlog 38,000"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "at": "2027-02-08T10:02:00Z",
+    "service": "checkout-api",
+    "version": "v4.12.0",
+    "change": "config: env DB_POOL_MAX renamed to DB_POOL_SIZE",
+    "author": "deploy-bot"
+  },
+  {
+    "at": "2027-02-08T08:15:00Z",
+    "service": "checkout-api",
+    "version": "v4.11.3",
+    "change": "copy fix on the order summary page",
+    "author": "deploy-bot"
+  }
+]

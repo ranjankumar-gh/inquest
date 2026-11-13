@@ -1,0 +1,8 @@
+id: INC-018
+title: Checkout timeouts after maintenance
+opened_at: '2027-02-14T05:10:00Z'
+severity: SEV1
+reporter: Checkout times out right after the planned maintenance window.
+services_named:
+- inventory-svc
+- redis-cache

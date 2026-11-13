@@ -1,0 +1,8 @@
+id: INC-009
+title: Checkout p99 at nine seconds
+opened_at: '2027-02-11T02:20:00Z'
+severity: SEV2
+reporter: Checkout works but takes a very long time.
+services_named:
+- checkout-api
+- postgres-orders

@@ -1,0 +1,15 @@
+id: INC-014
+tenant: halyard
+grade: medium
+root_causes:
+- category: config_change
+  component: edge-waf
+  summary: WAF rule set r-2027-02-12 blocks the HalyardApp/7 user agent as a bot
+accepted_categories:
+- config_change
+evidence:
+- file: changes.json
+  match: r-2027-02-12
+- file: logs/edge-waf.log
+  match: rule=bot-ua-41
+red_herrings: []

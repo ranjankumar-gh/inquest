@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-14T01:30:00Z",
+    "alert": "HighErrorRate",
+    "service": "checkout-api",
+    "detail": "error_rate absent for 10m (treated as firing)"
+  }
+]

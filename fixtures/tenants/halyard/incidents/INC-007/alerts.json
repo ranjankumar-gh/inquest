@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-10T11:40:00Z",
+    "alert": "ConsumerLag",
+    "service": "order-worker",
+    "detail": "lag 4,200 messages"
+  }
+]

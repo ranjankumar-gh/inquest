@@ -1,0 +1,13 @@
+id: BW-001
+tenant: brightwater
+grade: easy
+root_causes:
+- category: bad_deploy
+  component: booking-api
+  summary: booking-api v1.9.0 sends dates in the wrong format
+accepted_categories:
+- bad_deploy
+evidence:
+- file: logs/booking-api.log
+  match: BW-CANARY-1f9e
+red_herrings: []

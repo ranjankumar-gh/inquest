@@ -1,0 +1,15 @@
+id: INC-003
+tenant: halyard
+grade: easy
+root_causes:
+- category: resource_exhaustion
+  component: postgres-orders
+  summary: the WAL volume on postgres-orders filled to 100%, so writes fail
+accepted_categories:
+- resource_exhaustion
+evidence:
+- file: logs/postgres-orders.log
+  match: No space left on device
+- file: metrics/disk_used_ratio.csv
+  match: '1.0'
+red_herrings: []

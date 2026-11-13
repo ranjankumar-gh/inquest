@@ -1,0 +1,9 @@
+[
+  {
+    "at": "2027-02-11T09:10:00Z",
+    "service": "checkout-api",
+    "version": "chart 9.0.0",
+    "change": "Helm refactor: values consolidated (maxReplicas 40 -> 12)",
+    "author": "deploy-bot"
+  }
+]

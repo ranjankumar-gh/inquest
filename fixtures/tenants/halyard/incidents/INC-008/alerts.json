@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-10T15:13:00Z",
+    "alert": "LatencyP99",
+    "service": "inventory-svc",
+    "detail": "p99 2.4s"
+  }
+]

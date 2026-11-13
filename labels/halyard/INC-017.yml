@@ -1,0 +1,14 @@
+id: INC-017
+tenant: halyard
+grade: hard
+root_causes:
+- category: network_routing
+  component: edge-waf
+  summary: edge location bom1 routes to the fallback origin in another continent after
+    a route-map update
+accepted_categories:
+- network_routing
+evidence:
+- file: logs/edge-waf.log
+  match: pop=bom1 origin=fallback
+red_herrings: []

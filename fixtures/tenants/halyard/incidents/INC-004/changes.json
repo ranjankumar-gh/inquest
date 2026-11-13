@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-09T02:15:00Z",
+    "system": "catalog-index",
+    "change": "nightly catalogue import: 2.1M items (was 1.0M)",
+    "author": "catalog-jobs"
+  }
+]

@@ -1,0 +1,14 @@
+id: INC-010
+tenant: halyard
+grade: medium
+root_causes:
+- category: dependency_outage
+  component: payments-gateway
+  summary: Paystream degraded (p50 12s); checkout retries without backoff exhausted
+    checkout-api's workers
+accepted_categories:
+- dependency_outage
+evidence:
+- file: logs/payments-gateway.log
+  match: paystream
+red_herrings: []

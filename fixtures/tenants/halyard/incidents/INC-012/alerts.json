@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-12T08:10:00Z",
+    "alert": "TokenRejects",
+    "service": "auth-svc",
+    "detail": "reject ratio 0.03"
+  }
+]

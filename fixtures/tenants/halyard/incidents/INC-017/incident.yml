@@ -1,0 +1,8 @@
+id: INC-017
+title: Slow for some users in one region
+opened_at: '2027-02-14T10:05:00Z'
+severity: SEV3
+reporter: Users in Mumbai say the site 'feels slow'; nobody else does.
+services_named:
+- edge-waf
+- web-frontend

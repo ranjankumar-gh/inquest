@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-12T13:07:00Z",
+    "alert": "Http403Spike",
+    "service": "edge-waf",
+    "detail": "403 ratio 0.62"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-09T16:04:00Z",
+    "alert": "HighErrorRate",
+    "service": "checkout-api",
+    "detail": "5xx ratio 0.18 for 2m"
+  }
+]

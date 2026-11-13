@@ -1,0 +1,7 @@
+id: BW-002
+title: Reminder SMS not sent
+opened_at: '2027-02-11T10:35:00Z'
+severity: SEV3
+reporter: No reminders today.
+services_named:
+- booking-api

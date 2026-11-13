@@ -1,0 +1,7 @@
+id: INC-015
+title: Saturday peak slowdown
+opened_at: '2027-02-13T09:35:00Z'
+severity: SEV2
+reporter: Everything is slow during the Saturday morning peak.
+services_named:
+- checkout-api

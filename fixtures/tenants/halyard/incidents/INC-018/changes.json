@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-14T05:00:00Z",
+    "system": "redis-cache",
+    "change": "planned restart (maintenance MW-0214)",
+    "author": "infra-team"
+  }
+]

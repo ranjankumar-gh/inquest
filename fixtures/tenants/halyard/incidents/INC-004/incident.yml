@@ -1,0 +1,8 @@
+id: INC-004
+title: Search returning errors
+opened_at: '2027-02-09T09:20:00Z'
+severity: SEV2
+reporter: Search shows an error page for most queries.
+services_named:
+- search-svc
+- catalog-index

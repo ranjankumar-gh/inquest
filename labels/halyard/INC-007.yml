@@ -1,0 +1,14 @@
+id: INC-007
+tenant: halyard
+grade: easy
+root_causes:
+- category: poison_message
+  component: order-worker
+  summary: one malformed orders.created event (offset 884213) crashes the consumer
+    on every restart
+accepted_categories:
+- poison_message
+evidence:
+- file: logs/order-worker.log
+  match: offset=884213
+red_herrings: []

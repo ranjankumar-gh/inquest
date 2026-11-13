@@ -1,0 +1,7 @@
+id: INC-006
+title: No order confirmation emails
+opened_at: '2027-02-10T08:05:00Z'
+severity: SEV3
+reporter: Customers place orders but get no confirmation email or SMS.
+services_named:
+- notification-worker

@@ -1,0 +1,7 @@
+id: INC-020
+title: Checkout memory alerts
+opened_at: '2027-02-14T20:05:00Z'
+severity: SEV2
+reporter: Checkout pods are being restarted for memory.
+services_named:
+- checkout-api

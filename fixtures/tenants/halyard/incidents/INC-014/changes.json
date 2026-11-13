@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-12T13:04:00Z",
+    "system": "edge-waf",
+    "change": "rule set r-2027-02-12 published (adds bot-ua-41)",
+    "author": "security-team"
+  }
+]

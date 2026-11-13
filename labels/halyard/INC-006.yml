@@ -1,0 +1,13 @@
+id: INC-006
+tenant: halyard
+grade: easy
+root_causes:
+- category: expired_credential
+  component: notification-worker
+  summary: the Relaymail API key expired at 08:00 and every send returns 401
+accepted_categories:
+- expired_credential
+evidence:
+- file: logs/notification-worker.log
+  match: '401'
+red_herrings: []

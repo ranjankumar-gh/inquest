@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-11T02:19:00Z",
+    "alert": "LatencyP99",
+    "service": "checkout-api",
+    "detail": "p99 9.1s"
+  }
+]

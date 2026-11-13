@@ -1,0 +1,73 @@
+"""Command line: generate fixtures, run one incident, run the A/A diff, write the ledger.
+
+    inquest generate
+    inquest run INC-001 [--model gpt-oss:20b-cloud]
+    inquest aa [--model ...] [--repeats 3] [--out runs/ch01/aa.jsonl]
+    inquest ledger [--model ...] [--out ledger.yml]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import asdict
+from pathlib import Path
+from typing import Callable
+
+from langchain_core.language_models import BaseChatModel
+
+DEFAULT_MODEL = "gpt-oss:20b-cloud"
+
+
+def model_factory(name: str) -> Callable[[], BaseChatModel]:
+    """A fresh chat model per run. Ollama tags go to ChatOllama, claude-* to ChatAnthropic."""
+    def make() -> BaseChatModel:
+        if name.startswith("claude-"):
+            from langchain_anthropic import ChatAnthropic
+            return ChatAnthropic(model_name=name)  # type: ignore[call-arg]
+        from langchain_ollama import ChatOllama
+        if name.endswith("-cloud"):     # the cloud serves its own window; num_ctx would only cap it
+            return ChatOllama(model=name, temperature=0)
+        return ChatOllama(model=name, temperature=0, num_ctx=32768)   # local Ollama's default is far smaller
+    return make
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="inquest")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("generate")
+    r = sub.add_parser("run"); r.add_argument("incident"); r.add_argument("--model", default=DEFAULT_MODEL)
+    a = sub.add_parser("aa"); a.add_argument("--model", default=DEFAULT_MODEL)
+    a.add_argument("--repeats", type=int, default=3); a.add_argument("--out", default="runs/ch01/aa.jsonl")
+    led = sub.add_parser("ledger"); led.add_argument("--model", default=DEFAULT_MODEL)
+    led.add_argument("--out", default="ledger.yml")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "generate":
+        from inquest.fixtures import generate
+        print(f"wrote {generate()} bundles")
+    elif args.cmd == "run":
+        from inquest.run import run_incident
+        print(json.dumps(asdict(run_incident(model_factory(args.model), args.model, args.incident)), indent=2))
+    elif args.cmd == "aa":
+        from inquest.aa import noise_floor, run_aa, summarize
+        records = run_aa(model_factory(args.model), args.model, Path(args.out), repeats=args.repeats)
+        for row in summarize(records):
+            print(row)
+        print("noise floor (spread of model calls / median):", noise_floor(records))
+    elif args.cmd == "ledger":
+        from inquest.agent import build_inquest
+        from inquest.fixtures import load_bundle
+        from inquest.ledger import inspect_defaults, merge
+        from inquest.tools import Sink
+        import tempfile
+        model = model_factory(args.model)()
+        agent = build_inquest(model, load_bundle("INC-001"), Sink(Path(tempfile.mkdtemp())))
+        rows = merge(inspect_defaults(model, agent), Path(args.out))
+        for row in rows:
+            print(f"{row['id']:<36} {row['value']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

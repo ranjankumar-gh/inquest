@@ -1,0 +1,16 @@
+id: INC-018
+tenant: halyard
+grade: hard
+root_causes:
+- category: cache_stampede
+  component: inventory-svc
+  summary: the planned redis-cache restart emptied the cache; every inventory-svc
+    pod refilled it from postgres at once
+accepted_categories:
+- cache_stampede
+evidence:
+- file: changes.json
+  match: planned restart
+- file: logs/inventory-svc.log
+  match: cache miss
+red_herrings: []

@@ -1,0 +1,7 @@
+id: INC-005
+title: Promo codes crash checkout
+opened_at: '2027-02-09T16:07:00Z'
+severity: SEV2
+reporter: Checkout fails only when a promo code is applied.
+services_named:
+- checkout-api

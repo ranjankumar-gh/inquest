@@ -1,0 +1,15 @@
+id: INC-020
+tenant: halyard
+grade: hard
+root_causes:
+- category: resource_leak
+  component: checkout-api
+  summary: pricing-sdk 5.1.0, bumped in v4.10.0 six days earlier, caches every price
+    quote without eviction
+accepted_categories:
+- resource_leak
+evidence:
+- file: deploys.json
+  match: pricing-sdk 5.1.0
+red_herrings:
+- the v4.12.4 deploy an hour before the alerts only changed copy

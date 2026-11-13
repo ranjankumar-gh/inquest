@@ -1,0 +1,8 @@
+id: INC-011
+title: Logins failing intermittently
+opened_at: '2027-02-11T17:25:00Z'
+severity: SEV2
+reporter: About a third of login attempts fail; retrying sometimes works.
+services_named:
+- auth-svc
+- redis-cache

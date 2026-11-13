@@ -1,0 +1,19 @@
+id: INC-016
+tenant: halyard
+grade: hard
+root_causes:
+- category: dependency_outage
+  component: payments-gateway
+  summary: Paystream's eu-west region returns 503 for EU-issued cards
+- category: cert_expiry
+  component: payments-gateway
+  summary: pod payments-gateway-2 still presents the expired client certificate
+accepted_categories:
+- dependency_outage
+- cert_expiry
+evidence:
+- file: logs/payments-gateway.log
+  match: region=eu-west status=503
+- file: logs/payments-gateway.log
+  match: pod=payments-gateway-2
+red_herrings: []

@@ -1,0 +1,16 @@
+id: INC-005
+tenant: halyard
+grade: easy
+root_causes:
+- category: feature_flag
+  component: checkout-api
+  summary: the new-promo-engine flag was raised to 100% and its code path throws on
+    stacked codes
+accepted_categories:
+- feature_flag
+evidence:
+- file: changes.json
+  match: new-promo-engine
+- file: logs/checkout-api.log
+  match: PromoEngineV2
+red_herrings: []

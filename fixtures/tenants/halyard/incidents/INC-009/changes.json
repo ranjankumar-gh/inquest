@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-11T02:12:00Z",
+    "system": "postgres-orders",
+    "change": "migration 0412_orders_reindex applied",
+    "author": "db-migrations"
+  }
+]

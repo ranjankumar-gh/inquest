@@ -1,0 +1,14 @@
+id: INC-019
+tenant: halyard
+grade: hard
+root_causes:
+- category: monitoring_failure
+  component: metrics-pipeline
+  summary: the metrics scraper lost its target list for 25 minutes; the alert fired
+    on absent data, not on errors
+accepted_categories:
+- monitoring_failure
+evidence:
+- file: logs/metrics-pipeline.log
+  match: 0 targets
+red_herrings: []

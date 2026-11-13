@@ -1,0 +1,317 @@
+2027-02-11T12:05:00Z INFO checkout-api request ok latency_ms=44 req=r000001
+2027-02-11T12:05:20Z INFO checkout-api request ok latency_ms=58 req=r000002
+2027-02-11T12:05:42Z INFO checkout-api request ok latency_ms=76 req=r000003
+2027-02-11T12:06:04Z INFO checkout-api request ok latency_ms=41 req=r000004
+2027-02-11T12:06:24Z INFO checkout-api request ok latency_ms=65 req=r000005
+2027-02-11T12:06:47Z INFO checkout-api request ok latency_ms=47 req=r000006
+2027-02-11T12:07:08Z INFO checkout-api request ok latency_ms=89 req=r000007
+2027-02-11T12:07:29Z INFO checkout-api request ok latency_ms=20 req=r000008
+2027-02-11T12:07:50Z INFO checkout-api request ok latency_ms=71 req=r000009
+2027-02-11T12:08:12Z INFO checkout-api request ok latency_ms=62 req=r000010
+2027-02-11T12:08:34Z INFO checkout-api request ok latency_ms=89 req=r000011
+2027-02-11T12:08:56Z INFO checkout-api request ok latency_ms=72 req=r000012
+2027-02-11T12:09:18Z INFO checkout-api request ok latency_ms=47 req=r000013
+2027-02-11T12:09:39Z INFO checkout-api request ok latency_ms=54 req=r000014
+2027-02-11T12:10:01Z INFO checkout-api request ok latency_ms=34 req=r000015
+2027-02-11T12:10:21Z INFO checkout-api request ok latency_ms=38 req=r000016
+2027-02-11T12:10:42Z INFO checkout-api request ok latency_ms=63 req=r000017
+2027-02-11T12:11:04Z INFO checkout-api request ok latency_ms=55 req=r000018
+2027-02-11T12:11:27Z INFO checkout-api request ok latency_ms=56 req=r000019
+2027-02-11T12:11:48Z INFO checkout-api request ok latency_ms=56 req=r000020
+2027-02-11T12:12:08Z INFO checkout-api request ok latency_ms=61 req=r000021
+2027-02-11T12:12:29Z INFO checkout-api request ok latency_ms=73 req=r000022
+2027-02-11T12:12:52Z INFO checkout-api request ok latency_ms=66 req=r000023
+2027-02-11T12:13:12Z INFO checkout-api request ok latency_ms=55 req=r000024
+2027-02-11T12:13:32Z INFO checkout-api request ok latency_ms=56 req=r000025
+2027-02-11T12:13:55Z INFO checkout-api request ok latency_ms=61 req=r000026
+2027-02-11T12:14:17Z INFO checkout-api request ok latency_ms=41 req=r000027
+2027-02-11T12:14:40Z INFO checkout-api request ok latency_ms=72 req=r000028
+2027-02-11T12:15:03Z INFO checkout-api request ok latency_ms=22 req=r000029
+2027-02-11T12:15:24Z INFO checkout-api request ok latency_ms=64 req=r000030
+2027-02-11T12:15:46Z INFO checkout-api request ok latency_ms=62 req=r000031
+2027-02-11T12:16:06Z INFO checkout-api request ok latency_ms=52 req=r000032
+2027-02-11T12:16:29Z INFO checkout-api request ok latency_ms=83 req=r000033
+2027-02-11T12:16:51Z INFO checkout-api request ok latency_ms=73 req=r000034
+2027-02-11T12:17:11Z INFO checkout-api request ok latency_ms=26 req=r000035
+2027-02-11T12:17:31Z INFO checkout-api request ok latency_ms=60 req=r000036
+2027-02-11T12:17:53Z INFO checkout-api request ok latency_ms=41 req=r000037
+2027-02-11T12:18:13Z INFO checkout-api request ok latency_ms=88 req=r000038
+2027-02-11T12:18:35Z INFO checkout-api request ok latency_ms=78 req=r000039
+2027-02-11T12:18:55Z INFO checkout-api request ok latency_ms=33 req=r000040
+2027-02-11T12:19:16Z INFO checkout-api request ok latency_ms=37 req=r000041
+2027-02-11T12:19:36Z INFO checkout-api request ok latency_ms=79 req=r000042
+2027-02-11T12:19:59Z INFO checkout-api request ok latency_ms=74 req=r000043
+2027-02-11T12:20:20Z INFO checkout-api request ok latency_ms=29 req=r000044
+2027-02-11T12:20:41Z INFO checkout-api request ok latency_ms=81 req=r000045
+2027-02-11T12:21:04Z INFO checkout-api request ok latency_ms=24 req=r000046
+2027-02-11T12:21:26Z INFO checkout-api request ok latency_ms=43 req=r000047
+2027-02-11T12:21:49Z INFO checkout-api request ok latency_ms=90 req=r000048
+2027-02-11T12:22:09Z INFO checkout-api request ok latency_ms=72 req=r000049
+2027-02-11T12:22:30Z INFO checkout-api request ok latency_ms=56 req=r000050
+2027-02-11T12:22:51Z INFO checkout-api request ok latency_ms=26 req=r000051
+2027-02-11T12:23:13Z INFO checkout-api request ok latency_ms=46 req=r000052
+2027-02-11T12:23:35Z INFO checkout-api request ok latency_ms=87 req=r000053
+2027-02-11T12:23:56Z INFO checkout-api request ok latency_ms=43 req=r000054
+2027-02-11T12:24:19Z INFO checkout-api request ok latency_ms=81 req=r000055
+2027-02-11T12:24:41Z INFO checkout-api request ok latency_ms=82 req=r000056
+2027-02-11T12:25:03Z INFO checkout-api request ok latency_ms=83 req=r000057
+2027-02-11T12:25:23Z INFO checkout-api request ok latency_ms=88 req=r000058
+2027-02-11T12:25:43Z INFO checkout-api request ok latency_ms=66 req=r000059
+2027-02-11T12:26:04Z INFO checkout-api request ok latency_ms=80 req=r000060
+2027-02-11T12:26:24Z INFO checkout-api request ok latency_ms=71 req=r000061
+2027-02-11T12:26:44Z INFO checkout-api request ok latency_ms=74 req=r000062
+2027-02-11T12:27:06Z INFO checkout-api request ok latency_ms=43 req=r000063
+2027-02-11T12:27:26Z INFO checkout-api request ok latency_ms=24 req=r000064
+2027-02-11T12:27:46Z INFO checkout-api request ok latency_ms=53 req=r000065
+2027-02-11T12:28:08Z INFO checkout-api request ok latency_ms=21 req=r000066
+2027-02-11T12:28:30Z INFO checkout-api request ok latency_ms=36 req=r000067
+2027-02-11T12:28:52Z INFO checkout-api request ok latency_ms=23 req=r000068
+2027-02-11T12:29:12Z INFO checkout-api request ok latency_ms=78 req=r000069
+2027-02-11T12:29:32Z INFO checkout-api request ok latency_ms=56 req=r000070
+2027-02-11T12:29:52Z INFO checkout-api request ok latency_ms=32 req=r000071
+2027-02-11T12:30:12Z INFO checkout-api request ok latency_ms=34 req=r000072
+2027-02-11T12:30:33Z INFO checkout-api request ok latency_ms=24 req=r000073
+2027-02-11T12:30:56Z INFO checkout-api request ok latency_ms=58 req=r000074
+2027-02-11T12:31:19Z INFO checkout-api request ok latency_ms=90 req=r000075
+2027-02-11T12:31:40Z INFO checkout-api request ok latency_ms=31 req=r000076
+2027-02-11T12:32:01Z INFO checkout-api request ok latency_ms=89 req=r000077
+2027-02-11T12:32:24Z INFO checkout-api request ok latency_ms=38 req=r000078
+2027-02-11T12:32:47Z INFO checkout-api request ok latency_ms=38 req=r000079
+2027-02-11T12:33:08Z INFO checkout-api request ok latency_ms=63 req=r000080
+2027-02-11T12:33:31Z INFO checkout-api request ok latency_ms=50 req=r000081
+2027-02-11T12:33:51Z INFO checkout-api request ok latency_ms=60 req=r000082
+2027-02-11T12:34:11Z INFO checkout-api request ok latency_ms=77 req=r000083
+2027-02-11T12:34:31Z INFO checkout-api request ok latency_ms=67 req=r000084
+2027-02-11T12:34:52Z INFO checkout-api request ok latency_ms=60 req=r000085
+2027-02-11T12:35:15Z INFO checkout-api request ok latency_ms=54 req=r000086
+2027-02-11T12:35:36Z INFO checkout-api request ok latency_ms=81 req=r000087
+2027-02-11T12:35:57Z INFO checkout-api request ok latency_ms=41 req=r000088
+2027-02-11T12:36:18Z INFO checkout-api request ok latency_ms=32 req=r000089
+2027-02-11T12:36:40Z INFO checkout-api request ok latency_ms=87 req=r000090
+2027-02-11T12:37:03Z INFO checkout-api request ok latency_ms=29 req=r000091
+2027-02-11T12:37:23Z INFO checkout-api request ok latency_ms=25 req=r000092
+2027-02-11T12:37:46Z INFO checkout-api request ok latency_ms=71 req=r000093
+2027-02-11T12:38:09Z INFO checkout-api request ok latency_ms=46 req=r000094
+2027-02-11T12:38:29Z INFO checkout-api request ok latency_ms=83 req=r000095
+2027-02-11T12:38:52Z INFO checkout-api request ok latency_ms=53 req=r000096
+2027-02-11T12:39:15Z INFO checkout-api request ok latency_ms=35 req=r000097
+2027-02-11T12:39:38Z INFO checkout-api request ok latency_ms=27 req=r000098
+2027-02-11T12:39:59Z INFO checkout-api request ok latency_ms=79 req=r000099
+2027-02-11T12:40:20Z INFO checkout-api request ok latency_ms=73 req=r000100
+2027-02-11T12:40:40Z INFO checkout-api request ok latency_ms=84 req=r000101
+2027-02-11T12:41:03Z INFO checkout-api request ok latency_ms=25 req=r000102
+2027-02-11T12:41:23Z INFO checkout-api request ok latency_ms=68 req=r000103
+2027-02-11T12:41:45Z INFO checkout-api request ok latency_ms=52 req=r000104
+2027-02-11T12:42:05Z INFO checkout-api request ok latency_ms=88 req=r000105
+2027-02-11T12:42:27Z INFO checkout-api request ok latency_ms=43 req=r000106
+2027-02-11T12:42:49Z INFO checkout-api request ok latency_ms=85 req=r000107
+2027-02-11T12:43:12Z INFO checkout-api request ok latency_ms=67 req=r000108
+2027-02-11T12:43:35Z INFO checkout-api request ok latency_ms=87 req=r000109
+2027-02-11T12:43:58Z INFO checkout-api request ok latency_ms=36 req=r000110
+2027-02-11T12:44:20Z INFO checkout-api request ok latency_ms=70 req=r000111
+2027-02-11T12:44:41Z INFO checkout-api request ok latency_ms=71 req=r000112
+2027-02-11T12:45:01Z INFO checkout-api request ok latency_ms=52 req=r000113
+2027-02-11T12:45:01Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:45:24Z INFO checkout-api request ok latency_ms=28 req=r000114
+2027-02-11T12:45:24Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:45:45Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:45:45Z INFO checkout-api request ok latency_ms=41 req=r000115
+2027-02-11T12:45:45Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:46:07Z INFO checkout-api request ok latency_ms=30 req=r000116
+2027-02-11T12:46:28Z INFO checkout-api request ok latency_ms=46 req=r000117
+2027-02-11T12:46:28Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:46:48Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:46:48Z INFO checkout-api request ok latency_ms=73 req=r000118
+2027-02-11T12:47:09Z INFO checkout-api request ok latency_ms=63 req=r000119
+2027-02-11T12:47:31Z INFO checkout-api request ok latency_ms=85 req=r000120
+2027-02-11T12:47:31Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:47:52Z INFO checkout-api request ok latency_ms=81 req=r000121
+2027-02-11T12:47:52Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:48:13Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:48:13Z INFO checkout-api request ok latency_ms=53 req=r000122
+2027-02-11T12:48:36Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:48:36Z INFO checkout-api request ok latency_ms=55 req=r000123
+2027-02-11T12:48:57Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:48:57Z INFO checkout-api request ok latency_ms=20 req=r000124
+2027-02-11T12:49:19Z INFO checkout-api request ok latency_ms=60 req=r000125
+2027-02-11T12:49:39Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:49:39Z INFO checkout-api request ok latency_ms=83 req=r000126
+2027-02-11T12:50:00Z INFO checkout-api request ok latency_ms=72 req=r000127
+2027-02-11T12:50:21Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:50:21Z INFO checkout-api request ok latency_ms=58 req=r000128
+2027-02-11T12:50:41Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:50:41Z INFO checkout-api request ok latency_ms=57 req=r000129
+2027-02-11T12:51:03Z INFO checkout-api request ok latency_ms=50 req=r000130
+2027-02-11T12:51:23Z INFO checkout-api request ok latency_ms=41 req=r000131
+2027-02-11T12:51:45Z INFO checkout-api request ok latency_ms=71 req=r000132
+2027-02-11T12:52:06Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:52:06Z INFO checkout-api request ok latency_ms=77 req=r000133
+2027-02-11T12:52:06Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:52:29Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:52:29Z INFO checkout-api request ok latency_ms=56 req=r000134
+2027-02-11T12:52:29Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:52:49Z INFO checkout-api request ok latency_ms=61 req=r000135
+2027-02-11T12:52:49Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:53:10Z INFO checkout-api request ok latency_ms=44 req=r000136
+2027-02-11T12:53:10Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:53:31Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:53:31Z INFO checkout-api request ok latency_ms=88 req=r000137
+2027-02-11T12:53:53Z INFO checkout-api request ok latency_ms=32 req=r000138
+2027-02-11T12:54:16Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:54:16Z INFO checkout-api request ok latency_ms=81 req=r000139
+2027-02-11T12:54:37Z INFO checkout-api request ok latency_ms=40 req=r000140
+2027-02-11T12:54:58Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:54:58Z INFO checkout-api request ok latency_ms=31 req=r000141
+2027-02-11T12:55:21Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:55:21Z INFO checkout-api request ok latency_ms=88 req=r000142
+2027-02-11T12:55:42Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:55:42Z INFO checkout-api request ok latency_ms=79 req=r000143
+2027-02-11T12:56:05Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:56:05Z INFO checkout-api request ok latency_ms=43 req=r000144
+2027-02-11T12:56:27Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:56:27Z INFO checkout-api request ok latency_ms=72 req=r000145
+2027-02-11T12:56:50Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:56:50Z INFO checkout-api request ok latency_ms=33 req=r000146
+2027-02-11T12:57:10Z INFO checkout-api request ok latency_ms=88 req=r000147
+2027-02-11T12:57:10Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:57:32Z INFO checkout-api request ok latency_ms=77 req=r000148
+2027-02-11T12:57:55Z INFO checkout-api request ok latency_ms=74 req=r000149
+2027-02-11T12:58:16Z INFO checkout-api request ok latency_ms=39 req=r000150
+2027-02-11T12:58:39Z INFO checkout-api request ok latency_ms=84 req=r000151
+2027-02-11T12:59:00Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T12:59:00Z INFO checkout-api request ok latency_ms=39 req=r000152
+2027-02-11T12:59:00Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T12:59:23Z INFO checkout-api request ok latency_ms=50 req=r000153
+2027-02-11T12:59:46Z INFO checkout-api request ok latency_ms=51 req=r000154
+2027-02-11T13:00:08Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:00:08Z INFO checkout-api request ok latency_ms=49 req=r000155
+2027-02-11T13:00:31Z INFO checkout-api request ok latency_ms=64 req=r000156
+2027-02-11T13:00:31Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:00:53Z INFO checkout-api request ok latency_ms=73 req=r000157
+2027-02-11T13:01:15Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:01:15Z INFO checkout-api request ok latency_ms=27 req=r000158
+2027-02-11T13:01:38Z INFO checkout-api request ok latency_ms=20 req=r000159
+2027-02-11T13:01:38Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:01:58Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:01:58Z INFO checkout-api request ok latency_ms=81 req=r000160
+2027-02-11T13:01:58Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:02:21Z INFO checkout-api request ok latency_ms=74 req=r000161
+2027-02-11T13:02:42Z INFO checkout-api request ok latency_ms=70 req=r000162
+2027-02-11T13:03:02Z INFO checkout-api request ok latency_ms=20 req=r000163
+2027-02-11T13:03:02Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:03:22Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:03:22Z INFO checkout-api request ok latency_ms=60 req=r000164
+2027-02-11T13:03:22Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:03:45Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:03:45Z INFO checkout-api request ok latency_ms=36 req=r000165
+2027-02-11T13:03:45Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:04:05Z INFO checkout-api request ok latency_ms=45 req=r000166
+2027-02-11T13:04:27Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:04:27Z INFO checkout-api request ok latency_ms=45 req=r000167
+2027-02-11T13:04:48Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:04:48Z INFO checkout-api request ok latency_ms=39 req=r000168
+2027-02-11T13:05:08Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:05:08Z INFO checkout-api request ok latency_ms=51 req=r000169
+2027-02-11T13:05:08Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:05:31Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:05:31Z INFO checkout-api request ok latency_ms=51 req=r000170
+2027-02-11T13:05:31Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:05:52Z INFO checkout-api request ok latency_ms=85 req=r000171
+2027-02-11T13:06:15Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:06:15Z INFO checkout-api request ok latency_ms=55 req=r000172
+2027-02-11T13:06:15Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:06:38Z INFO checkout-api request ok latency_ms=38 req=r000173
+2027-02-11T13:07:00Z INFO checkout-api request ok latency_ms=22 req=r000174
+2027-02-11T13:07:00Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:07:21Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:07:21Z INFO checkout-api request ok latency_ms=82 req=r000175
+2027-02-11T13:07:21Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:07:42Z INFO checkout-api request ok latency_ms=63 req=r000176
+2027-02-11T13:08:02Z INFO checkout-api request ok latency_ms=64 req=r000177
+2027-02-11T13:08:25Z INFO checkout-api request ok latency_ms=35 req=r000178
+2027-02-11T13:08:48Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:08:48Z INFO checkout-api request ok latency_ms=79 req=r000179
+2027-02-11T13:09:10Z INFO checkout-api request ok latency_ms=33 req=r000180
+2027-02-11T13:09:10Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:09:33Z INFO checkout-api request ok latency_ms=37 req=r000181
+2027-02-11T13:09:56Z INFO checkout-api request ok latency_ms=64 req=r000182
+2027-02-11T13:10:18Z INFO checkout-api request ok latency_ms=21 req=r000183
+2027-02-11T13:10:38Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:10:38Z INFO checkout-api request ok latency_ms=65 req=r000184
+2027-02-11T13:10:59Z INFO checkout-api request ok latency_ms=33 req=r000185
+2027-02-11T13:10:59Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:11:19Z INFO checkout-api request ok latency_ms=78 req=r000186
+2027-02-11T13:11:19Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:11:39Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:11:39Z INFO checkout-api request ok latency_ms=70 req=r000187
+2027-02-11T13:11:39Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:12:01Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:12:01Z INFO checkout-api request ok latency_ms=68 req=r000188
+2027-02-11T13:12:21Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:12:21Z INFO checkout-api request ok latency_ms=47 req=r000189
+2027-02-11T13:12:42Z INFO checkout-api request ok latency_ms=70 req=r000190
+2027-02-11T13:13:02Z INFO checkout-api request ok latency_ms=50 req=r000191
+2027-02-11T13:13:02Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:13:24Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:13:24Z INFO checkout-api request ok latency_ms=86 req=r000192
+2027-02-11T13:13:45Z INFO checkout-api request ok latency_ms=38 req=r000193
+2027-02-11T13:14:05Z INFO checkout-api request ok latency_ms=29 req=r000194
+2027-02-11T13:14:27Z INFO checkout-api request ok latency_ms=38 req=r000195
+2027-02-11T13:14:49Z INFO checkout-api request ok latency_ms=48 req=r000196
+2027-02-11T13:15:11Z INFO checkout-api request ok latency_ms=39 req=r000197
+2027-02-11T13:15:34Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:15:34Z INFO checkout-api request ok latency_ms=39 req=r000198
+2027-02-11T13:15:56Z INFO checkout-api request ok latency_ms=71 req=r000199
+2027-02-11T13:16:17Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:16:17Z INFO checkout-api request ok latency_ms=44 req=r000200
+2027-02-11T13:16:17Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:16:38Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:16:38Z INFO checkout-api request ok latency_ms=30 req=r000201
+2027-02-11T13:16:58Z INFO checkout-api request ok latency_ms=22 req=r000202
+2027-02-11T13:17:21Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:17:21Z INFO checkout-api request ok latency_ms=39 req=r000203
+2027-02-11T13:17:43Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:17:43Z INFO checkout-api request ok latency_ms=45 req=r000204
+2027-02-11T13:17:43Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:18:03Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:18:03Z INFO checkout-api request ok latency_ms=26 req=r000205
+2027-02-11T13:18:25Z INFO checkout-api request ok latency_ms=30 req=r000206
+2027-02-11T13:18:45Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:18:45Z INFO checkout-api request ok latency_ms=60 req=r000207
+2027-02-11T13:19:05Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:19:05Z INFO checkout-api request ok latency_ms=56 req=r000208
+2027-02-11T13:19:05Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:19:27Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:19:27Z INFO checkout-api request ok latency_ms=30 req=r000209
+2027-02-11T13:19:50Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:19:50Z INFO checkout-api request ok latency_ms=27 req=r000210
+2027-02-11T13:19:50Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:20:10Z INFO checkout-api request ok latency_ms=22 req=r000211
+2027-02-11T13:20:32Z INFO checkout-api request ok latency_ms=50 req=r000212
+2027-02-11T13:20:53Z INFO checkout-api request ok latency_ms=49 req=r000213
+2027-02-11T13:21:14Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:21:14Z INFO checkout-api request ok latency_ms=31 req=r000214
+2027-02-11T13:21:14Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:21:36Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:21:36Z INFO checkout-api request ok latency_ms=56 req=r000215
+2027-02-11T13:21:36Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:21:59Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:21:59Z INFO checkout-api request ok latency_ms=25 req=r000216
+2027-02-11T13:22:21Z INFO checkout-api request ok latency_ms=38 req=r000217
+2027-02-11T13:22:21Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:22:41Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:22:41Z INFO checkout-api request ok latency_ms=64 req=r000218
+2027-02-11T13:22:41Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:23:04Z INFO checkout-api request ok latency_ms=67 req=r000219
+2027-02-11T13:23:04Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:23:25Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:23:25Z INFO checkout-api request ok latency_ms=39 req=r000220
+2027-02-11T13:23:45Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:23:45Z INFO checkout-api request ok latency_ms=29 req=r000221
+2027-02-11T13:24:05Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:24:05Z INFO checkout-api request ok latency_ms=20 req=r000222
+2027-02-11T13:24:26Z INFO checkout-api request ok latency_ms=42 req=r000223
+2027-02-11T13:24:26Z INFO retrying payment attempt=5 backoff=0ms
+2027-02-11T13:24:46Z ERROR worker pool exhausted: 64/64 busy (payment retries in flight)
+2027-02-11T13:24:46Z INFO checkout-api request ok latency_ms=65 req=r000224
+2027-02-11T13:24:46Z INFO retrying payment attempt=5 backoff=0ms

@@ -1,0 +1,14 @@
+id: INC-002
+tenant: halyard
+grade: easy
+root_causes:
+- category: cert_expiry
+  component: payments-gateway
+  summary: the mTLS client certificate payments-gateway presents to Paystream expired
+    at 14:20
+accepted_categories:
+- cert_expiry
+evidence:
+- file: logs/payments-gateway.log
+  match: certificate has expired
+red_herrings: []

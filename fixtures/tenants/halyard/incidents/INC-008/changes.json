@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-10T15:03:00Z",
+    "system": "redis-cache",
+    "change": "maxmemory-policy allkeys-lru -> volatile-ttl",
+    "author": "infra-team"
+  }
+]

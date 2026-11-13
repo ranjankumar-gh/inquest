@@ -1,0 +1,7 @@
+id: INC-013
+title: Notification backlog growing for hours
+opened_at: '2027-02-12T04:05:00Z'
+severity: SEV3
+reporter: Confirmation emails arrive hours late.
+services_named:
+- notification-worker

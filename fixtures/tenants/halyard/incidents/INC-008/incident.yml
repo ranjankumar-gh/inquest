@@ -1,0 +1,8 @@
+id: INC-008
+title: Inventory latency spike
+opened_at: '2027-02-10T15:15:00Z'
+severity: SEV3
+reporter: Product pages load slowly; stock badges take seconds to appear.
+services_named:
+- inventory-svc
+- redis-cache

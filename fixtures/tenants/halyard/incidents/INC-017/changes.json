@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-14T09:30:00Z",
+    "system": "edge-waf",
+    "change": "route-map update: bom1 origin pool weights",
+    "author": "network-team"
+  }
+]

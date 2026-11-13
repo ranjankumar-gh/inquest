@@ -1,0 +1,287 @@
+2027-02-13T18:00:00Z INFO payments-gateway request ok latency_ms=36 req=r000001
+2027-02-13T18:00:23Z INFO payments-gateway request ok latency_ms=38 req=r000002
+2027-02-13T18:00:45Z INFO payments-gateway request ok latency_ms=70 req=r000003
+2027-02-13T18:01:06Z INFO payments-gateway request ok latency_ms=86 req=r000004
+2027-02-13T18:01:26Z INFO payments-gateway request ok latency_ms=55 req=r000005
+2027-02-13T18:01:46Z INFO payments-gateway request ok latency_ms=73 req=r000006
+2027-02-13T18:02:07Z INFO payments-gateway request ok latency_ms=21 req=r000007
+2027-02-13T18:02:28Z INFO payments-gateway request ok latency_ms=64 req=r000008
+2027-02-13T18:02:51Z INFO payments-gateway request ok latency_ms=52 req=r000009
+2027-02-13T18:03:13Z INFO payments-gateway request ok latency_ms=71 req=r000010
+2027-02-13T18:03:33Z INFO payments-gateway request ok latency_ms=79 req=r000011
+2027-02-13T18:03:55Z INFO payments-gateway request ok latency_ms=59 req=r000012
+2027-02-13T18:04:17Z INFO payments-gateway request ok latency_ms=84 req=r000013
+2027-02-13T18:04:38Z INFO payments-gateway request ok latency_ms=78 req=r000014
+2027-02-13T18:04:59Z INFO payments-gateway request ok latency_ms=57 req=r000015
+2027-02-13T18:05:22Z INFO payments-gateway request ok latency_ms=84 req=r000016
+2027-02-13T18:05:42Z INFO payments-gateway request ok latency_ms=65 req=r000017
+2027-02-13T18:06:03Z INFO payments-gateway request ok latency_ms=22 req=r000018
+2027-02-13T18:06:24Z INFO payments-gateway request ok latency_ms=30 req=r000019
+2027-02-13T18:06:44Z INFO payments-gateway request ok latency_ms=28 req=r000020
+2027-02-13T18:07:06Z INFO payments-gateway request ok latency_ms=54 req=r000021
+2027-02-13T18:07:27Z INFO payments-gateway request ok latency_ms=30 req=r000022
+2027-02-13T18:07:48Z INFO payments-gateway request ok latency_ms=45 req=r000023
+2027-02-13T18:08:08Z INFO payments-gateway request ok latency_ms=35 req=r000024
+2027-02-13T18:08:31Z INFO payments-gateway request ok latency_ms=75 req=r000025
+2027-02-13T18:08:52Z INFO payments-gateway request ok latency_ms=29 req=r000026
+2027-02-13T18:09:12Z INFO payments-gateway request ok latency_ms=51 req=r000027
+2027-02-13T18:09:34Z INFO payments-gateway request ok latency_ms=26 req=r000028
+2027-02-13T18:09:55Z INFO payments-gateway request ok latency_ms=61 req=r000029
+2027-02-13T18:10:16Z INFO payments-gateway request ok latency_ms=75 req=r000030
+2027-02-13T18:10:37Z INFO payments-gateway request ok latency_ms=22 req=r000031
+2027-02-13T18:10:59Z INFO payments-gateway request ok latency_ms=45 req=r000032
+2027-02-13T18:11:20Z INFO payments-gateway request ok latency_ms=44 req=r000033
+2027-02-13T18:11:43Z INFO payments-gateway request ok latency_ms=59 req=r000034
+2027-02-13T18:12:05Z INFO payments-gateway request ok latency_ms=61 req=r000035
+2027-02-13T18:12:28Z INFO payments-gateway request ok latency_ms=53 req=r000036
+2027-02-13T18:12:50Z INFO payments-gateway request ok latency_ms=70 req=r000037
+2027-02-13T18:13:12Z INFO payments-gateway request ok latency_ms=24 req=r000038
+2027-02-13T18:13:34Z INFO payments-gateway request ok latency_ms=73 req=r000039
+2027-02-13T18:13:54Z INFO payments-gateway request ok latency_ms=34 req=r000040
+2027-02-13T18:14:15Z INFO payments-gateway request ok latency_ms=76 req=r000041
+2027-02-13T18:14:35Z INFO payments-gateway request ok latency_ms=39 req=r000042
+2027-02-13T18:14:56Z INFO payments-gateway request ok latency_ms=32 req=r000043
+2027-02-13T18:15:17Z INFO payments-gateway request ok latency_ms=20 req=r000044
+2027-02-13T18:15:39Z INFO payments-gateway request ok latency_ms=81 req=r000045
+2027-02-13T18:16:00Z INFO payments-gateway request ok latency_ms=72 req=r000046
+2027-02-13T18:16:20Z INFO payments-gateway request ok latency_ms=55 req=r000047
+2027-02-13T18:16:41Z INFO payments-gateway request ok latency_ms=61 req=r000048
+2027-02-13T18:17:01Z INFO payments-gateway request ok latency_ms=70 req=r000049
+2027-02-13T18:17:21Z INFO payments-gateway request ok latency_ms=52 req=r000050
+2027-02-13T18:17:42Z INFO payments-gateway request ok latency_ms=53 req=r000051
+2027-02-13T18:18:05Z INFO payments-gateway request ok latency_ms=83 req=r000052
+2027-02-13T18:18:26Z INFO payments-gateway request ok latency_ms=44 req=r000053
+2027-02-13T18:18:46Z INFO payments-gateway request ok latency_ms=26 req=r000054
+2027-02-13T18:19:08Z INFO payments-gateway request ok latency_ms=24 req=r000055
+2027-02-13T18:19:29Z INFO payments-gateway request ok latency_ms=76 req=r000056
+2027-02-13T18:19:49Z INFO payments-gateway request ok latency_ms=39 req=r000057
+2027-02-13T18:20:12Z INFO payments-gateway request ok latency_ms=86 req=r000058
+2027-02-13T18:20:32Z INFO payments-gateway request ok latency_ms=42 req=r000059
+2027-02-13T18:20:52Z INFO payments-gateway request ok latency_ms=85 req=r000060
+2027-02-13T18:21:14Z INFO payments-gateway request ok latency_ms=31 req=r000061
+2027-02-13T18:21:37Z INFO payments-gateway request ok latency_ms=21 req=r000062
+2027-02-13T18:21:57Z INFO payments-gateway request ok latency_ms=82 req=r000063
+2027-02-13T18:22:20Z INFO payments-gateway request ok latency_ms=27 req=r000064
+2027-02-13T18:22:42Z INFO payments-gateway request ok latency_ms=64 req=r000065
+2027-02-13T18:23:02Z INFO payments-gateway request ok latency_ms=69 req=r000066
+2027-02-13T18:23:23Z INFO payments-gateway request ok latency_ms=28 req=r000067
+2027-02-13T18:23:45Z INFO payments-gateway request ok latency_ms=73 req=r000068
+2027-02-13T18:24:08Z INFO payments-gateway request ok latency_ms=34 req=r000069
+2027-02-13T18:24:29Z INFO payments-gateway request ok latency_ms=78 req=r000070
+2027-02-13T18:24:50Z INFO payments-gateway request ok latency_ms=36 req=r000071
+2027-02-13T18:25:12Z INFO payments-gateway request ok latency_ms=86 req=r000072
+2027-02-13T18:25:32Z INFO payments-gateway request ok latency_ms=75 req=r000073
+2027-02-13T18:25:52Z INFO payments-gateway request ok latency_ms=59 req=r000074
+2027-02-13T18:26:13Z INFO payments-gateway request ok latency_ms=59 req=r000075
+2027-02-13T18:26:35Z INFO payments-gateway request ok latency_ms=87 req=r000076
+2027-02-13T18:26:57Z INFO payments-gateway request ok latency_ms=51 req=r000077
+2027-02-13T18:27:17Z INFO payments-gateway request ok latency_ms=59 req=r000078
+2027-02-13T18:27:37Z INFO payments-gateway request ok latency_ms=57 req=r000079
+2027-02-13T18:27:58Z INFO payments-gateway request ok latency_ms=35 req=r000080
+2027-02-13T18:28:19Z INFO payments-gateway request ok latency_ms=74 req=r000081
+2027-02-13T18:28:41Z INFO payments-gateway request ok latency_ms=32 req=r000082
+2027-02-13T18:29:03Z INFO payments-gateway request ok latency_ms=84 req=r000083
+2027-02-13T18:29:25Z INFO payments-gateway request ok latency_ms=22 req=r000084
+2027-02-13T18:29:46Z INFO payments-gateway request ok latency_ms=86 req=r000085
+2027-02-13T18:30:09Z INFO payments-gateway request ok latency_ms=49 req=r000086
+2027-02-13T18:30:31Z INFO payments-gateway request ok latency_ms=25 req=r000087
+2027-02-13T18:30:53Z INFO payments-gateway request ok latency_ms=56 req=r000088
+2027-02-13T18:31:13Z INFO payments-gateway request ok latency_ms=23 req=r000089
+2027-02-13T18:31:34Z INFO payments-gateway request ok latency_ms=54 req=r000090
+2027-02-13T18:31:56Z INFO payments-gateway request ok latency_ms=83 req=r000091
+2027-02-13T18:32:16Z INFO payments-gateway request ok latency_ms=48 req=r000092
+2027-02-13T18:32:36Z INFO payments-gateway request ok latency_ms=39 req=r000093
+2027-02-13T18:32:59Z INFO payments-gateway request ok latency_ms=68 req=r000094
+2027-02-13T18:33:22Z INFO payments-gateway request ok latency_ms=71 req=r000095
+2027-02-13T18:33:42Z INFO payments-gateway request ok latency_ms=66 req=r000096
+2027-02-13T18:34:05Z INFO payments-gateway request ok latency_ms=20 req=r000097
+2027-02-13T18:34:26Z INFO payments-gateway request ok latency_ms=52 req=r000098
+2027-02-13T18:34:47Z INFO payments-gateway request ok latency_ms=37 req=r000099
+2027-02-13T18:35:09Z INFO payments-gateway request ok latency_ms=45 req=r000100
+2027-02-13T18:35:29Z INFO payments-gateway request ok latency_ms=61 req=r000101
+2027-02-13T18:35:49Z INFO payments-gateway request ok latency_ms=25 req=r000102
+2027-02-13T18:36:10Z INFO payments-gateway request ok latency_ms=73 req=r000103
+2027-02-13T18:36:30Z INFO payments-gateway request ok latency_ms=46 req=r000104
+2027-02-13T18:36:52Z INFO payments-gateway request ok latency_ms=89 req=r000105
+2027-02-13T18:37:13Z INFO payments-gateway request ok latency_ms=72 req=r000106
+2027-02-13T18:37:36Z INFO payments-gateway request ok latency_ms=58 req=r000107
+2027-02-13T18:37:57Z INFO payments-gateway request ok latency_ms=26 req=r000108
+2027-02-13T18:38:19Z INFO payments-gateway request ok latency_ms=34 req=r000109
+2027-02-13T18:38:39Z INFO payments-gateway request ok latency_ms=90 req=r000110
+2027-02-13T18:39:02Z INFO payments-gateway request ok latency_ms=64 req=r000111
+2027-02-13T18:39:25Z INFO payments-gateway request ok latency_ms=41 req=r000112
+2027-02-13T18:39:48Z INFO payments-gateway request ok latency_ms=66 req=r000113
+2027-02-13T18:40:11Z INFO payments-gateway request ok latency_ms=88 req=r000114
+2027-02-13T18:40:31Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:40:31Z INFO payments-gateway request ok latency_ms=49 req=r000115
+2027-02-13T18:40:51Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:40:51Z INFO payments-gateway request ok latency_ms=29 req=r000116
+2027-02-13T18:41:13Z INFO payments-gateway request ok latency_ms=77 req=r000117
+2027-02-13T18:41:33Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:41:33Z INFO payments-gateway request ok latency_ms=69 req=r000118
+2027-02-13T18:41:54Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:41:54Z INFO payments-gateway request ok latency_ms=67 req=r000119
+2027-02-13T18:42:14Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:42:14Z INFO payments-gateway request ok latency_ms=73 req=r000120
+2027-02-13T18:42:34Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:42:34Z INFO payments-gateway request ok latency_ms=69 req=r000121
+2027-02-13T18:42:54Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:42:54Z INFO payments-gateway request ok latency_ms=81 req=r000122
+2027-02-13T18:43:14Z INFO payments-gateway request ok latency_ms=51 req=r000123
+2027-02-13T18:43:36Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:43:36Z INFO payments-gateway request ok latency_ms=29 req=r000124
+2027-02-13T18:43:58Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:43:58Z INFO payments-gateway request ok latency_ms=32 req=r000125
+2027-02-13T18:44:18Z INFO payments-gateway request ok latency_ms=51 req=r000126
+2027-02-13T18:44:38Z INFO payments-gateway request ok latency_ms=62 req=r000127
+2027-02-13T18:44:58Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:44:58Z INFO payments-gateway request ok latency_ms=63 req=r000128
+2027-02-13T18:45:18Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:45:18Z INFO payments-gateway request ok latency_ms=73 req=r000129
+2027-02-13T18:45:38Z INFO payments-gateway request ok latency_ms=48 req=r000130
+2027-02-13T18:46:00Z INFO payments-gateway request ok latency_ms=29 req=r000131
+2027-02-13T18:46:22Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:46:22Z INFO payments-gateway request ok latency_ms=81 req=r000132
+2027-02-13T18:46:42Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:46:42Z INFO payments-gateway request ok latency_ms=54 req=r000133
+2027-02-13T18:47:05Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:47:05Z INFO payments-gateway request ok latency_ms=59 req=r000134
+2027-02-13T18:47:28Z INFO payments-gateway request ok latency_ms=41 req=r000135
+2027-02-13T18:47:48Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:47:48Z INFO payments-gateway request ok latency_ms=21 req=r000136
+2027-02-13T18:48:08Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:48:08Z INFO payments-gateway request ok latency_ms=51 req=r000137
+2027-02-13T18:48:28Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:48:28Z INFO payments-gateway request ok latency_ms=23 req=r000138
+2027-02-13T18:48:49Z INFO payments-gateway request ok latency_ms=75 req=r000139
+2027-02-13T18:49:10Z INFO payments-gateway request ok latency_ms=67 req=r000140
+2027-02-13T18:49:33Z INFO payments-gateway request ok latency_ms=73 req=r000141
+2027-02-13T18:49:56Z INFO payments-gateway request ok latency_ms=78 req=r000142
+2027-02-13T18:50:19Z INFO payments-gateway request ok latency_ms=23 req=r000143
+2027-02-13T18:50:40Z INFO payments-gateway request ok latency_ms=73 req=r000144
+2027-02-13T18:51:00Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:51:00Z INFO payments-gateway request ok latency_ms=28 req=r000145
+2027-02-13T18:51:21Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:51:21Z INFO payments-gateway request ok latency_ms=75 req=r000146
+2027-02-13T18:51:42Z INFO payments-gateway request ok latency_ms=72 req=r000147
+2027-02-13T18:52:05Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:52:05Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:52:05Z INFO payments-gateway request ok latency_ms=45 req=r000148
+2027-02-13T18:52:28Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:52:28Z INFO payments-gateway request ok latency_ms=85 req=r000149
+2027-02-13T18:52:50Z INFO payments-gateway request ok latency_ms=64 req=r000150
+2027-02-13T18:53:11Z INFO payments-gateway request ok latency_ms=26 req=r000151
+2027-02-13T18:53:32Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:53:32Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:53:32Z INFO payments-gateway request ok latency_ms=28 req=r000152
+2027-02-13T18:53:54Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:53:54Z INFO payments-gateway request ok latency_ms=57 req=r000153
+2027-02-13T18:54:15Z INFO payments-gateway request ok latency_ms=59 req=r000154
+2027-02-13T18:54:35Z INFO payments-gateway request ok latency_ms=75 req=r000155
+2027-02-13T18:54:56Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:54:56Z INFO payments-gateway request ok latency_ms=34 req=r000156
+2027-02-13T18:55:16Z INFO payments-gateway request ok latency_ms=74 req=r000157
+2027-02-13T18:55:38Z INFO payments-gateway request ok latency_ms=60 req=r000158
+2027-02-13T18:56:01Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:56:01Z INFO payments-gateway request ok latency_ms=33 req=r000159
+2027-02-13T18:56:22Z INFO payments-gateway request ok latency_ms=81 req=r000160
+2027-02-13T18:56:45Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:56:45Z INFO payments-gateway request ok latency_ms=66 req=r000161
+2027-02-13T18:57:06Z INFO payments-gateway request ok latency_ms=75 req=r000162
+2027-02-13T18:57:28Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:57:28Z INFO payments-gateway request ok latency_ms=85 req=r000163
+2027-02-13T18:57:49Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:57:49Z INFO payments-gateway request ok latency_ms=38 req=r000164
+2027-02-13T18:58:12Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:58:12Z INFO payments-gateway request ok latency_ms=59 req=r000165
+2027-02-13T18:58:33Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T18:58:33Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:58:33Z INFO payments-gateway request ok latency_ms=42 req=r000166
+2027-02-13T18:58:55Z INFO payments-gateway request ok latency_ms=76 req=r000167
+2027-02-13T18:59:18Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T18:59:18Z INFO payments-gateway request ok latency_ms=89 req=r000168
+2027-02-13T18:59:40Z INFO payments-gateway request ok latency_ms=64 req=r000169
+2027-02-13T19:00:02Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:00:02Z INFO payments-gateway request ok latency_ms=90 req=r000170
+2027-02-13T19:00:24Z INFO payments-gateway request ok latency_ms=20 req=r000171
+2027-02-13T19:00:47Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:00:47Z INFO payments-gateway request ok latency_ms=26 req=r000172
+2027-02-13T19:01:08Z INFO payments-gateway request ok latency_ms=58 req=r000173
+2027-02-13T19:01:29Z INFO payments-gateway request ok latency_ms=20 req=r000174
+2027-02-13T19:01:51Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:01:51Z INFO payments-gateway request ok latency_ms=60 req=r000175
+2027-02-13T19:02:11Z INFO payments-gateway request ok latency_ms=46 req=r000176
+2027-02-13T19:02:33Z INFO payments-gateway request ok latency_ms=57 req=r000177
+2027-02-13T19:02:56Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:02:56Z INFO payments-gateway request ok latency_ms=68 req=r000178
+2027-02-13T19:03:16Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:03:16Z INFO payments-gateway request ok latency_ms=80 req=r000179
+2027-02-13T19:03:37Z INFO payments-gateway request ok latency_ms=27 req=r000180
+2027-02-13T19:03:59Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:03:59Z INFO payments-gateway request ok latency_ms=22 req=r000181
+2027-02-13T19:04:22Z INFO payments-gateway request ok latency_ms=27 req=r000182
+2027-02-13T19:04:45Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:04:45Z INFO payments-gateway request ok latency_ms=59 req=r000183
+2027-02-13T19:05:05Z INFO payments-gateway request ok latency_ms=64 req=r000184
+2027-02-13T19:05:28Z INFO payments-gateway request ok latency_ms=27 req=r000185
+2027-02-13T19:05:51Z INFO payments-gateway request ok latency_ms=80 req=r000186
+2027-02-13T19:06:12Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:06:12Z INFO payments-gateway request ok latency_ms=80 req=r000187
+2027-02-13T19:06:34Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:06:34Z INFO payments-gateway request ok latency_ms=35 req=r000188
+2027-02-13T19:06:55Z INFO payments-gateway request ok latency_ms=22 req=r000189
+2027-02-13T19:07:17Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:07:17Z INFO payments-gateway request ok latency_ms=30 req=r000190
+2027-02-13T19:07:40Z INFO payments-gateway request ok latency_ms=35 req=r000191
+2027-02-13T19:08:03Z INFO payments-gateway request ok latency_ms=44 req=r000192
+2027-02-13T19:08:23Z INFO payments-gateway request ok latency_ms=38 req=r000193
+2027-02-13T19:08:43Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:08:43Z INFO payments-gateway request ok latency_ms=25 req=r000194
+2027-02-13T19:09:03Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:09:03Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:09:03Z INFO payments-gateway request ok latency_ms=62 req=r000195
+2027-02-13T19:09:26Z INFO payments-gateway request ok latency_ms=75 req=r000196
+2027-02-13T19:09:46Z INFO payments-gateway request ok latency_ms=46 req=r000197
+2027-02-13T19:10:08Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:10:08Z INFO payments-gateway request ok latency_ms=68 req=r000198
+2027-02-13T19:10:29Z INFO payments-gateway request ok latency_ms=56 req=r000199
+2027-02-13T19:10:49Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:10:49Z INFO payments-gateway request ok latency_ms=80 req=r000200
+2027-02-13T19:11:10Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:11:10Z INFO payments-gateway request ok latency_ms=71 req=r000201
+2027-02-13T19:11:32Z INFO payments-gateway request ok latency_ms=51 req=r000202
+2027-02-13T19:11:52Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:11:52Z INFO payments-gateway request ok latency_ms=40 req=r000203
+2027-02-13T19:12:13Z INFO payments-gateway request ok latency_ms=41 req=r000204
+2027-02-13T19:12:35Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:12:35Z INFO payments-gateway request ok latency_ms=22 req=r000205
+2027-02-13T19:12:58Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:12:58Z INFO payments-gateway request ok latency_ms=47 req=r000206
+2027-02-13T19:13:18Z INFO payments-gateway request ok latency_ms=54 req=r000207
+2027-02-13T19:13:41Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:13:41Z INFO payments-gateway request ok latency_ms=24 req=r000208
+2027-02-13T19:14:04Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:14:04Z INFO payments-gateway request ok latency_ms=47 req=r000209
+2027-02-13T19:14:25Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:14:25Z INFO payments-gateway request ok latency_ms=51 req=r000210
+2027-02-13T19:14:48Z INFO payments-gateway request ok latency_ms=86 req=r000211
+2027-02-13T19:15:10Z INFO payments-gateway request ok latency_ms=47 req=r000212
+2027-02-13T19:15:31Z INFO payments-gateway request ok latency_ms=38 req=r000213
+2027-02-13T19:15:52Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:15:52Z INFO payments-gateway request ok latency_ms=51 req=r000214
+2027-02-13T19:16:13Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:16:13Z INFO payments-gateway request ok latency_ms=90 req=r000215
+2027-02-13T19:16:36Z INFO payments-gateway request ok latency_ms=84 req=r000216
+2027-02-13T19:16:57Z INFO payments-gateway request ok latency_ms=86 req=r000217
+2027-02-13T19:17:20Z INFO payments-gateway request ok latency_ms=71 req=r000218
+2027-02-13T19:17:43Z ERROR paystream region=eu-west status=503 card_region=EU
+2027-02-13T19:17:43Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:17:43Z INFO payments-gateway request ok latency_ms=29 req=r000219
+2027-02-13T19:18:04Z INFO payments-gateway request ok latency_ms=64 req=r000220
+2027-02-13T19:18:24Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:18:24Z INFO payments-gateway request ok latency_ms=49 req=r000221
+2027-02-13T19:18:45Z INFO payments-gateway request ok latency_ms=23 req=r000222
+2027-02-13T19:19:06Z ERROR pod=payments-gateway-2 tls handshake failed: certificate has expired
+2027-02-13T19:19:06Z INFO payments-gateway request ok latency_ms=74 req=r000223
+2027-02-13T19:19:26Z INFO payments-gateway request ok latency_ms=33 req=r000224
+2027-02-13T19:19:47Z INFO payments-gateway request ok latency_ms=85 req=r000225

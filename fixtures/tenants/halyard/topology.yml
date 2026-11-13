@@ -1,0 +1,59 @@
+services:
+  web-frontend:
+    role: customer web and mobile API edge
+    talks_to:
+    - edge-waf
+    - checkout-api
+    - search-svc
+  edge-waf:
+    role: CDN edge and web application firewall
+    talks_to:
+    - web-frontend
+  checkout-api:
+    role: cart and checkout
+    talks_to:
+    - payments-gateway
+    - inventory-svc
+    - postgres-orders
+    - redis-cache
+  payments-gateway:
+    role: card payments through Paystream
+    talks_to:
+    - paystream
+  inventory-svc:
+    role: stock levels
+    talks_to:
+    - postgres-orders
+    - redis-cache
+  search-svc:
+    role: catalogue search
+    talks_to:
+    - catalog-index
+  order-worker:
+    role: consumes orders.created from Kafka
+    talks_to:
+    - postgres-orders
+    - notification-worker
+  notification-worker:
+    role: email and SMS through Relaymail
+    talks_to:
+    - relaymail
+  auth-svc:
+    role: sessions and tokens
+    talks_to:
+    - redis-cache
+  postgres-orders:
+    role: orders database
+    talks_to: []
+  redis-cache:
+    role: shared cache
+    talks_to: []
+  catalog-index:
+    role: search index
+    talks_to: []
+  kafka:
+    role: event bus
+    talks_to: []
+  metrics-pipeline:
+    role: scrapes and stores service metrics
+    talks_to: []

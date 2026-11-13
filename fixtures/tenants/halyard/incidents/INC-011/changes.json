@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-11T17:16:00Z",
+    "system": "node-dns",
+    "change": "resolv.conf template: ndots 1 -> 5 (auth pool)",
+    "author": "infra-team"
+  }
+]

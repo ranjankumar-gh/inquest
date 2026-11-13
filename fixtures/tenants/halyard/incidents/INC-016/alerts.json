@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-13T18:41:00Z",
+    "alert": "PaymentsFailing",
+    "service": "payments-gateway",
+    "detail": "success ratio 0.48"
+  }
+]

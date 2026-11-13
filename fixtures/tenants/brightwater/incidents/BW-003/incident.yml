@@ -1,0 +1,7 @@
+id: BW-003
+title: Clinic calendar blank
+opened_at: '2027-02-11T12:05:00Z'
+severity: SEV3
+reporter: Calendars show no slots.
+services_named:
+- booking-api

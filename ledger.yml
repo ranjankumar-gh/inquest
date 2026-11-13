@@ -1,0 +1,92 @@
+- id: model.fallback
+  decision: own
+  default: create_deep_agent(model=None) uses claude-sonnet-4-6 (deprecated since 0.5.3)
+  value: 'model passed explicitly: ChatOllama'
+  where: deepagents.graph.get_default_model
+  verdict: null
+  evidence: null
+- id: context.summarization_trigger
+  decision: context
+  default: summarize at 85% of the profile's window, else at 170,000 tokens
+  value: 170,000 tokens (no model profile)
+  where: deepagents.middleware.summarization.compute_summarization_defaults
+  verdict: null
+  evidence: null
+- id: context.model_window
+  decision: context
+  default: read from the model's profile
+  value: unknown (profile is None)
+  where: model.profile['max_input_tokens']
+  verdict: null
+  evidence: null
+- id: context.offload_threshold
+  decision: context
+  default: tool results over the limit are written to a file, with a preview
+  value: 20,000 tokens
+  where: FilesystemMiddleware(tool_token_limit_before_evict=...)
+  verdict: null
+  evidence: null
+- id: context.backend
+  decision: context
+  default: files live in the agent's state, per thread (StateBackend)
+  value: StateBackend
+  where: create_deep_agent(backend=None)
+  verdict: null
+  evidence: null
+- id: context.bundle_writable
+  decision: act
+  default: every file in state is writable by the agent
+  value: writable (no permissions passed)
+  where: create_deep_agent(permissions=None)
+  verdict: null
+  evidence: null
+- id: plan.todo_list
+  decision: plan
+  default: no planning tool unless TodoListMiddleware is passed (opt-in at 0.7)
+  value: 'off'
+  where: create_deep_agent(middleware=...)
+  verdict: null
+  evidence: null
+- id: delegate.general_purpose_subagent
+  decision: delegate
+  default: a general-purpose subagent is added automatically
+  value: present
+  where: SubAgentMiddleware
+  verdict: null
+  evidence: null
+- id: delegate.subagent_tools
+  decision: delegate
+  default: every subagent also receives the filesystem tools
+  value: filesystem tools added to every subagent
+  where: create_deep_agent subagent default middleware
+  verdict: null
+  evidence: null
+- id: act.registered_tools
+  decision: act
+  default: file tools, task, and execute are registered on every agent
+  value: delete, edit_file, execute, glob, grep, list_changes, list_deploys, ls, page_oncall, post_postmortem,
+    query_metrics, read_file, search_logs, set_incident_status, task, write_file
+  where: FilesystemMiddleware, SubAgentMiddleware
+  verdict: null
+  evidence: null
+- id: act.execute_visible
+  decision: act
+  default: execute is registered but hidden at call time unless the backend can run commands
+  value: registered; visibility recorded per call by VisibleTools
+  where: FilesystemMiddleware.wrap_model_call
+  verdict: null
+  evidence: null
+- id: context.prompt_caching
+  decision: context
+  default: Anthropic prompt caching is registered on every agent
+  value: registered, no effect on ChatOllama
+  where: create_deep_agent default middleware
+  verdict: null
+  evidence: null
+- id: own.recursion_limit
+  decision: own
+  default: a run may take up to the recursion limit in steps
+  value: 9,999
+  where: create_deep_agent(...).with_config(recursion_limit=...)
+  verdict: null
+  evidence: null

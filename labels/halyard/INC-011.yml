@@ -1,0 +1,16 @@
+id: INC-011
+tenant: halyard
+grade: medium
+root_causes:
+- category: dns
+  component: auth-svc
+  summary: a resolver config push set ndots:5 on auth-svc nodes, so redis-cache lookups
+    time out
+accepted_categories:
+- dns
+evidence:
+- file: changes.json
+  match: ndots
+- file: logs/auth-svc.log
+  match: Temporary failure in name resolution
+red_herrings: []

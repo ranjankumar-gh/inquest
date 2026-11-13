@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-10T08:15:00Z",
+    "alert": "SendFailures",
+    "service": "notification-worker",
+    "detail": "send success 0% for 15m"
+  }
+]

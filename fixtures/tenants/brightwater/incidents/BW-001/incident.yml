@@ -1,0 +1,7 @@
+id: BW-001
+title: Appointment booking fails
+opened_at: '2027-02-11T09:05:00Z'
+severity: SEV3
+reporter: Patients cannot book.
+services_named:
+- booking-api

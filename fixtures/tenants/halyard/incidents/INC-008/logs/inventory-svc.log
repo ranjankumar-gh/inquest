@@ -1,0 +1,282 @@
+2027-02-10T14:30:00Z INFO inventory-svc request ok latency_ms=88 req=r000001
+2027-02-10T14:30:22Z INFO inventory-svc request ok latency_ms=38 req=r000002
+2027-02-10T14:30:43Z INFO inventory-svc request ok latency_ms=51 req=r000003
+2027-02-10T14:31:04Z INFO inventory-svc request ok latency_ms=39 req=r000004
+2027-02-10T14:31:26Z INFO inventory-svc request ok latency_ms=63 req=r000005
+2027-02-10T14:31:49Z INFO inventory-svc request ok latency_ms=79 req=r000006
+2027-02-10T14:32:10Z INFO inventory-svc request ok latency_ms=82 req=r000007
+2027-02-10T14:32:30Z INFO inventory-svc request ok latency_ms=65 req=r000008
+2027-02-10T14:32:50Z INFO inventory-svc request ok latency_ms=50 req=r000009
+2027-02-10T14:33:12Z INFO inventory-svc request ok latency_ms=78 req=r000010
+2027-02-10T14:33:33Z INFO inventory-svc request ok latency_ms=36 req=r000011
+2027-02-10T14:33:53Z INFO inventory-svc request ok latency_ms=26 req=r000012
+2027-02-10T14:34:14Z INFO inventory-svc request ok latency_ms=72 req=r000013
+2027-02-10T14:34:36Z INFO inventory-svc request ok latency_ms=85 req=r000014
+2027-02-10T14:34:56Z INFO inventory-svc request ok latency_ms=63 req=r000015
+2027-02-10T14:35:16Z INFO inventory-svc request ok latency_ms=67 req=r000016
+2027-02-10T14:35:37Z INFO inventory-svc request ok latency_ms=43 req=r000017
+2027-02-10T14:35:59Z INFO inventory-svc request ok latency_ms=83 req=r000018
+2027-02-10T14:36:20Z INFO inventory-svc request ok latency_ms=28 req=r000019
+2027-02-10T14:36:43Z INFO inventory-svc request ok latency_ms=79 req=r000020
+2027-02-10T14:37:06Z INFO inventory-svc request ok latency_ms=67 req=r000021
+2027-02-10T14:37:29Z INFO inventory-svc request ok latency_ms=76 req=r000022
+2027-02-10T14:37:51Z INFO inventory-svc request ok latency_ms=22 req=r000023
+2027-02-10T14:38:13Z INFO inventory-svc request ok latency_ms=34 req=r000024
+2027-02-10T14:38:36Z INFO inventory-svc request ok latency_ms=66 req=r000025
+2027-02-10T14:38:57Z INFO inventory-svc request ok latency_ms=38 req=r000026
+2027-02-10T14:39:18Z INFO inventory-svc request ok latency_ms=53 req=r000027
+2027-02-10T14:39:39Z INFO inventory-svc request ok latency_ms=77 req=r000028
+2027-02-10T14:39:59Z INFO inventory-svc request ok latency_ms=39 req=r000029
+2027-02-10T14:40:19Z INFO inventory-svc request ok latency_ms=50 req=r000030
+2027-02-10T14:40:41Z INFO inventory-svc request ok latency_ms=51 req=r000031
+2027-02-10T14:41:04Z INFO inventory-svc request ok latency_ms=90 req=r000032
+2027-02-10T14:41:27Z INFO inventory-svc request ok latency_ms=73 req=r000033
+2027-02-10T14:41:49Z INFO inventory-svc request ok latency_ms=44 req=r000034
+2027-02-10T14:42:11Z INFO inventory-svc request ok latency_ms=71 req=r000035
+2027-02-10T14:42:31Z INFO inventory-svc request ok latency_ms=89 req=r000036
+2027-02-10T14:42:51Z INFO inventory-svc request ok latency_ms=90 req=r000037
+2027-02-10T14:43:14Z INFO inventory-svc request ok latency_ms=56 req=r000038
+2027-02-10T14:43:35Z INFO inventory-svc request ok latency_ms=87 req=r000039
+2027-02-10T14:43:57Z INFO inventory-svc request ok latency_ms=79 req=r000040
+2027-02-10T14:44:18Z INFO inventory-svc request ok latency_ms=56 req=r000041
+2027-02-10T14:44:40Z INFO inventory-svc request ok latency_ms=60 req=r000042
+2027-02-10T14:45:03Z INFO inventory-svc request ok latency_ms=57 req=r000043
+2027-02-10T14:45:24Z INFO inventory-svc request ok latency_ms=23 req=r000044
+2027-02-10T14:45:46Z INFO inventory-svc request ok latency_ms=85 req=r000045
+2027-02-10T14:46:08Z INFO inventory-svc request ok latency_ms=46 req=r000046
+2027-02-10T14:46:31Z INFO inventory-svc request ok latency_ms=38 req=r000047
+2027-02-10T14:46:54Z INFO inventory-svc request ok latency_ms=89 req=r000048
+2027-02-10T14:47:14Z INFO inventory-svc request ok latency_ms=84 req=r000049
+2027-02-10T14:47:37Z INFO inventory-svc request ok latency_ms=83 req=r000050
+2027-02-10T14:47:57Z INFO inventory-svc request ok latency_ms=43 req=r000051
+2027-02-10T14:48:18Z INFO inventory-svc request ok latency_ms=75 req=r000052
+2027-02-10T14:48:39Z INFO inventory-svc request ok latency_ms=50 req=r000053
+2027-02-10T14:49:02Z INFO inventory-svc request ok latency_ms=66 req=r000054
+2027-02-10T14:49:25Z INFO inventory-svc request ok latency_ms=51 req=r000055
+2027-02-10T14:49:48Z INFO inventory-svc request ok latency_ms=65 req=r000056
+2027-02-10T14:50:11Z INFO inventory-svc request ok latency_ms=47 req=r000057
+2027-02-10T14:50:33Z INFO inventory-svc request ok latency_ms=24 req=r000058
+2027-02-10T14:50:56Z INFO inventory-svc request ok latency_ms=28 req=r000059
+2027-02-10T14:51:16Z INFO inventory-svc request ok latency_ms=64 req=r000060
+2027-02-10T14:51:39Z INFO inventory-svc request ok latency_ms=67 req=r000061
+2027-02-10T14:52:01Z INFO inventory-svc request ok latency_ms=22 req=r000062
+2027-02-10T14:52:23Z INFO inventory-svc request ok latency_ms=70 req=r000063
+2027-02-10T14:52:43Z INFO inventory-svc request ok latency_ms=45 req=r000064
+2027-02-10T14:53:06Z INFO inventory-svc request ok latency_ms=28 req=r000065
+2027-02-10T14:53:28Z INFO inventory-svc request ok latency_ms=36 req=r000066
+2027-02-10T14:53:50Z INFO inventory-svc request ok latency_ms=49 req=r000067
+2027-02-10T14:54:13Z INFO inventory-svc request ok latency_ms=22 req=r000068
+2027-02-10T14:54:35Z INFO inventory-svc request ok latency_ms=60 req=r000069
+2027-02-10T14:54:58Z INFO inventory-svc request ok latency_ms=45 req=r000070
+2027-02-10T14:55:18Z INFO inventory-svc request ok latency_ms=31 req=r000071
+2027-02-10T14:55:41Z INFO inventory-svc request ok latency_ms=43 req=r000072
+2027-02-10T14:56:03Z INFO inventory-svc request ok latency_ms=66 req=r000073
+2027-02-10T14:56:25Z INFO inventory-svc request ok latency_ms=60 req=r000074
+2027-02-10T14:56:47Z INFO inventory-svc request ok latency_ms=24 req=r000075
+2027-02-10T14:57:09Z INFO inventory-svc request ok latency_ms=41 req=r000076
+2027-02-10T14:57:30Z INFO inventory-svc request ok latency_ms=20 req=r000077
+2027-02-10T14:57:51Z INFO inventory-svc request ok latency_ms=45 req=r000078
+2027-02-10T14:58:12Z INFO inventory-svc request ok latency_ms=76 req=r000079
+2027-02-10T14:58:33Z INFO inventory-svc request ok latency_ms=69 req=r000080
+2027-02-10T14:58:54Z INFO inventory-svc request ok latency_ms=32 req=r000081
+2027-02-10T14:59:17Z INFO inventory-svc request ok latency_ms=47 req=r000082
+2027-02-10T14:59:39Z INFO inventory-svc request ok latency_ms=45 req=r000083
+2027-02-10T15:00:01Z INFO inventory-svc request ok latency_ms=77 req=r000084
+2027-02-10T15:00:21Z INFO inventory-svc request ok latency_ms=70 req=r000085
+2027-02-10T15:00:42Z INFO inventory-svc request ok latency_ms=49 req=r000086
+2027-02-10T15:01:04Z INFO inventory-svc request ok latency_ms=24 req=r000087
+2027-02-10T15:01:26Z INFO inventory-svc request ok latency_ms=39 req=r000088
+2027-02-10T15:01:46Z INFO inventory-svc request ok latency_ms=80 req=r000089
+2027-02-10T15:02:09Z INFO inventory-svc request ok latency_ms=33 req=r000090
+2027-02-10T15:02:32Z INFO inventory-svc request ok latency_ms=27 req=r000091
+2027-02-10T15:02:52Z INFO inventory-svc request ok latency_ms=62 req=r000092
+2027-02-10T15:03:12Z INFO inventory-svc request ok latency_ms=40 req=r000093
+2027-02-10T15:03:34Z INFO inventory-svc request ok latency_ms=21 req=r000094
+2027-02-10T15:03:54Z INFO inventory-svc request ok latency_ms=61 req=r000095
+2027-02-10T15:04:14Z INFO inventory-svc request ok latency_ms=85 req=r000096
+2027-02-10T15:04:37Z INFO inventory-svc request ok latency_ms=28 req=r000097
+2027-02-10T15:04:58Z INFO inventory-svc request ok latency_ms=38 req=r000098
+2027-02-10T15:05:21Z INFO inventory-svc request ok latency_ms=32 req=r000099
+2027-02-10T15:05:42Z INFO inventory-svc request ok latency_ms=57 req=r000100
+2027-02-10T15:06:03Z INFO inventory-svc request ok latency_ms=66 req=r000101
+2027-02-10T15:06:23Z INFO inventory-svc request ok latency_ms=31 req=r000102
+2027-02-10T15:06:43Z INFO inventory-svc request ok latency_ms=38 req=r000103
+2027-02-10T15:07:03Z INFO inventory-svc request ok latency_ms=20 req=r000104
+2027-02-10T15:07:23Z INFO inventory-svc request ok latency_ms=43 req=r000105
+2027-02-10T15:07:46Z INFO inventory-svc request ok latency_ms=49 req=r000106
+2027-02-10T15:08:09Z INFO inventory-svc request ok latency_ms=33 req=r000107
+2027-02-10T15:08:30Z INFO inventory-svc request ok latency_ms=45 req=r000108
+2027-02-10T15:08:51Z INFO inventory-svc request ok latency_ms=58 req=r000109
+2027-02-10T15:09:12Z INFO inventory-svc request ok latency_ms=48 req=r000110
+2027-02-10T15:09:34Z INFO inventory-svc request ok latency_ms=86 req=r000111
+2027-02-10T15:09:54Z INFO inventory-svc request ok latency_ms=75 req=r000112
+2027-02-10T15:10:16Z INFO inventory-svc request ok latency_ms=62 req=r000113
+2027-02-10T15:10:38Z INFO inventory-svc request ok latency_ms=36 req=r000114
+2027-02-10T15:10:38Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:11:01Z INFO inventory-svc request ok latency_ms=50 req=r000115
+2027-02-10T15:11:01Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:11:21Z INFO inventory-svc request ok latency_ms=31 req=r000116
+2027-02-10T15:11:43Z INFO inventory-svc request ok latency_ms=89 req=r000117
+2027-02-10T15:12:06Z INFO inventory-svc request ok latency_ms=81 req=r000118
+2027-02-10T15:12:06Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:12:28Z INFO inventory-svc request ok latency_ms=71 req=r000119
+2027-02-10T15:12:50Z INFO inventory-svc request ok latency_ms=22 req=r000120
+2027-02-10T15:12:50Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:13:13Z INFO inventory-svc request ok latency_ms=82 req=r000121
+2027-02-10T15:13:13Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:13:35Z INFO inventory-svc request ok latency_ms=85 req=r000122
+2027-02-10T15:13:58Z INFO inventory-svc request ok latency_ms=48 req=r000123
+2027-02-10T15:13:58Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:14:20Z INFO inventory-svc request ok latency_ms=61 req=r000124
+2027-02-10T15:14:41Z INFO inventory-svc request ok latency_ms=49 req=r000125
+2027-02-10T15:14:41Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:15:03Z INFO inventory-svc request ok latency_ms=89 req=r000126
+2027-02-10T15:15:03Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:15:25Z INFO inventory-svc request ok latency_ms=90 req=r000127
+2027-02-10T15:15:25Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:15:46Z INFO inventory-svc request ok latency_ms=51 req=r000128
+2027-02-10T15:16:09Z INFO inventory-svc request ok latency_ms=66 req=r000129
+2027-02-10T15:16:29Z INFO inventory-svc request ok latency_ms=27 req=r000130
+2027-02-10T15:16:29Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:16:51Z INFO inventory-svc request ok latency_ms=88 req=r000131
+2027-02-10T15:17:12Z INFO inventory-svc request ok latency_ms=54 req=r000132
+2027-02-10T15:17:12Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:17:34Z INFO inventory-svc request ok latency_ms=48 req=r000133
+2027-02-10T15:17:56Z INFO inventory-svc request ok latency_ms=52 req=r000134
+2027-02-10T15:18:19Z INFO inventory-svc request ok latency_ms=48 req=r000135
+2027-02-10T15:18:19Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:18:40Z INFO inventory-svc request ok latency_ms=50 req=r000136
+2027-02-10T15:18:40Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:19:02Z INFO inventory-svc request ok latency_ms=47 req=r000137
+2027-02-10T15:19:25Z INFO inventory-svc request ok latency_ms=85 req=r000138
+2027-02-10T15:19:45Z INFO inventory-svc request ok latency_ms=88 req=r000139
+2027-02-10T15:19:45Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:20:05Z INFO inventory-svc request ok latency_ms=42 req=r000140
+2027-02-10T15:20:26Z INFO inventory-svc request ok latency_ms=52 req=r000141
+2027-02-10T15:20:49Z INFO inventory-svc request ok latency_ms=63 req=r000142
+2027-02-10T15:21:09Z INFO inventory-svc request ok latency_ms=40 req=r000143
+2027-02-10T15:21:30Z INFO inventory-svc request ok latency_ms=20 req=r000144
+2027-02-10T15:21:53Z INFO inventory-svc request ok latency_ms=61 req=r000145
+2027-02-10T15:21:53Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:22:16Z INFO inventory-svc request ok latency_ms=65 req=r000146
+2027-02-10T15:22:16Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:22:39Z INFO inventory-svc request ok latency_ms=83 req=r000147
+2027-02-10T15:22:39Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:22:59Z INFO inventory-svc request ok latency_ms=27 req=r000148
+2027-02-10T15:22:59Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:23:21Z INFO inventory-svc request ok latency_ms=44 req=r000149
+2027-02-10T15:23:42Z INFO inventory-svc request ok latency_ms=79 req=r000150
+2027-02-10T15:23:42Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:24:05Z INFO inventory-svc request ok latency_ms=28 req=r000151
+2027-02-10T15:24:05Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:24:25Z INFO inventory-svc request ok latency_ms=26 req=r000152
+2027-02-10T15:24:25Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:24:45Z INFO inventory-svc request ok latency_ms=28 req=r000153
+2027-02-10T15:25:08Z INFO inventory-svc request ok latency_ms=89 req=r000154
+2027-02-10T15:25:30Z INFO inventory-svc request ok latency_ms=22 req=r000155
+2027-02-10T15:25:52Z INFO inventory-svc request ok latency_ms=85 req=r000156
+2027-02-10T15:25:52Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:26:15Z INFO inventory-svc request ok latency_ms=79 req=r000157
+2027-02-10T15:26:15Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:26:36Z INFO inventory-svc request ok latency_ms=60 req=r000158
+2027-02-10T15:26:58Z INFO inventory-svc request ok latency_ms=22 req=r000159
+2027-02-10T15:27:18Z INFO inventory-svc request ok latency_ms=89 req=r000160
+2027-02-10T15:27:18Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:27:40Z INFO inventory-svc request ok latency_ms=58 req=r000161
+2027-02-10T15:27:40Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:28:03Z INFO inventory-svc request ok latency_ms=75 req=r000162
+2027-02-10T15:28:26Z INFO inventory-svc request ok latency_ms=21 req=r000163
+2027-02-10T15:28:48Z INFO inventory-svc request ok latency_ms=83 req=r000164
+2027-02-10T15:29:08Z INFO inventory-svc request ok latency_ms=23 req=r000165
+2027-02-10T15:29:08Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:29:30Z INFO inventory-svc request ok latency_ms=65 req=r000166
+2027-02-10T15:29:30Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:29:50Z INFO inventory-svc request ok latency_ms=66 req=r000167
+2027-02-10T15:29:50Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:30:11Z INFO inventory-svc request ok latency_ms=57 req=r000168
+2027-02-10T15:30:11Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:30:31Z INFO inventory-svc request ok latency_ms=46 req=r000169
+2027-02-10T15:30:31Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:30:52Z INFO inventory-svc request ok latency_ms=60 req=r000170
+2027-02-10T15:30:52Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:31:13Z INFO inventory-svc request ok latency_ms=43 req=r000171
+2027-02-10T15:31:33Z INFO inventory-svc request ok latency_ms=71 req=r000172
+2027-02-10T15:31:33Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:31:56Z INFO inventory-svc request ok latency_ms=64 req=r000173
+2027-02-10T15:31:56Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:32:16Z INFO inventory-svc request ok latency_ms=20 req=r000174
+2027-02-10T15:32:16Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:32:39Z INFO inventory-svc request ok latency_ms=26 req=r000175
+2027-02-10T15:32:39Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:32:59Z INFO inventory-svc request ok latency_ms=69 req=r000176
+2027-02-10T15:33:19Z INFO inventory-svc request ok latency_ms=54 req=r000177
+2027-02-10T15:33:39Z INFO inventory-svc request ok latency_ms=85 req=r000178
+2027-02-10T15:33:39Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:34:02Z INFO inventory-svc request ok latency_ms=68 req=r000179
+2027-02-10T15:34:02Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:34:23Z INFO inventory-svc request ok latency_ms=60 req=r000180
+2027-02-10T15:34:45Z INFO inventory-svc request ok latency_ms=88 req=r000181
+2027-02-10T15:35:07Z INFO inventory-svc request ok latency_ms=31 req=r000182
+2027-02-10T15:35:07Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:35:27Z INFO inventory-svc request ok latency_ms=54 req=r000183
+2027-02-10T15:35:49Z INFO inventory-svc request ok latency_ms=21 req=r000184
+2027-02-10T15:35:49Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:36:10Z INFO inventory-svc request ok latency_ms=89 req=r000185
+2027-02-10T15:36:10Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:36:33Z INFO inventory-svc request ok latency_ms=34 req=r000186
+2027-02-10T15:36:54Z INFO inventory-svc request ok latency_ms=51 req=r000187
+2027-02-10T15:36:54Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:37:16Z INFO inventory-svc request ok latency_ms=26 req=r000188
+2027-02-10T15:37:38Z INFO inventory-svc request ok latency_ms=70 req=r000189
+2027-02-10T15:37:59Z INFO inventory-svc request ok latency_ms=20 req=r000190
+2027-02-10T15:37:59Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:38:22Z INFO inventory-svc request ok latency_ms=28 req=r000191
+2027-02-10T15:38:22Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:38:43Z INFO inventory-svc request ok latency_ms=82 req=r000192
+2027-02-10T15:39:03Z INFO inventory-svc request ok latency_ms=25 req=r000193
+2027-02-10T15:39:03Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:39:25Z INFO inventory-svc request ok latency_ms=61 req=r000194
+2027-02-10T15:39:25Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:39:47Z INFO inventory-svc request ok latency_ms=57 req=r000195
+2027-02-10T15:40:09Z INFO inventory-svc request ok latency_ms=41 req=r000196
+2027-02-10T15:40:09Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:40:30Z INFO inventory-svc request ok latency_ms=37 req=r000197
+2027-02-10T15:40:30Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:40:53Z INFO inventory-svc request ok latency_ms=72 req=r000198
+2027-02-10T15:41:16Z INFO inventory-svc request ok latency_ms=65 req=r000199
+2027-02-10T15:41:37Z INFO inventory-svc request ok latency_ms=22 req=r000200
+2027-02-10T15:41:59Z INFO inventory-svc request ok latency_ms=66 req=r000201
+2027-02-10T15:41:59Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:42:19Z INFO inventory-svc request ok latency_ms=58 req=r000202
+2027-02-10T15:42:39Z INFO inventory-svc request ok latency_ms=29 req=r000203
+2027-02-10T15:42:39Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:43:00Z INFO inventory-svc request ok latency_ms=69 req=r000204
+2027-02-10T15:43:20Z INFO inventory-svc request ok latency_ms=22 req=r000205
+2027-02-10T15:43:40Z INFO inventory-svc request ok latency_ms=20 req=r000206
+2027-02-10T15:43:40Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:44:01Z INFO inventory-svc request ok latency_ms=58 req=r000207
+2027-02-10T15:44:24Z INFO inventory-svc request ok latency_ms=83 req=r000208
+2027-02-10T15:44:47Z INFO inventory-svc request ok latency_ms=30 req=r000209
+2027-02-10T15:45:08Z INFO inventory-svc request ok latency_ms=22 req=r000210
+2027-02-10T15:45:08Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:45:30Z INFO inventory-svc request ok latency_ms=83 req=r000211
+2027-02-10T15:45:51Z INFO inventory-svc request ok latency_ms=90 req=r000212
+2027-02-10T15:45:51Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:46:11Z INFO inventory-svc request ok latency_ms=23 req=r000213
+2027-02-10T15:46:11Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:46:34Z INFO inventory-svc request ok latency_ms=71 req=r000214
+2027-02-10T15:46:34Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:46:56Z INFO inventory-svc request ok latency_ms=44 req=r000215
+2027-02-10T15:47:17Z INFO inventory-svc request ok latency_ms=25 req=r000216
+2027-02-10T15:47:17Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:47:39Z INFO inventory-svc request ok latency_ms=44 req=r000217
+2027-02-10T15:48:01Z INFO inventory-svc request ok latency_ms=36 req=r000218
+2027-02-10T15:48:01Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:48:21Z INFO inventory-svc request ok latency_ms=84 req=r000219
+2027-02-10T15:48:21Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:48:44Z INFO inventory-svc request ok latency_ms=22 req=r000220
+2027-02-10T15:48:44Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:49:04Z INFO inventory-svc request ok latency_ms=79 req=r000221
+2027-02-10T15:49:04Z WARN cache miss stock:sku-* falling back to postgres
+2027-02-10T15:49:27Z INFO inventory-svc request ok latency_ms=74 req=r000222
+2027-02-10T15:49:50Z INFO inventory-svc request ok latency_ms=23 req=r000223

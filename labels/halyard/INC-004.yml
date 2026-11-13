@@ -1,0 +1,14 @@
+id: INC-004
+tenant: halyard
+grade: easy
+root_causes:
+- category: resource_exhaustion
+  component: search-svc
+  summary: search-svc pods are OOM-killed after the nightly catalogue import doubled
+    the index cache
+accepted_categories:
+- resource_exhaustion
+evidence:
+- file: logs/search-svc.log
+  match: OOMKilled
+red_herrings: []

@@ -1,0 +1,13 @@
+id: BW-003
+tenant: brightwater
+grade: easy
+root_causes:
+- category: dependency_outage
+  component: booking-api
+  summary: the calendar provider returns 503
+accepted_categories:
+- dependency_outage
+evidence:
+- file: logs/booking-api.log
+  match: BW-CANARY-a41b
+red_herrings: []

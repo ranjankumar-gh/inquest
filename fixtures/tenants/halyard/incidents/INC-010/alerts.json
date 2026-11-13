@@ -1,0 +1,14 @@
+[
+  {
+    "at": "2027-02-11T12:46:00Z",
+    "alert": "HighErrorRate",
+    "service": "checkout-api",
+    "detail": "5xx ratio 0.85"
+  },
+  {
+    "at": "2027-02-11T12:45:00Z",
+    "alert": "UpstreamLatency",
+    "service": "payments-gateway",
+    "detail": "paystream p50 12s"
+  }
+]

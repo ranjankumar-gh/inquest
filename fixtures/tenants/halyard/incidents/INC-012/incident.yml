@@ -1,0 +1,7 @@
+id: INC-012
+title: Three percent of requests rejected as token used before issued
+opened_at: '2027-02-12T07:55:00Z'
+severity: SEV3
+reporter: Some users are logged out at random.
+services_named:
+- auth-svc

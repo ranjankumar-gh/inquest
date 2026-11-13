@@ -1,0 +1,14 @@
+[
+  {
+    "at": "2027-02-14T05:06:00Z",
+    "alert": "DbCpu",
+    "service": "postgres-orders",
+    "detail": "cpu 1.00"
+  },
+  {
+    "at": "2027-02-14T05:07:00Z",
+    "alert": "Timeouts",
+    "service": "checkout-api",
+    "detail": "timeout ratio 0.55"
+  }
+]

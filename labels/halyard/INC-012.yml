@@ -1,0 +1,14 @@
+id: INC-012
+tenant: halyard
+grade: medium
+root_causes:
+- category: clock_skew
+  component: auth-svc
+  summary: node auth-7's clock runs 90 s ahead (chrony stopped), so tokens it issues
+    are rejected elsewhere
+accepted_categories:
+- clock_skew
+evidence:
+- file: logs/auth-svc.log
+  match: iat in the future
+red_herrings: []
