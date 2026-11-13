@@ -96,7 +96,9 @@ def test_the_deep_agent_routes_through_its_tool_and_sees_many_more() -> None:
     )
     assert record.error is None, record.error
     assert record.correct and record.routes == 1 and record.model_calls == 2
-    assert record.tools_shown > 1  # the harness adds its own tools to the one passed
+    # The harness adds eight tools to the one passed (execute is hidden); an upgrade that
+    # adds or removes one changes the rent, so this pins the count.
+    assert record.tools_shown == 9
 
 
 def test_summarize_reports_the_rent_as_a_multiple() -> None:

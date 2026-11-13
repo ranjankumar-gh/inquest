@@ -57,7 +57,7 @@ def worksheet(
 ) -> dict[str, Any]:
     """Write the task's shape test worksheet to PATH and return it."""
     outcome = shape_test(a)
-    notes = []
+    notes: list[str] = []
     if outcome is not Outcome.STATEGRAPH and not a.reading_grows:
         notes.append("what it reads does not grow: a plain tool loop may be enough")
     if not a.oracle:
