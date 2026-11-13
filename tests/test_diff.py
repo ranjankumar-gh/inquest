@@ -255,7 +255,7 @@ def test_the_completion_check_gives_up_after_one_ask(tmp_path: Path) -> None:
     assert record.error is None and record.model_calls == 2 and not record.parsed
 
 
-def test_the_ledger_gains_the_stop_condition_row_and_a_model_b_cell(
+def test_the_ledger_gains_the_stop_condition_row_and_keeps_verdicts(
     tmp_path: Path,
 ) -> None:
     from inquest.agent import build_inquest
@@ -272,12 +272,12 @@ def test_the_ledger_gains_the_stop_condition_row_and_a_model_b_cell(
     )
     rows = {r.id: r for r in inspect_defaults(model, plain)}
     assert rows["own.stop_condition"].value == "no tool call ends the run"
-    assert rows["own.stop_condition"].model_b is None
+    assert rows["own.model_retry"].value.endswith("does not retry")
     other = {r.id: r for r in inspect_defaults(model, checked)}
     assert other["own.stop_condition"].value.startswith("completion check")
     path = tmp_path / "ledger.yml"
-    merge([Row("a", "own", "d", "1", "w", verdict="keep", model_b="keep")], path)
-    assert merge([Row("a", "own", "d", "1", "w")], path)[0]["model_b"] == "keep"
+    merge([Row("a", "own", "d", "1", "w", verdict="keep")], path)
+    assert merge([Row("a", "own", "d", "1", "w")], path)[0]["verdict"] == "keep"
 
 
 def test_the_same_replies_scored_by_two_readers(tmp_path: Path) -> None:

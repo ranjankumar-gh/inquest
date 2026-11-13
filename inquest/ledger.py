@@ -36,7 +36,6 @@ class Row:
     verdict: str | None = None
     evidence: str | None = None  # the run record that justified the verdict
     # The same row's verdict on the second model, filled when it is measured there
-    model_b: str | None = None
 
 
 class VisibleTools(AgentMiddleware):
@@ -82,6 +81,15 @@ def _task_description(agent: Any) -> str:
     node = agent.builder.nodes["tools"].runnable
     task = getattr(node, "tools_by_name", {}).get("task")
     return str(getattr(task, "description", ""))
+
+
+def client_retries(model: BaseChatModel) -> str:
+    """What the chat client itself does when a call fails."""
+    n = getattr(model, "max_retries", None)
+    name = type(model).__name__
+    if not n:
+        return f"{name} does not retry"
+    return f"{name} retries {'twice' if n == 2 else f'{n} times'} (max_retries={n})"
 
 
 def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
@@ -198,7 +206,7 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "own",
             "no retry in the stack; a failed call ends the run unless the chat client "
             "retries (ChatOllama does not; ChatAnthropic retries twice by default)",
-            "measurement harness adds ModelRetryMiddleware (3 retries on 5xx and 429)",
+            client_retries(model),
             "create_deep_agent default middleware; inquest.measure.retry",
         ),
         Row(
@@ -238,7 +246,6 @@ def merge(rows: list[Row], path: Path) -> list[dict[str, Any]]:
         if row.id in old:
             d["verdict"] = old[row.id].get("verdict")
             d["evidence"] = old[row.id].get("evidence")
-            d["model_b"] = old[row.id].get("model_b")
             moved = old[row.id].get("value") != d["value"]
             if d["verdict"] and (moved or old[row.id].get("stale")):
                 d["stale"] = True

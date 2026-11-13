@@ -4,7 +4,8 @@ and the cost meter that prices a record from its tokens."""
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+import statistics
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -200,6 +201,29 @@ def price(record: dict[str, Any], rates: dict[str, Rate] | None = None) -> float
         ),
         6,
     )
+
+
+def plain_rates(rates: dict[str, Rate] | None = None) -> dict[str, Rate]:
+    """The rate table with caching priced away: every cached token at the input rate."""
+    return {
+        m: replace(r, cache_read_x=1.0, cache_write_x=1.0)
+        for m, r in (rates or RATES).items()
+    }
+
+
+def cache_saving(records: list[dict[str, Any]]) -> dict[str, float]:
+    """The same records priced twice, at the cache rates and as plain input."""
+    cached = [price(r) for r in records]
+    plain = [price(r, plain_rates()) for r in records]
+    per_run = sorted(1 - c / p for c, p in zip(cached, plain) if p)
+    return {
+        "with_cache": round(sum(cached), 4),
+        "without_cache": round(sum(plain), 4),
+        "saving": round(1 - sum(cached) / sum(plain), 3),
+        "per_run_min": round(per_run[0], 2),
+        "per_run_median": round(statistics.median(per_run), 2),
+        "per_run_max": round(per_run[-1], 2),
+    }
 
 
 def append(path: Path, record: RunRecord) -> None:
