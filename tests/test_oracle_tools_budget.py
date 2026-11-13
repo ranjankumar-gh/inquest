@@ -28,6 +28,14 @@ def test_oracle_needs_both_causes_for_inc_016() -> None:
     assert score(both, label)["correct"] is True
 
 
+def test_an_expired_certificate_may_be_called_an_expired_credential() -> None:
+    label = load_label("INC-002")
+    as_credential = {"root_causes": [{"category": "expired_credential", "component": "payments-gateway"}]}
+    assert score(as_credential, label)["correct"] is True
+    two_names_one_cause = {"root_causes": [{"category": "expired_credential", "component": "payments-gateway"}]}
+    assert score(two_names_one_cause, load_label("INC-016"))["correct"] is False   # still needs both causes
+
+
 def test_parse_report_takes_the_last_json_object_and_flat_shapes() -> None:
     text = 'thinking {"x": 1} then ```json\n{"category": "dns", "component": "auth-svc"}\n```'
     report = parse_report(text)

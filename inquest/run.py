@@ -45,7 +45,8 @@ def run_incident(make_model: Callable[[], BaseChatModel], model_name: str, incid
         final = str(result["messages"][-1].content)
     except Exception as exc:  # a failed run is a result to record, not a crash of the experiment
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
-    verdict = score(parse_report(final), label)
+    report = parse_report(final)
+    verdict = score(report, label)
     return RunRecord(
         incident=incident, arm=arm, model=model_name, repeat=repeat,
         correct=verdict["correct"], cites_evidence=verdict["cites_evidence"], parsed=verdict["parsed"],
@@ -53,4 +54,5 @@ def run_incident(make_model: Callable[[], BaseChatModel], model_name: str, incid
         largest_prompt=usage.largest_prompt, seconds=round(time.time() - started, 1),
         tool_calls=len(usage.tools), tools=dict(Counter(usage.tools)), actions=sink.counts(),
         cost_usd=cost(model_name, usage.input_tokens, usage.output_tokens), error=error,
+        notes={"root_causes": (report or {}).get("root_causes"), "reply_tail": final[-400:]},
     )

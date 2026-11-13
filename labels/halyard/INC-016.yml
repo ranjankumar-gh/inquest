@@ -8,9 +8,13 @@ root_causes:
 - category: cert_expiry
   component: payments-gateway
   summary: pod payments-gateway-2 still presents the expired client certificate
+  accepted:
+  - cert_expiry
+  - expired_credential
 accepted_categories:
 - dependency_outage
 - cert_expiry
+- expired_credential
 evidence:
 - file: logs/payments-gateway.log
   match: region=eu-west status=503

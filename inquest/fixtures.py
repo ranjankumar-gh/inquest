@@ -66,7 +66,7 @@ class Spec:
     day: int                       # 0 = Monday
     start: str                     # "HH:MM", when the symptom begins (UTC)
     services: list[str]
-    causes: list[dict[str, str]]   # [{category, component, summary}]
+    causes: list[dict[str, Any]]   # [{category, component, summary, accepted?}]
     accepted: list[str]
     evidence: list[dict[str, str]]
     deploys: list[dict[str, Any]] = field(default_factory=list)   # minutes relative to start
@@ -116,8 +116,9 @@ SPECS: list[Spec] = [
          "Every card payment fails with 'payment could not be processed'.", "SEV1", 0, "14:20",
          ["payments-gateway", "checkout-api"],
          [{"category": "cert_expiry", "component": "payments-gateway",
-           "summary": "the mTLS client certificate payments-gateway presents to Paystream expired at 14:20"}],
-         ["cert_expiry"],
+           "summary": "the mTLS client certificate payments-gateway presents to Paystream expired at 14:20",
+           "accepted": ["cert_expiry", "expired_credential"]}],
+         ["cert_expiry", "expired_credential"],
          [{"file": "logs/payments-gateway.log", "match": "certificate has expired"}],
          alerts=[_a(1, "PaymentsFailing", "payments-gateway", "success ratio 0.00 for 1m")],
          signals={"payments-gateway": [("ERROR paystream tls handshake failed: certificate has expired (notAfter=2027-02-08T14:20:00Z)", 0.9)],
@@ -281,8 +282,9 @@ SPECS: list[Spec] = [
          [{"category": "dependency_outage", "component": "payments-gateway",
            "summary": "Paystream's eu-west region returns 503 for EU-issued cards"},
           {"category": "cert_expiry", "component": "payments-gateway",
-           "summary": "pod payments-gateway-2 still presents the expired client certificate"}],
-         ["dependency_outage", "cert_expiry"],
+           "summary": "pod payments-gateway-2 still presents the expired client certificate",
+           "accepted": ["cert_expiry", "expired_credential"]}],
+         ["dependency_outage", "cert_expiry", "expired_credential"],
          [{"file": "logs/payments-gateway.log", "match": "region=eu-west status=503"},
           {"file": "logs/payments-gateway.log", "match": "pod=payments-gateway-2"}],
          alerts=[_a(1, "PaymentsFailing", "payments-gateway", "success ratio 0.48")],

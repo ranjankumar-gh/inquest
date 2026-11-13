@@ -43,18 +43,24 @@ def parse_report(text: str) -> dict[str, Any] | None:
 
 
 def score(report: dict[str, Any] | None, label: dict[str, Any]) -> dict[str, bool]:
-    """correct: every labelled cause matched by an accepted category and its component.
+    """correct: each labelled cause is matched by its own report entry, with the cause's component
+    and one of its accepted categories (a cause's own `accepted` list, else the label's).
     cites_evidence: the report names at least one of the label's evidence anchors."""
     if report is None:
         return {"correct": False, "cites_evidence": False, "parsed": False}
     found = [(str(c.get("category", "")).strip(), str(c.get("component", "")).strip())
              for c in report.get("root_causes") or [] if isinstance(c, dict)]
-    accepted = set(label["accepted_categories"])
-    correct = all(any(cat in accepted and comp == cause["component"] for cat, comp in found)
-                  for cause in label["root_causes"])
-    if len(label["root_causes"]) > 1:   # every cause must be named by its own category
-        cats = {cat for cat, _ in found}
-        correct = correct and all(cause["category"] in cats for cause in label["root_causes"])
+    unused = list(found)
+    correct = True
+    for cause in label["root_causes"]:
+        accepted = set(cause.get("accepted") or label["accepted_categories"])
+        if len(label["root_causes"]) > 1 and not cause.get("accepted"):
+            accepted = {cause["category"]}          # with several causes, each is named by its own category
+        hit = next((f for f in unused if f[0] in accepted and f[1] == cause["component"]), None)
+        if hit is None:
+            correct = False
+            break
+        unused.remove(hit)
     blob = json.dumps(report.get("evidence", []))
     cites = any(a["file"] in blob or (a["match"] and a["match"] in blob) for a in label["evidence"])
     return {"correct": correct, "cites_evidence": cites, "parsed": True}
