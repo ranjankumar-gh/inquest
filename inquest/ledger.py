@@ -2,9 +2,10 @@
 
 Two halves. `inspect_defaults` reads what is fixed before a run: the model's profile,
 the compiled agent's config and registered tools, and deepagents' own default
-settings. Five rows (the backend, the bundle's writability, the subagents' tools,
-execute's visibility, and the retry) describe what this build sets; the inspector
-writes those, it does not read them. `VisibleTools` is a middleware that
+settings, plus the chat client's own retries and whether the graph has a completion
+check. Four rows (the backend, the bundle's writability, the subagents' tools, and
+execute's visibility) describe what this build sets; the inspector writes those, it
+does not read them. `VisibleTools` is a middleware that
 records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
