@@ -50,6 +50,9 @@ METRICS = ("model_calls", "input_tokens", "output_tokens", "cost_usd", "seconds"
 JUDGED = ("model_calls", "input_tokens")
 # One incident per grade, one repeat: the check before a cached baseline is reused.
 SENTINELS = ("INC-001", "INC-008", "INC-016")
+# Left out of Chapter 3's batches: INC-013's logs cross the 100K price step, and
+# Chapter 4 measures it (and may resize its bundle, which would change its hash).
+MEASURED_LATER = ("INC-013",)
 CEILING_USD = 5.0
 # The effect sizes a diff may claim, smallest first (Chapter 3's decided set).
 EFFECTS = (0.25, 0.35, 0.50)

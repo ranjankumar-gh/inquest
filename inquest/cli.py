@@ -5,10 +5,11 @@ inquest generate
 inquest run INC-001 [--model claude-haiku-5-5]
 inquest aa [--model ...] [--repeats 3] [--out runs/ch01/aa.jsonl]
 inquest ledger [--model ...] [--out ledger.yml]
+inquest aa --incidents all --out runs/ch03/aa.jsonl   (19: INC-013 is left out)
 inquest batch --arm defaults --model ... --repeats 2 --out runs/ch03/x.jsonl
-inquest diff --baseline defaults --arm completion-check --model ...
-inquest scorecard runs/ch03/aa.jsonl
-inquest floor runs/ch03/aa.jsonl
+inquest diff --baseline defaults --arm verify-before-stop --model ...
+inquest scorecard runs/ch03/aa.jsonl [--out runs/ch03/scorecard-aa.txt]
+inquest floor runs/ch03/aa.jsonl [--out runs/ch03/floor.txt]
 inquest rescore runs/ch03/baseline-claude-haiku-5-5.jsonl
 """
 
@@ -27,6 +28,9 @@ from langchain_core.language_models import BaseChatModel
 # --model: claude-* goes to ChatAnthropic, an Ollama tag (gpt-oss:20b-cloud) to
 # ChatOllama.
 DEFAULT_MODEL = "claude-haiku-5-5"
+# What --incidents all leaves out unless --exclude says otherwise (Chapter 4's).
+EXCLUDE = "INC-013"
+EXCLUDE_HELP = "comma-separated IDs to leave out; '' keeps all 20"
 
 
 KEY_VAR = "INQUEST_ANTHROPIC_API_KEY"
@@ -86,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="comma-separated IDs, or 'all' for the 20; default Chapter 1's three",
     )
-    a.add_argument("--exclude", default="", help="comma-separated IDs to leave out")
+    a.add_argument("--exclude", default=EXCLUDE, help=EXCLUDE_HELP)
     a.add_argument(
         "--no-warmup",
         action="store_true",
@@ -109,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--label", default=None)
     ba.add_argument("--repeats", type=int, default=2)
     ba.add_argument("--incidents", default="all")
-    ba.add_argument("--exclude", default="")
+    ba.add_argument("--exclude", default=EXCLUDE, help=EXCLUDE_HELP)
     ba.add_argument("--out", required=True)
     ba.add_argument("--chapter-dir", default="runs/ch03")
     ba.add_argument("--ceiling", type=float, default=5.0)
@@ -122,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--out", default=None)
     d.add_argument("--repeats", type=int, default=2)
     d.add_argument("--incidents", default="all")
-    d.add_argument("--exclude", default="")
+    d.add_argument("--exclude", default=EXCLUDE, help=EXCLUDE_HELP)
     d.add_argument("--no-sentinel", action="store_true")
     d.add_argument("--no-third", action="store_true")
     d.add_argument("--chapter-dir", default="runs/ch03")

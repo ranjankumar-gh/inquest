@@ -417,3 +417,27 @@ def test_verify_before_stop_asks_once_on_every_run(tmp_path: Path) -> None:
     row = {r.id: r for r in inspect_defaults(model, agent)}["own.stop_condition"]
     assert row.value.startswith("verify before stop")
     assert "re-check" in VERIFY
+
+
+def test_chapter_3_batches_leave_inc_013_out() -> None:
+    from inquest.cli import EXCLUDE, _incidents
+    from inquest.diff import MEASURED_LATER
+
+    chosen = _incidents("all", EXCLUDE)
+    assert len(chosen) == 19 and "INC-013" not in chosen
+    assert EXCLUDE.split(",") == list(MEASURED_LATER)
+    assert len(_incidents("all", "")) == 20
+
+
+def test_the_chapter_spend_counts_every_record_file(tmp_path: Path) -> None:
+    from inquest.diff import chapter_spent
+
+    for name in ("aa-gpt-oss-20b.jsonl", "aa.jsonl"):
+        (tmp_path / name).write_text(
+            json.dumps({**rec("INC-001", 1), "model": "gpt-oss:20b-cloud",
+                        "largest_prompt": 1000, "input_tokens": 1_000_000,
+                        "output_tokens": 0}) + "\n",
+            encoding="utf-8",
+        )
+    # $0.07 per million input tokens, in each file.
+    assert chapter_spent(tmp_path) == 0.14
