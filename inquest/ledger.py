@@ -2,8 +2,9 @@
 
 Two halves. `inspect_defaults` reads what is fixed before a run: the model's profile,
 the compiled agent's config and registered tools, and deepagents' own default
-settings; the rows that describe structure the build sets (the backend, the
-permissions, the retry) say so in their `where`. `VisibleTools` is a middleware that
+settings. Five rows (the backend, the bundle's writability, the subagents' tools,
+execute's visibility, and the retry) describe what this build sets; the inspector
+writes those, it does not read them. `VisibleTools` is a middleware that
 records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
