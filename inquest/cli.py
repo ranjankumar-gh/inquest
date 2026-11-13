@@ -78,15 +78,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="no retry and no reruns: rebuilds Chapter 1's first A/A",
     )
+    rn = sub.add_parser("rent")
+    rn.add_argument("--model", default=DEFAULT_MODEL)
+    rn.add_argument("--repeats", type=int, default=2)
+    rn.add_argument("--out", default="runs/ch02/rent.jsonl")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
     args = ap.parse_args(argv)
 
     if args.cmd == "generate":
+        from inquest import tickets
         from inquest.fixtures import generate
 
-        print(f"wrote {generate()} bundles")
+        print(f"wrote {generate()} bundles and {tickets.generate()} tickets")
     elif args.cmd == "run":
         from inquest.records import append
         from inquest.run import run_incident
@@ -108,6 +113,13 @@ def main(argv: list[str] | None = None) -> int:
         for row in summarize(records):
             print(row)
         print("noise floor (spread of model calls / median):", noise_floor(records))
+    elif args.cmd == "rent":
+        from inquest.rent import run_rent, summarize as summarize_rent
+
+        records = run_rent(
+            model_factory(args.model), args.model, Path(args.out), repeats=args.repeats
+        )
+        print(json.dumps(summarize_rent(records), indent=2))
     elif args.cmd == "ledger":
         from inquest.agent import build_inquest
         from inquest.fixtures import load_bundle
