@@ -82,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     rn.add_argument("--model", default=DEFAULT_MODEL)
     rn.add_argument("--repeats", type=int, default=2)
     rn.add_argument("--out", default="runs/ch02/rent.jsonl")
+    sh = sub.add_parser("shape")
+    sh.add_argument("--out", default="shapes")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -120,6 +122,11 @@ def main(argv: list[str] | None = None) -> int:
             model_factory(args.model), args.model, Path(args.out), repeats=args.repeats
         )
         print(json.dumps(summarize_rent(records), indent=2))
+    elif args.cmd == "shape":
+        from inquest.shape import write_worksheets
+
+        for name, sheet in write_worksheets(Path(args.out)).items():
+            print(f"{name}: {sheet['outcome']}")
     elif args.cmd == "ledger":
         from inquest.agent import build_inquest
         from inquest.fixtures import load_bundle

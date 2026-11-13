@@ -120,5 +120,15 @@ def test_summarize_reports_the_rent_as_a_multiple() -> None:
         },
     ]
     s = summarize(records)
-    assert s["rent"]["input_tokens"] == 9.0 and s["rent"]["model_calls"] == 2.0
+    assert s["rent"]["input_tokens_x"] == 9.0 and s["rent"]["model_calls_x"] == 2.0
     assert s["deep_agent"]["tools_shown"] == 9
+
+
+def test_inquest_shape_writes_both_worksheets(tmp_path: Path) -> None:
+    from inquest.shape import write_worksheets
+
+    sheets = write_worksheets(tmp_path)
+    assert sheets["ticket-router"]["outcome"] == "stategraph"
+    assert sheets["ticket-router"]["rent"]["cost_usd_x"] == 12.6
+    assert sheets["inquest"]["outcome"] == "deep agent as one step in a graph"
+    assert (tmp_path / "inquest.yml").exists()

@@ -74,3 +74,51 @@ def worksheet(
         yaml.safe_dump(sheet, sort_keys=False, width=72), encoding="utf-8", newline="\n"
     )
     return sheet
+
+
+# The two tasks Chapter 2 puts through the test, with the answers the chapter gives.
+TASKS: dict[str, ShapeAnswers] = {
+    "ticket-router": ShapeAnswers(
+        task="route Halyard support tickets",
+        steps_known=True,
+        bounded_step=False,
+        reading_grows=False,
+        oracle="labels/tickets/halyard.jsonl",
+    ),
+    "inquest": ShapeAnswers(
+        task="investigate an incident bundle",
+        steps_known=False,
+        bounded_step=True,
+        reading_grows=True,
+        oracle="labels/halyard/ (root cause per bundle)",
+    ),
+}
+REVISIT = {
+    "ticket-router": "when a queue is added",
+    "inquest": "when the bundle format changes",
+}
+
+
+def write_worksheets(
+    out: Path, records: Path = Path("runs/ch02/rent.jsonl")
+) -> dict[str, dict[str, Any]]:
+    """Write both tasks' worksheets under OUT; the router's carries its rent."""
+    from inquest.records import read
+    from inquest.rent import summarize
+
+    out.mkdir(parents=True, exist_ok=True)
+    rent = summarize(read(records))["rent"] if records.exists() else None
+    return {
+        "ticket-router": worksheet(
+            TASKS["ticket-router"],
+            out / "ticket-router.yml",
+            rent=rent,
+            revisit=REVISIT["ticket-router"],
+        ),
+        "inquest": worksheet(
+            TASKS["inquest"],
+            out / "inquest.yml",
+            ledger="ledger.yml",
+            revisit=REVISIT["inquest"],
+        ),
+    }

@@ -1,0 +1,11 @@
+answers:
+  task: investigate an incident bundle
+  steps_known: false
+  bounded_step: true
+  reading_grows: true
+  oracle: labels/halyard/ (root cause per bundle)
+outcome: deep agent as one step in a graph
+rent: null
+default_ledger: ledger.yml
+notes: []
+revisit: when the bundle format changes

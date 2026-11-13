@@ -188,8 +188,9 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         }
     if "graph" in out and "deep_agent" in out:
         g, d = out["graph"], out["deep_agent"]
+        # Multiples of the graph's median: 12.6 reads as "12.6 times", never as dollars.
         out["rent"] = {
-            k: round(d[k] / g[k], 1) if g[k] else None
+            f"{k}_x": round(d[k] / g[k], 1) if g[k] else None
             for k in ("model_calls", "input_tokens", "cost_usd", "seconds")
         }
     return out
