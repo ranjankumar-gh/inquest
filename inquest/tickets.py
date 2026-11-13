@@ -167,8 +167,8 @@ def build_graph_router(model: BaseChatModel, sink: Sink) -> Any:
         return {"reply": str(answer.content)}
 
     def route(state: RouterState) -> RouterState:
-        # The routing boundary: a reply that names no queue goes to a person, not to a
-        # guess.
+        # The validation half of the routing boundary: a reply that names no queue
+        # goes to a person, not to a guess.
         words = state["reply"].strip().lower().replace(".", " ").split()
         queue = next((w for w in words if w in QUEUES), FALLBACK)
         sink.append("route_ticket", {"queue": queue})
