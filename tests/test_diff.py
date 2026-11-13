@@ -441,3 +441,108 @@ def test_the_chapter_spend_counts_every_record_file(tmp_path: Path) -> None:
         )
     # $0.07 per million input tokens, in each file.
     assert chapter_spent(tmp_path) == 0.14
+
+
+def _calls(n: int, incident: str) -> Any:
+    """A scripted run of N model calls: N-1 directory listings, then a report."""
+    steps = [
+        AIMessage(content="", tool_calls=[
+            {"name": "ls", "args": {"path": "/"}, "id": f"t{i}"}
+        ])
+        for i in range(n - 1)
+    ]
+    return scripted(
+        *steps, final_report(incident, "config_change", "checkout-api", "x.json")
+    )
+
+
+SENTINEL_SET = ("INC-001", "INC-002", "INC-003")
+
+
+def _sentinel_baseline() -> list[dict[str, Any]]:
+    # Each incident: five runs of 2 calls and one of 3. Leave one out, the 3-call
+    # run lands outside a floor of 0, so p = 1/6 per sentinel.
+    return [
+        asdict(
+            run_incident(lambda: _calls(n, i), "scripted", i, arm=a, budget_path=None)
+        )
+        for i in SENTINEL_SET
+        for n, a in zip((2, 2, 2, 2, 2, 3), ("A", "A2") * 3)
+    ]
+
+
+def _diff_with_sentinels(
+    tmp_path: Path, base: list[dict[str, Any]], sentinel_calls: tuple[int, ...]
+) -> dict[str, Any]:
+    # The warm-up, the three sentinels in order, then one arm run.
+    queue = [(2, "INC-001"), *zip(sentinel_calls, SENTINEL_SET), (2, "INC-001")]
+
+    def make() -> Any:
+        n, incident = queue.pop(0)
+        return _calls(n, incident)
+
+    return run_diff(
+        make,
+        "scripted",
+        ARMS["completion-check"],
+        tmp_path / "diff.jsonl",
+        base,
+        floors(base),
+        incidents=["INC-001"],
+        repeats=1,
+        third_inside=False,
+        sentinels=SENTINEL_SET,
+        budget_path=None,
+    )
+
+
+def test_the_sentinel_threshold_is_calibrated_on_the_aa(tmp_path: Path) -> None:
+    from inquest.diff import at_least, sentinel_rates, sentinel_threshold
+
+    base = _sentinel_baseline()
+    p = sentinel_rates(base, SENTINEL_SET)
+    assert p == {i: 0.167 for i in SENTINEL_SET}
+    # P(>= 1 of 3) = 1 - (5/6)^3 = 0.42; P(>= 2) = 0.074, under 10%.
+    assert round(at_least([1 / 6] * 3, 1), 3) == 0.421
+    assert round(at_least([1 / 6] * 3, 2), 3) == 0.074
+    assert sentinel_threshold(list(p.values())) == 2
+    assert sentinel_threshold([0.0, 0.0, 0.0]) == 1
+    assert sentinel_threshold([0.9, 0.9, 0.9]) is None
+    # One sentinel outside (4 calls against a median of 2 and a floor of 0.5): the
+    # old rule refused; the calibrated one runs the arm.
+    result = _diff_with_sentinels(tmp_path, base, (4, 2, 2))
+    gate = result["sentinel"]
+    assert gate["m"] == 2 and gate["outside"] == ["INC-001"]
+    assert result["rows"][0]["runs"] == [6, 1]
+
+
+def test_the_calibrated_sentinel_fires_at_its_threshold(tmp_path: Path) -> None:
+    from inquest.diff import StaleBaseline
+
+    with pytest.raises(StaleBaseline) as stale:
+        _diff_with_sentinels(tmp_path, _sentinel_baseline(), (4, 4, 2))
+    assert stale.value.check["outside"] == ["INC-001", "INC-002"]
+    assert stale.value.check["m"] == 2
+    # The arm never ran: the warm-up and three sentinels only.
+    assert len((tmp_path / "diff.jsonl").read_text("utf-8").splitlines()) == 4
+
+
+def test_the_diff_printout_states_the_calibration_and_each_grade(
+    tmp_path: Path,
+) -> None:
+    from inquest.cli import _grade_lines, _sentinel_lines
+    from inquest.diff import grade_compare
+
+    base = _sentinel_baseline()
+    result = _diff_with_sentinels(tmp_path, base, (4, 2, 2))
+    lines = _sentinel_lines(result["sentinel"])
+    assert "INC-001 p=0.167" in lines[0] and "threshold m=2" in lines[1]
+    assert lines[-1] == "sentinels outside: 1 of 3 (INC-001)"
+    arm = [r for r in map(json.loads, (tmp_path / "diff.jsonl").read_text(
+        "utf-8").splitlines()) if r["arm"] == "completion-check"]
+    grades = grade_compare(result, base, arm, base)
+    easy = grades["easy"]
+    assert easy["runs"] == [6, 1] and easy["model_calls"]["delta"] == 0.0
+    assert easy["model_calls"]["judged"] in {"inside", "unresolvable"}
+    printed = "\n".join(_grade_lines(grades))
+    assert "[easy]" in printed and "as plain input" in printed

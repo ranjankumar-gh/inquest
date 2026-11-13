@@ -131,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--no-third", action="store_true")
     d.add_argument("--chapter-dir", default="runs/ch03")
     d.add_argument("--ceiling", type=float, default=5.0)
+    d.add_argument("--table-out", default=None, help="also write the printout here")
     sc = sub.add_parser("scorecard")
     sc.add_argument("files", nargs="+")
     sc.add_argument("--json", action="store_true", help="the full card as JSON")
@@ -212,26 +213,44 @@ def main(argv: list[str] | None = None) -> int:
             label=args.label,
         )
     elif args.cmd == "diff":
-        from inquest.diff import ARMS, chapter_spent, floors, run_diff, with_arm
+        from inquest.diff import (
+            ARMS,
+            SENTINELS,
+            StaleBaseline,
+            chapter_spent,
+            floors,
+            grade_compare,
+            run_diff,
+            with_arm,
+        )
         from inquest.records import read
 
         cache = with_arm(read(Path(args.cache)), args.baseline)
         out = Path(args.out or Path(args.chapter_dir) / f"{args.arm}.jsonl")
-        result = run_diff(
-            model_factory(args.model),
-            args.model,
-            ARMS[args.arm],
-            out,
-            cache,
-            floors(cache),
-            incidents=_incidents(args.incidents, args.exclude),
-            repeats=args.repeats,
-            third_inside=not args.no_third,
-            sentinels=() if args.no_sentinel else ("INC-001", "INC-008", "INC-016"),
-            spent=chapter_spent(Path(args.chapter_dir)),
-            ceiling=args.ceiling,
-        )
-        print(_diff_table(result))
+        try:
+            result = run_diff(
+                model_factory(args.model),
+                args.model,
+                ARMS[args.arm],
+                out,
+                cache,
+                floors(cache),
+                incidents=_incidents(args.incidents, args.exclude),
+                repeats=args.repeats,
+                third_inside=not args.no_third,
+                sentinels=() if args.no_sentinel else SENTINELS,
+                spent=chapter_spent(Path(args.chapter_dir)),
+                ceiling=args.ceiling,
+            )
+        except StaleBaseline as stale:
+            _emit(_sentinel_lines(stale.check) + [f"StaleBaseline: {stale}"],
+                  args.table_out)
+            return 1
+        arm_runs = [r for r in read(out) if r["arm"] == args.arm]
+        lines = _sentinel_lines(result.get("sentinel") or {})
+        lines += _diff_table(result).splitlines()
+        lines += _grade_lines(grade_compare(result, cache, arm_runs, cache))
+        _emit(lines, args.table_out)
     elif args.cmd == "scorecard":
         from inquest.diff import scorecard
         from inquest.records import read
@@ -376,6 +395,56 @@ def _floor_report(records: list[dict[str, Any]], full: bool = False) -> list[str
         lines.append(f"  {key}: {cells}")
     if full:
         lines.append(json.dumps(repeat_count(records), indent=2))
+    return lines
+
+
+def _sentinel_lines(gate: dict[str, Any]) -> list[str]:
+    """The sentinel rule's calibration and what the sentinels did."""
+    if not gate:
+        return ["sentinels: none run"]
+    p = "  ".join(f"{i} p={v:.3f}" for i, v in gate["p"].items())
+    lines = [
+        f"sentinel calibration (leave-one-out on the A/A): {p}",
+        f"threshold m={gate['m']}: the fewest outside that spread alone gives with "
+        f"chance <= {gate['rate']:.0%}",
+    ]
+    for incident, row in gate["rows"].items():
+        lines.append(
+            f"  {incident}: calls {row['model_calls']:+.2f} "
+            f"({row['judged']['model_calls']}), input {row['input_tokens']:+.2f} "
+            f"({row['judged']['input_tokens']})"
+        )
+    lines.append(
+        f"sentinels outside: {len(gate['outside'])} of {len(gate['rows'])}"
+        + (f" ({', '.join(gate['outside'])})" if gate["outside"] else "")
+    )
+    return lines
+
+
+def _grade_lines(grades: dict[str, dict[str, Any]]) -> list[str]:
+    """The comparison per grade: baseline vs candidate, each judged field held
+    against the effect the grade resolves."""
+    lines = ["per grade (baseline vs candidate):"]
+    order = ["easy", "medium", "hard"]
+    for key in sorted(grades, key=lambda k: (order.index(k) if k in order else 9, k)):
+        g = grades[key]
+        ca, cb = g["cost"]
+        lines.append(
+            f"[{key}] {g['incidents']} incidents, runs {g['runs']}, correct "
+            f"{g['correct']}, cold {g['cold']}, cost ${ca['cache_rates']} vs "
+            f"${cb['cache_rates']} at cache rates, ${ca['plain_input']} vs "
+            f"${cb['plain_input']} as plain input"
+        )
+        for name in ("model_calls", "input_tokens"):
+            f = g[name]
+            e = f["resolvable"]
+            at = f"{e['effect']:.0%} at k={e['k']}" if e["effect"] else "none"
+            lines.append(
+                f"  {name}: median {f['median'][0]:g} vs {f['median'][1]:g} "
+                f"({f['delta']:+.2f}); resolvable {at}: {f['judged']}; "
+                f"{f['incidents_outside']} of {g['incidents']} incidents outside "
+                "their floor"
+            )
     return lines
 
 

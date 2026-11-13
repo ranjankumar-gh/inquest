@@ -50,6 +50,8 @@ METRICS = ("model_calls", "input_tokens", "output_tokens", "cost_usd", "seconds"
 JUDGED = ("model_calls", "input_tokens")
 # One incident per grade, one repeat: the check before a cached baseline is reused.
 SENTINELS = ("INC-001", "INC-008", "INC-016")
+# The chance a stale-baseline alarm may be spread alone, as for the repeat count.
+SENTINEL_RATE = 0.10
 # Left out of Chapter 3's batches: INC-013's logs cross the 100K price step, and
 # Chapter 4 measures it (and may resize its bundle, which would change its hash).
 MEASURED_LATER = ("INC-013",)
@@ -71,7 +73,12 @@ class CostCeiling(RuntimeError):
 
 
 class StaleBaseline(RuntimeError):
-    """A sentinel rerun landed outside the floor: the cached baseline is not reused."""
+    """Enough sentinel reruns landed outside the floor that the A/A's own spread
+    would rarely put them there: the cached baseline is not reused."""
+
+    def __init__(self, message: str, check: Mapping[str, Any]) -> None:
+        super().__init__(message)
+        self.check = dict(check)
 
 
 def _hash(*parts: Any) -> str:
@@ -400,6 +407,54 @@ def run_arm(
     return records
 
 
+def sentinel_rates(
+    aa: list[dict[str, Any]], incidents: Sequence[str]
+) -> dict[str, float]:
+    """Per incident, how often one A/A run lands outside a floor built from the
+    others (leave one out), on any judged field: the chance that a sentinel on an
+    unmoved provider trips by spread alone."""
+    from inquest.aa import noise_floor
+
+    ok = _ok(aa)
+    out = {}
+    for incident in incidents:
+        rs = [r for r in ok if r["incident"] == incident]
+        if len(rs) < 3:
+            out[incident] = 0.0
+            continue
+        hits = 0
+        for j, one in enumerate(rs):
+            rest = rs[:j] + rs[j + 1:]
+            for name in JUDGED:
+                med = _median(rest, name)
+                delta = round((one[name] - med) / med, 2) if med else 0.0
+                if abs(delta) > noise_floor(rest, name)[incident]:
+                    hits += 1
+                    break
+        out[incident] = round(hits / len(rs), 3)
+    return out
+
+
+def at_least(p: Sequence[float], m: int) -> float:
+    """P(at least M of independent events with chances P happen)."""
+    dist = [1.0]
+    for q in p:
+        dist = [
+            (dist[i] if i < len(dist) else 0.0) * (1 - q)
+            + (dist[i - 1] * q if i else 0.0)
+            for i in range(len(dist) + 1)
+        ]
+    return sum(dist[m:])
+
+
+def sentinel_threshold(p: Sequence[float], rate: float = 0.10) -> int | None:
+    """The fewest sentinels outside the floor that spread alone would produce
+    with chance at most RATE; None when even all of them would not."""
+    return next(
+        (m for m in range(1, len(p) + 1) if at_least(p, m) <= rate), None
+    )
+
+
 def run_diff(
     make_model: Callable[[], BaseChatModel],
     model_name: str,
@@ -422,10 +477,14 @@ def run_diff(
     Refuses before any run when the estimate (the baseline's median cost per
     incident x planned runs) would pass the chapter's ceiling. Starts with one
     unscored warm-up run on WARMUP under the baseline's arm, labelled `warmup`, so
-    no scored run pays the cache write. Reruns SENTINELS
-    with the baseline's configuration first; one outside the floor raises
-    StaleBaseline, because the provider moved under the same model tag. Incidents
-    inside the floor after REPEATS get one more repeat when THIRD_INSIDE.
+    no scored run pays the cache write. Reruns SENTINELS with the baseline's
+    configuration first. One sentinel can land outside the floor by spread alone,
+    so the rule is calibrated on the A/A: each sentinel's leave-one-out outside
+    rate p, and the threshold m, the fewest outside that spread alone would give
+    with chance at most SENTINEL_RATE. StaleBaseline fires when m or more are
+    outside (the provider moved under the same model tag). Incidents inside the
+    floor after REPEATS get one more repeat when THIRD_INSIDE. The result's
+    `sentinel` key holds the calibration and the count.
     """
     from inquest.records import WARMUP, scored
 
@@ -451,16 +510,33 @@ def run_diff(
             make_model, model_name, base_arm, out, [warmup], [0],
             label=WARMUP, budget_path=budget_path,
         )
+    gate: dict[str, Any] = {}
     if sentinels:
+        rates = sentinel_rates(base, sentinels)
+        m = sentinel_threshold(list(rates.values()), SENTINEL_RATE)
         sentinel = run_arm(
             make_model, model_name, base_arm, out, sentinels, [1],
             label="sentinel", budget_path=budget_path,
         )
         check = compare(base, sentinel, floor)
         moved = [r["incident"] for r in check["rows"] if not r["inside"]]
-        if moved:
+        gate = {
+            "p": rates,
+            "m": m,
+            "rate": SENTINEL_RATE,
+            "outside": moved,
+            "rows": {
+                r["incident"]: {n: r[f"{n}_delta"] for n in JUDGED}
+                | {"judged": r["judged"]}
+                for r in check["rows"]
+                if r["runs"][1]
+            },
+        }
+        if m is not None and len(moved) >= m:
             raise StaleBaseline(
-                f"sentinel outside the floor on {', '.join(moved)}: rerun the baseline"
+                f"{len(moved)} sentinels outside the floor ({', '.join(moved)}), "
+                f"threshold {m}: rerun the baseline",
+                gate,
             )
     records = run_arm(
         make_model, model_name, arm, out, incidents, range(1, repeats + 1),
@@ -474,7 +550,63 @@ def run_diff(
             budget_path=budget_path,
         )
         result = compare(base, records, floor)
+    result["sentinel"] = gate
     return result
+
+
+def grade_compare(
+    result: Mapping[str, Any],
+    baseline: list[dict[str, Any]],
+    candidate: list[dict[str, Any]],
+    aa: list[dict[str, Any]],
+    apart: Sequence[str] = ("INC-013",),
+) -> dict[str, dict[str, Any]]:
+    """A comparison read per grade: both arms' correct, cold and cost (at the cache
+    rates and as plain input), and per judged field the grade's median difference
+    held against the smallest effect the A/A says that grade resolves, beside how
+    many incidents landed outside their own floor."""
+    from inquest.records import scored, two_prices
+
+    resolve = resolvable(aa, apart=apart)
+    a, b = _ok(scored(baseline)), _ok(scored(candidate))
+    shared = {r["incident"] for r in result["rows"]}
+    out: dict[str, dict[str, Any]] = {}
+    for key in sorted({row["grade"] for row in result["rows"]}):
+        incidents = {
+            r["incident"] for r in result["rows"]
+            if r["grade"] == key and r["incident"] not in apart
+        } & shared
+        ra = [r for r in a if r["incident"] in incidents]
+        rb = [r for r in b if r["incident"] in incidents]
+        rows = [r for r in result["rows"] if r["incident"] in incidents]
+        g: dict[str, Any] = {
+            "incidents": len(incidents),
+            "runs": [len(ra), len(rb)],
+            "correct": [sum(r["correct"] for r in ra), sum(r["correct"] for r in rb)],
+            "cold": [_cold(ra), _cold(rb)],
+            "cost": [two_prices(ra), two_prices(rb)],
+        }
+        for name in JUDGED:
+            ma, mb = _median(ra, name), _median(rb, name)
+            delta = round((mb - ma) / ma, 2) if ma else 0.0
+            effect = resolve.get(key, {}).get(name, {"effect": None, "k": None})
+            g[name] = {
+                "median": [ma, mb],
+                "delta": delta,
+                "resolvable": effect,
+                "judged": (
+                    "unresolvable"
+                    if effect["effect"] is None
+                    else "outside"
+                    if abs(delta) > effect["effect"]
+                    else "inside"
+                ),
+                "incidents_outside": sum(
+                    1 for r in rows if r.get("judged", {}).get(name) == "outside"
+                ),
+            }
+        out[key] = g
+    return out
 
 
 def _span(values: list[float]) -> str:
