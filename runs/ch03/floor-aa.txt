@@ -1,0 +1,28 @@
+noise floor (model_calls): per grade median / widest, per incident
+  easy: 0.48 / 1.42  {'INC-001': 0.32, 'INC-002': 0.42, 'INC-003': 0.3, 'INC-004': 0.76, 'INC-005': 1.13, 'INC-006': 1.42, 'INC-007': 0.48}
+  medium: 0.3 / 0.89  {'INC-008': 0.24, 'INC-009': 0.26, 'INC-010': 0.4, 'INC-011': 0.25, 'INC-012': 0.89, 'INC-014': 0.3, 'INC-015': 0.4}
+  hard: 0.33 / 0.78  {'INC-016': 0.25, 'INC-017': 0.24, 'INC-018': 0.4, 'INC-019': 0.78, 'INC-020': 0.33}
+noise floor (input_tokens): per grade median / widest, per incident
+  easy: 0.46 / 1.89  {'INC-001': 0.44, 'INC-002': 1.12, 'INC-003': 0.46, 'INC-004': 0.44, 'INC-005': 1.37, 'INC-006': 1.89, 'INC-007': 0.43}
+  medium: 0.42 / 1.0  {'INC-008': 0.39, 'INC-009': 0.5, 'INC-010': 0.42, 'INC-011': 0.33, 'INC-012': 1.0, 'INC-014': 0.3, 'INC-015': 0.73}
+  hard: 0.52 / 0.86  {'INC-016': 0.52, 'INC-017': 0.43, 'INC-018': 0.44, 'INC-019': 0.86, 'INC-020': 0.63}
+noise floor (cost_usd): per grade median / widest, per incident
+  easy: 0.52 / 1.44  {'INC-001': 0.42, 'INC-002': 0.52, 'INC-003': 0.12, 'INC-004': 0.76, 'INC-005': 1.2, 'INC-006': 1.44, 'INC-007': 0.31}
+  medium: 0.28 / 1.06  {'INC-008': 0.17, 'INC-009': 0.23, 'INC-010': 0.29, 'INC-011': 0.26, 'INC-012': 1.06, 'INC-014': 0.28, 'INC-015': 0.59}
+  hard: 0.38 / 0.71  {'INC-016': 0.6, 'INC-017': 0.38, 'INC-018': 0.28, 'INC-019': 0.71, 'INC-020': 0.3}
+false-difference rate by k at a 25% effect (calls / input tokens); k chosen at 10%
+  easy: k=1: 0.390 / 0.533  k=2: 0.279 / 0.362  k=3: 0.200 / 0.343  k=None by field {'model_calls': None, 'input_tokens': None}
+  medium: k=1: 0.229 / 0.381  k=2: 0.114 / 0.213  k=3: 0.143 / 0.171  k=None by field {'model_calls': None, 'input_tokens': None}
+  hard: k=1: 0.213 / 0.387  k=2: 0.107 / 0.236  k=3: 0.080 / 0.160  k=None by field {'model_calls': 3, 'input_tokens': None}
+false-difference rate by k at a 35% effect (calls / input tokens); k chosen at 10%
+  easy: k=1: 0.314 / 0.371  k=2: 0.197 / 0.260  k=3: 0.171 / 0.143  k=None by field {'model_calls': None, 'input_tokens': None}
+  medium: k=1: 0.105 / 0.181  k=2: 0.048 / 0.089  k=3: 0.029 / 0.057  k=2 by field {'model_calls': 2, 'input_tokens': 2}
+  hard: k=1: 0.080 / 0.240  k=2: 0.049 / 0.107  k=3: 0.000 / 0.000  k=3 by field {'model_calls': 1, 'input_tokens': 3}
+false-difference rate by k at a 50% effect (calls / input tokens); k chosen at 10%
+  easy: k=1: 0.238 / 0.248  k=2: 0.117 / 0.159  k=3: 0.171 / 0.086  k=None by field {'model_calls': None, 'input_tokens': 3}
+  medium: k=1: 0.048 / 0.086  k=2: 0.013 / 0.029  k=3: 0.000 / 0.029  k=1 by field {'model_calls': 1, 'input_tokens': 1}
+  hard: k=1: 0.040 / 0.080  k=2: 0.013 / 0.027  k=3: 0.000 / 0.000  k=1 by field {'model_calls': 1, 'input_tokens': 1}
+smallest resolvable effect (of 25/35/50%, k <= 3, rate <= 10%):
+  easy: model_calls: none  input_tokens: 50% at k=3
+  medium: model_calls: 35% at k=2  input_tokens: 35% at k=2
+  hard: model_calls: 25% at k=3  input_tokens: 35% at k=3
