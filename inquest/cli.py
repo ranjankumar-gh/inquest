@@ -75,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--model", default=DEFAULT_MODEL)
     a.add_argument("--repeats", type=int, default=3)
     a.add_argument("--out", default="runs/ch01/aa.jsonl")
+    a.add_argument(
+        "--no-retry",
+        action="store_true",
+        help="no retry and no reruns: rebuilds Chapter 1's first A/A",
+    )
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -96,7 +101,11 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.aa import noise_floor, run_aa, summarize
 
         records = run_aa(
-            model_factory(args.model), args.model, Path(args.out), repeats=args.repeats
+            model_factory(args.model),
+            args.model,
+            Path(args.out),
+            repeats=args.repeats,
+            retry_calls=not args.no_retry,
         )
         for row in summarize(records):
             print(row)

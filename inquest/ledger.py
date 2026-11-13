@@ -224,6 +224,6 @@ def merge(rows: list[Row], path: Path) -> list[dict[str, Any]]:
             d["evidence"] = old[row.id].get("evidence")
         out.append(d)
     path.write_text(
-        yaml.safe_dump(out, sort_keys=False, width=100), encoding="utf-8", newline="\n"
+        yaml.safe_dump(out, sort_keys=False, width=72), encoding="utf-8", newline="\n"
     )
     return out

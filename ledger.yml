@@ -1,6 +1,7 @@
 - id: own.model_fallback
   decision: own
-  default: create_deep_agent(model=None) uses claude-sonnet-4-6 (deprecated since 0.5.3)
+  default: create_deep_agent(model=None) uses claude-sonnet-4-6 (deprecated
+    since 0.5.3)
   value: 'model passed explicitly: ChatOllama'
   where: deepagents.graph.get_default_model
   verdict: null
@@ -42,7 +43,8 @@
   evidence: null
 - id: plan.todo_list
   decision: plan
-  default: no planning tool unless TodoListMiddleware is passed (opt-in at 0.7)
+  default: no planning tool unless TodoListMiddleware is passed (opt-in at
+    0.7)
   value: 'off'
   where: create_deep_agent(middleware=...)
   verdict: null
@@ -64,14 +66,16 @@
 - id: act.registered_tools
   decision: act
   default: file tools, task, and execute are registered on every agent
-  value: delete, edit_file, execute, glob, grep, list_changes, list_deploys, ls, page_oncall, post_postmortem,
-    query_metrics, read_file, search_logs, set_incident_status, task, write_file
+  value: delete, edit_file, execute, glob, grep, list_changes, list_deploys,
+    ls, page_oncall, post_postmortem, query_metrics, read_file, search_logs,
+    set_incident_status, task, write_file
   where: FilesystemMiddleware, SubAgentMiddleware
   verdict: null
   evidence: null
 - id: act.execute_visible
   decision: act
-  default: execute is registered but hidden at call time unless the backend can run commands
+  default: execute is registered but hidden at call time unless the backend
+    can run commands
   value: registered; visibility recorded per call by VisibleTools
   where: FilesystemMiddleware.wrap_model_call
   verdict: null
@@ -86,7 +90,8 @@
 - id: own.model_retry
   decision: own
   default: 'no retry: a failed model call ends the run'
-  value: measurement harness adds ModelRetryMiddleware (3 retries on 5xx and 429)
+  value: measurement harness adds ModelRetryMiddleware (3 retries on 5xx and
+    429)
   where: create_deep_agent default middleware; inquest.measure.retry
   verdict: override
   evidence: runs/ch01/aa-without-retry.jsonl

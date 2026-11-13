@@ -14,7 +14,7 @@ from typing import Any, Callable
 from langchain_core.language_models import BaseChatModel
 
 from inquest import budget
-from inquest.records import append, read
+from inquest.records import RunRecord, append, read
 from inquest.run import run_incident
 
 DEFAULT_INCIDENTS = ("INC-001", "INC-002", "INC-003")
@@ -26,6 +26,7 @@ def run_aa(
     out: Path,
     incidents: tuple[str, ...] = DEFAULT_INCIDENTS,
     repeats: int = 3,
+    retry_calls: bool = True,
 ) -> list[dict[str, Any]]:
     """Run arms A and A2, identical, over INCIDENTS x REPEATS, appending each run to
     OUT.
@@ -33,9 +34,8 @@ def run_aa(
     Refuses to start when the run budget cannot cover the whole batch, so a diff never
     stops halfway with one arm measured and the other not.
     """
-    planned = (
-        len(incidents) * repeats * 2
-    )  # reruns of failed runs come out of the reserve
+    # Reruns of failed runs come out of the reserve.
+    planned = len(incidents) * repeats * 2
     b = budget.load()
     if model_name == b["capped_model"] and budget.remaining() < planned:
         raise budget.BudgetExceeded(
@@ -44,16 +44,24 @@ def run_aa(
     for incident in incidents:
         for repeat in range(1, repeats + 1):
             for arm in ("A", "A2"):
-                record = run_incident(
-                    make_model, model_name, incident, arm=arm, repeat=repeat
-                )
-                append(out, record)
-                if (
-                    record.error
-                ):  # excluded from scores; rerun once so the cell still has its repeat
-                    record = run_incident(
-                        make_model, model_name, incident, arm=arm, repeat=repeat
+
+                def once() -> RunRecord:
+                    return run_incident(
+                        make_model,
+                        model_name,
+                        incident,
+                        arm=arm,
+                        repeat=repeat,
+                        retry_calls=retry_calls,
                     )
+
+                record = once()
+                append(out, record)
+                # A failed run is excluded from scores. With the retry on, it is
+                # rerun once so the cell keeps its repeat; Chapter 1's first A/A reran
+                # nothing.
+                if record.error and retry_calls:
+                    record = once()
                     append(out, record)
                 print(
                     f"{incident} {arm} r{repeat}: correct={record.correct} "
