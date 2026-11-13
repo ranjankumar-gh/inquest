@@ -131,6 +131,8 @@ def test_inquest_shape_writes_both_worksheets(tmp_path: Path) -> None:
 
     sheets = write_worksheets(tmp_path)
     assert sheets["ticket-router"]["outcome"] == "stategraph"
-    assert sheets["ticket-router"]["rent"]["cost_usd_x"] == 12.6
+    # The committed rent run (runs/ch02/rent.jsonl, claude-haiku-5-5).
+    assert sheets["ticket-router"]["rent"]["cost_usd_x"] == 12.7
+    assert sheets["ticket-router"]["rent"]["input_tokens_x"] == 83.7
     assert sheets["inquest"]["outcome"] == "deep agent as one step in a graph"
     assert (tmp_path / "inquest.yml").exists()

@@ -2,7 +2,7 @@
   decision: own
   default: create_deep_agent(model=None) uses claude-sonnet-4-6 (deprecated
     since 0.5.3)
-  value: 'model passed explicitly: ChatOllama'
+  value: 'model passed explicitly: ChatAnthropic'
   where: deepagents.graph.get_default_model
   verdict: null
   evidence: null
@@ -10,7 +10,7 @@
 - id: context.summarization_trigger
   decision: context
   default: summarize at 85% of the profile's window, else at 170,000 tokens
-  value: 170,000 tokens (no model profile)
+  value: 850,000 tokens (85% of the profile's 1,000,000)
   where: deepagents.middleware.summarization.compute_summarization_defaults
   verdict: null
   evidence: null
@@ -18,7 +18,7 @@
 - id: context.model_window
   decision: context
   default: read from the model's profile
-  value: unknown (profile is None)
+  value: 1,000,000 tokens
   where: model.profile['max_input_tokens']
   verdict: null
   evidence: null
@@ -94,7 +94,7 @@
 - id: context.prompt_caching
   decision: context
   default: Anthropic prompt caching is registered on every agent
-  value: registered, no effect on ChatOllama
+  value: acts
   where: create_deep_agent default middleware
   verdict: null
   evidence: null
@@ -107,7 +107,7 @@
     429)
   where: create_deep_agent default middleware; inquest.measure.retry
   verdict: override
-  evidence: runs/ch01/aa-without-retry.jsonl
+  evidence: runs/ch01/aa-without-retry-gpt-oss-20b.jsonl
   model_b: null
 - id: own.stop_condition
   decision: own

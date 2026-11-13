@@ -52,7 +52,7 @@ def run_incident(
     label = load_label(incident)
     sink = Sink(sink_root or Path(tempfile.mkdtemp(prefix=f"inquest-{incident}-")))
     # The measurement harness's retry wraps every arm the same way (inquest.measure).
-    # retry_calls=False rebuilds Chapter 1's first A/A, which had no retry anywhere.
+    # retry_calls=False rebuilds Chapter 1's first A/A: no retry in the stack.
     harness = [retry()] if retry_calls else []
     model = make_model()
     agent = build_inquest(

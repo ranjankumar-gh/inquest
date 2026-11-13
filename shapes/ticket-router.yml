@@ -7,9 +7,9 @@ answers:
 outcome: stategraph
 rent:
   model_calls_x: 2.0
-  input_tokens_x: 32.0
-  cost_usd_x: 12.6
-  seconds_x: 1.9
+  input_tokens_x: 83.7
+  cost_usd_x: 12.7
+  seconds_x: 2.1
 default_ledger: null
 notes: []
 revisit: when a queue is added
