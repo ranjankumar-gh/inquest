@@ -65,7 +65,7 @@
   evidence: null
 - id: act.registered_tools
   decision: act
-  default: file tools, task, and execute are registered on every agent
+  default: file tools and execute on every agent; task on the main agent only
   value: delete, edit_file, execute, glob, grep, list_changes, list_deploys,
     ls, page_oncall, post_postmortem, query_metrics, read_file, search_logs,
     set_incident_status, task, write_file
@@ -89,7 +89,8 @@
   evidence: null
 - id: own.model_retry
   decision: own
-  default: 'no retry: a failed model call ends the run'
+  default: no retry in the stack; a failed call ends the run unless the chat
+    client retries (ChatOllama does not; ChatAnthropic retries twice by default)
   value: measurement harness adds ModelRetryMiddleware (3 retries on 5xx and
     429)
   where: create_deep_agent default middleware; inquest.measure.retry

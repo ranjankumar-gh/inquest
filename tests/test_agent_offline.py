@@ -81,3 +81,11 @@ def test_visible_tools_records_what_the_model_receives(tmp_path: Path) -> None:
     assert {"task", "read_file", "search_logs"} <= seen
     # Registered, but hidden: the default backend cannot execute.
     assert "execute" not in seen
+
+
+def test_a_verdict_goes_stale_when_its_value_moves(tmp_path: Path) -> None:
+    path = tmp_path / "ledger.yml"
+    merge([Row("a", "own", "d", "1", "w", verdict="override", evidence="r")], path)
+    assert "stale" not in merge([Row("a", "own", "d", "1", "w")], path)[0]
+    out = merge([Row("a", "own", "d", "2", "w")], path)
+    assert out[0]["verdict"] == "override" and out[0]["stale"] is True

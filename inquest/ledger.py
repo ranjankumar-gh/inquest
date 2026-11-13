@@ -170,7 +170,7 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
         Row(
             "act.registered_tools",
             "act",
-            "file tools, task, and execute are registered on every agent",
+            "file tools and execute on every agent; task on the main agent only",
             ", ".join(registered),
             "FilesystemMiddleware, SubAgentMiddleware",
         ),
@@ -194,7 +194,8 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
         Row(
             "own.model_retry",
             "own",
-            "no retry: a failed model call ends the run",
+            "no retry in the stack; a failed call ends the run unless the chat client "
+            "retries (ChatOllama does not; ChatAnthropic retries twice by default)",
             "measurement harness adds ModelRetryMiddleware (3 retries on 5xx and 429)",
             "create_deep_agent default middleware; inquest.measure.retry",
         ),
@@ -209,7 +210,11 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
 
 
 def merge(rows: list[Row], path: Path) -> list[dict[str, Any]]:
-    """Write ROWS to PATH, keeping every existing verdict and its evidence."""
+    """Write ROWS to PATH, keeping every existing verdict and its evidence.
+
+    A row whose value moved since its verdict was given is marked `stale: true`: the
+    verdict was measured against the old value, so a CI gate treats it as unproven.
+    """
     old = (
         {r["id"]: r for r in (yaml.safe_load(path.read_text(encoding="utf-8")) or [])}
         if path.exists()
@@ -221,6 +226,9 @@ def merge(rows: list[Row], path: Path) -> list[dict[str, Any]]:
         if row.id in old:
             d["verdict"] = old[row.id].get("verdict")
             d["evidence"] = old[row.id].get("evidence")
+            moved = old[row.id].get("value") != d["value"]
+            if d["verdict"] and (moved or old[row.id].get("stale")):
+                d["stale"] = True
         out.append(d)
     path.write_text(
         yaml.safe_dump(out, sort_keys=False, width=72), encoding="utf-8", newline="\n"
