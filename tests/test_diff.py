@@ -1,0 +1,333 @@
+"""The harness diff, offline: fingerprints, the guard, the floor, the cost meter."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, LLMResult
+
+from inquest.diff import (
+    ARMS,
+    CostCeiling,
+    IncomparableRuns,
+    check_ceiling,
+    compare,
+    floors,
+    repeat_count,
+    rescore,
+    run_diff,
+    scorecard,
+)
+from inquest.ledger import Row, merge
+from inquest.records import Rate, Usage, price
+from inquest.run import run_incident
+
+from tests.fakes import final_report, scripted
+from tests.test_reply_reader import block_reply
+
+PRINT = {
+    "model": "m-a",
+    "provider": "ChatX x==1",
+    "client_retries": "none",
+    "ledger_model": "lm",
+    "arm": "defaults",
+    "middleware": "",
+    "ledger_harness": "lh",
+    "harness_retry": "retry(3, 5xx/429)",
+    "versions": "v",
+    "prompts": "p",
+    "oracle": "o",
+    "reader": "message.text",
+}
+
+
+def rec(incident: str, calls: int, **fp: str) -> dict[str, Any]:
+    """A stored run record, as compare and scorecard read it."""
+    return {
+        "incident": incident,
+        "model": fp.get("model", "m-a"),
+        "error": None,
+        "correct": True,
+        "cites_evidence": True,
+        "model_calls": calls,
+        "input_tokens": calls * 1000,
+        "output_tokens": 100,
+        "cost_usd": calls / 1000,
+        "seconds": 1.0,
+        "fingerprint": {**PRINT, **fp, "incident": f"{incident}:h"},
+    }
+
+
+def delegating() -> list[AIMessage]:
+    task = {"description": "read the logs", "subagent_type": "log-analyst"}
+    search = {"service": "checkout-api", "pattern": "max=0"}
+    return [
+        AIMessage(content="", tool_calls=[{"name": "task", "args": task, "id": "t1"}]),
+        AIMessage(
+            content="", tool_calls=[{"name": "search_logs", "args": search, "id": "t2"}]
+        ),
+        AIMessage(content="max=0 from 10:03"),
+        final_report("INC-001", "config_change", "checkout-api", "deploys.json"),
+    ]
+
+
+def test_the_record_keeps_reply_kind_trajectory_and_fingerprint(
+    tmp_path: Path,
+) -> None:
+    record = run_incident(
+        lambda: scripted(*delegating()),
+        "scripted",
+        "INC-001",
+        sink_root=tmp_path,
+        budget_path=None,
+    )
+    assert record.correct and record.content_kind == "str"
+    assert record.reply.startswith('{"incident": "INC-001"')
+    # The order Chapter 1's counts lost, with the agent that made each call.
+    assert [(c["agent"], c["tools"]) for c in record.trajectory] == [
+        ("main", ["task"]),
+        ("log-analyst", ["search_logs"]),
+        ("log-analyst", []),
+        ("main", []),
+    ]
+    fp = record.fingerprint
+    assert fp["arm"] == "defaults" and fp["reader"] == "message.text"
+    assert fp["provider"].startswith("ScriptedModel ") and fp["middleware"] == ""
+    assert fp["incident"].startswith("INC-001:")
+    assert "deepagents==0.7.37" in fp["versions"]
+
+
+def test_usage_reads_cache_tokens_and_the_meter_prices_them() -> None:
+    usage = Usage()
+    run_id = uuid4()
+    usage.on_chat_model_start({}, [[]], run_id=run_id, metadata={})
+    message = AIMessage(
+        content="x",
+        usage_metadata={
+            "input_tokens": 10_000,
+            "output_tokens": 500,
+            "total_tokens": 10_500,
+            "input_token_details": {"cache_read": 8_000, "cache_creation": 1_000},
+        },
+    )
+    usage.on_llm_end(
+        LLMResult(generations=[[ChatGeneration(message=message)]]), run_id=run_id
+    )
+    assert (usage.cache_read, usage.cache_write) == (8_000, 1_000)
+    record = {
+        "incident": "INC-001",
+        "model": "claude-haiku-5-5",
+        "largest_prompt": 10_000,
+        "trajectory": usage.trajectory,
+    }
+    # 1,000 uncached at $0.10, 8,000 read at 0.1x, 1,000 written at 1.25x, 500 out.
+    expected = (1_000 * 0.10 + 8_000 * 0.01 + 1_000 * 0.125 + 500 * 0.50) / 1e6
+    assert price(record) == round(expected, 6)
+    # Priced at the uncached rate, the same tokens cost more than twice as much.
+    assert price(record, {"claude-haiku-5-5": Rate(0.10, 0.50)}) > 2 * expected
+
+
+def test_each_call_is_priced_at_its_own_prompts_tier() -> None:
+    calls = [
+        {"input_tokens": 50_000, "output_tokens": 0},
+        {"input_tokens": 150_000, "output_tokens": 0},
+    ]
+    record = {
+        "incident": "INC-013",
+        "model": "claude-haiku-5-5",
+        "largest_prompt": 150_000,
+        "trajectory": calls,
+    }
+    assert price(record) == round((50_000 * 0.10 + 150_000 * 0.50) / 1e6, 6)
+    no_order = {**record, "trajectory": [], "input_tokens": 200_000, "output_tokens": 0}
+    with pytest.raises(ValueError):
+        price(no_order)
+
+
+def test_the_guard_names_what_differs() -> None:
+    a = [rec("INC-001", 9), rec("INC-001", 11)]
+    assert compare(a, [rec("INC-001", 10)])["kind"] == "repeatability"
+    arm = [rec("INC-001", 12, arm="x", middleware="X", ledger_harness="lh2")]
+    assert compare(a, arm)["kind"] == "harness"
+    b = [rec("INC-001", 13, model="m-b", provider="ChatY y==2", ledger_model="lm2")]
+    assert compare(a, b)["kind"] == "model"
+    with pytest.raises(IncomparableRuns) as reader:
+        compare(a, [rec("INC-001", 9, reader="str(content)")])
+    assert reader.value.fields == ["reader"]
+    with pytest.raises(IncomparableRuns) as both:
+        compare(a, [rec("INC-001", 9, arm="x", model="m-b")])
+    assert both.value.fields == ["arm", "model"]
+    with pytest.raises(IncomparableRuns):
+        compare(a, [{**rec("INC-001", 9), "fingerprint": {}}])
+    with pytest.raises(IncomparableRuns):
+        compare(a + [rec("INC-001", 9, versions="w")], a)
+
+
+def test_a_difference_is_marked_against_the_noise_floor() -> None:
+    aa = [rec("INC-001", c) for c in (9, 10, 10, 10, 11, 10)]
+    floor = floors(aa)
+    assert floor["model_calls"]["INC-001"] == 0.2
+    near = compare(aa, [rec("INC-001", 11, arm="x")], floor)["rows"][0]
+    far = compare(aa, [rec("INC-001", 14, arm="x")], floor)["rows"][0]
+    assert near["judged"]["model_calls"] == "inside" and near["inside"]
+    assert far["judged"]["model_calls"] == "outside" and not far["inside"]
+    assert far["model_calls_delta"] == 0.4 and far["cost_x"] == 1.4
+
+
+def test_the_repeat_count_comes_from_the_aa_spread() -> None:
+    steady = [rec("INC-001", 10) for _ in range(6)]
+    wide = [rec("INC-016", c) for c in (4, 6, 8, 10, 12, 30)]
+    counts = repeat_count(steady + wide)
+    assert counts["easy"]["k"] == 1
+    assert counts["hard"]["false_rate"][1]["model_calls"] > 0.1
+    assert counts["hard"]["k"] is None or counts["hard"]["k"] > 1
+
+
+def test_the_scorecard_is_per_grade_with_inc_013_apart() -> None:
+    records = [rec("INC-001", 9), rec("INC-008", 12), rec("INC-013", 30)]
+    records.append({**rec("INC-016", 20), "error": "HTTPError: 500"})
+    card = scorecard(records, apart=("INC-013",))
+    assert set(card) == {"easy", "medium", "INC-013", "hard"}
+    assert card["hard"]["incidents"]["INC-016"]["errors_excluded"] == 1
+    assert card["easy"]["summary"]["correct"] == "1/1"
+
+
+def test_the_ceiling_refuses_before_any_run(tmp_path: Path) -> None:
+    with pytest.raises(CostCeiling):
+        check_ceiling(planned=100, per_run=0.04, spent=1.5)
+
+    def no_model() -> Any:
+        raise AssertionError("a refused diff must not build a model")
+
+    baseline = [rec(i, 10) for i in ("INC-001", "INC-002") for _ in range(6)]
+    for r in baseline:
+        r["cost_usd"] = 1.0
+    with pytest.raises(CostCeiling):
+        run_diff(
+            no_model,
+            "m-a",
+            ARMS["completion-check"],
+            tmp_path / "out.jsonl",
+            baseline,
+            floors(baseline),
+            incidents=["INC-001", "INC-002"],
+            budget_path=None,
+        )
+
+
+def test_the_completion_check_asks_once_for_a_missing_report(tmp_path: Path) -> None:
+    def script() -> Any:
+        return scripted(
+            AIMessage(content="The pool is exhausted."),
+            final_report("INC-001", "config_change", "checkout-api", "deploys.json"),
+        )
+
+    plain = run_incident(script, "scripted", "INC-001", budget_path=None)
+    checked = run_incident(
+        script,
+        "scripted",
+        "INC-001",
+        config="completion-check",
+        middleware=ARMS["completion-check"].middleware(),
+        budget_path=None,
+        sink_root=tmp_path,
+    )
+    assert (plain.parsed, plain.model_calls) == (False, 1)
+    assert (checked.parsed, checked.correct, checked.model_calls) == (True, True, 2)
+    assert plain.fingerprint["ledger_harness"] != checked.fingerprint["ledger_harness"]
+    assert checked.fingerprint["middleware"] == "CompletionCheck"
+
+
+def test_the_completion_check_gives_up_after_one_ask(tmp_path: Path) -> None:
+    record = run_incident(
+        lambda: scripted(AIMessage(content="no idea"), AIMessage(content="still none")),
+        "scripted",
+        "INC-001",
+        middleware=ARMS["completion-check"].middleware(),
+        budget_path=None,
+        sink_root=tmp_path,
+    )
+    assert record.error is None and record.model_calls == 2 and not record.parsed
+
+
+def test_the_ledger_gains_the_stop_condition_row_and_a_model_b_cell(
+    tmp_path: Path,
+) -> None:
+    from inquest.agent import build_inquest
+    from inquest.completion import CompletionCheck
+    from inquest.fixtures import load_bundle
+    from inquest.ledger import inspect_defaults
+    from inquest.tools import Sink
+
+    model = scripted()
+    bundle = load_bundle("INC-001")
+    plain = build_inquest(model, bundle, Sink(tmp_path))
+    checked = build_inquest(
+        model, bundle, Sink(tmp_path), middleware=[CompletionCheck()]
+    )
+    rows = {r.id: r for r in inspect_defaults(model, plain)}
+    assert rows["own.stop_condition"].value == "no tool call ends the run"
+    assert rows["own.stop_condition"].model_b is None
+    other = {r.id: r for r in inspect_defaults(model, checked)}
+    assert other["own.stop_condition"].value.startswith("completion check")
+    path = tmp_path / "ledger.yml"
+    merge([Row("a", "own", "d", "1", "w", verdict="keep", model_b="keep")], path)
+    assert merge([Row("a", "own", "d", "1", "w")], path)[0]["model_b"] == "keep"
+
+
+def test_the_same_replies_scored_by_two_readers(tmp_path: Path) -> None:
+    record = run_incident(
+        lambda: scripted(block_reply(None)),
+        "claude-haiku-5-5",
+        "INC-001",
+        sink_root=tmp_path,
+        budget_path=None,
+    )
+    stored = [asdict(record)]
+    assert record.content_kind == "blocks"
+    as_str, as_text = rescore(stored, "str(content)"), rescore(stored, "message.text")
+    assert (as_str[0]["correct"], as_str[0]["cites_evidence"]) == (True, False)
+    assert (as_text[0]["correct"], as_text[0]["cites_evidence"]) == (True, True)
+    # The diff the guard refuses: the reader is a second variable.
+    with pytest.raises(IncomparableRuns) as refused:
+        compare(as_str, as_text)
+    assert refused.value.fields == ["reader"]
+
+
+def test_run_diff_runs_the_arm_and_a_third_repeat_inside_the_floor(
+    tmp_path: Path,
+) -> None:
+    def script() -> Any:
+        return scripted(
+            final_report("INC-001", "config_change", "checkout-api", "deploys.json")
+        )
+
+    base = [
+        asdict(
+            run_incident(script, "scripted", "INC-001", arm=a, budget_path=None)
+        )
+        for a in ("A", "A2", "A", "A2", "A", "A2")
+    ]
+    out = tmp_path / "diff.jsonl"
+    result = run_diff(
+        script,
+        "scripted",
+        ARMS["completion-check"],
+        out,
+        base,
+        floors(base),
+        incidents=["INC-001"],
+        sentinels=("INC-001",),
+        budget_path=None,
+    )
+    assert result["kind"] == "harness"
+    assert set(result["differing"]) == {"arm", "middleware", "ledger_harness"}
+    row = result["rows"][0]
+    # One call each way: inside the floor, so the arm got its third repeat.
+    assert row["inside"] and row["runs"] == [6, 3]
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 4

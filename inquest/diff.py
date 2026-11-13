@@ -1,0 +1,535 @@
+"""The harness diff: two arms on one model over the 20 graded incidents.
+
+Every run carries a fingerprint of the conditions it was measured under. `compare`
+lets two run sets differ in the arm only (a harness diff) or in the model only (the
+model-B check); zero differences is a repeatability check, and anything else raises
+`IncomparableRuns`, naming the fields. This is Right-Sized AI's one-variable rule
+(Chapter 2) applied to an agent harness. `scorecard` reads a run set per grade, and
+`repeat_count` sets how many repeats a diff needs from an A/A's spread.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.metadata
+import inspect
+import itertools
+import json
+import statistics
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping, Sequence
+
+from langchain.agents.middleware import AgentMiddleware
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage
+
+from inquest import budget
+
+# How run_incident reads the reply. Part of every fingerprint: a second reader is a
+# second variable.
+READER = "message.text"
+READERS: dict[str, Callable[[Any], str]] = {
+    "message.text": lambda content: AIMessage(content=content).text,
+    "str(content)": lambda content: str(content),
+}
+
+# A model-B check may vary these and nothing else; the ledger rows a harness
+# computes from the model move with it.
+MODEL_FIELDS = ("model", "provider", "client_retries", "ledger_model")
+# A harness diff may vary these and nothing else.
+ARM_FIELDS = ("arm", "middleware", "ledger_harness")
+MODEL_ROWS = {
+    "own.model_fallback",
+    "context.summarization_trigger",
+    "context.model_window",
+    "context.prompt_caching",
+}
+PACKAGES = ("deepagents", "langchain", "langchain-core", "langgraph")
+METRICS = ("model_calls", "input_tokens", "output_tokens", "cost_usd", "seconds")
+# The fields a difference is judged on against the noise floor.
+JUDGED = ("model_calls", "input_tokens")
+# One incident per grade, one repeat: the check before a cached baseline is reused.
+SENTINELS = ("INC-001", "INC-008", "INC-016")
+CEILING_USD = 5.0
+
+
+class IncomparableRuns(ValueError):
+    """Two run sets differ in more than the one declared variable."""
+
+    def __init__(self, fields: Sequence[str], why: str) -> None:
+        super().__init__(f"{why}: {', '.join(fields)}")
+        self.fields = list(fields)
+
+
+class CostCeiling(RuntimeError):
+    """A batch's estimate would take the chapter past its cost ceiling."""
+
+
+class StaleBaseline(RuntimeError):
+    """A sentinel rerun landed outside the floor: the cached baseline is not reused."""
+
+
+def _hash(*parts: Any) -> str:
+    blob = json.dumps(parts, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
+
+
+def _version(dist: str) -> str:
+    try:
+        return importlib.metadata.version(dist)
+    except importlib.metadata.PackageNotFoundError:
+        return "absent"
+
+
+def _plain(value: Any) -> Any:
+    """An override as the fingerprint can hold it: a plain value, else its type."""
+    if isinstance(value, (str, int, float, bool, type(None))):
+        return value
+    return type(value).__name__
+
+
+def fingerprint(
+    model_name: str,
+    model: BaseChatModel,
+    agent: Any,
+    incident: str,
+    *,
+    config: str = "defaults",
+    middleware: Sequence[AgentMiddleware] = (),
+    subagent_middleware: Sequence[AgentMiddleware] = (),
+    retry_calls: bool = True,
+    overrides: Mapping[str, Any] | None = None,
+) -> dict[str, str]:
+    """Every condition of one run that is not its outcome. Read from the built agent
+    and the installed packages, not from what the caller says it built."""
+    from inquest import oracle
+    from inquest.agent import MAIN_PROMPT, SUBAGENTS
+    from inquest.fixtures import load_bundle, load_label
+    from inquest.ledger import inspect_defaults
+
+    client = type(model)
+    dist = client.__module__.split(".")[0].replace("_", "-")
+    rows = inspect_defaults(model, agent)
+    return {
+        "model": model_name,
+        "provider": f"{client.__name__} {dist}=={_version(dist)}",
+        "client_retries": str(getattr(model, "max_retries", "none")),
+        "ledger_model": _hash([(r.id, r.value) for r in rows if r.id in MODEL_ROWS]),
+        "arm": config,
+        "middleware": ",".join(
+            [type(m).__name__ for m in middleware]
+            + [f"sub:{type(m).__name__}" for m in subagent_middleware]
+            + [f"{k}={_plain(v)}" for k, v in sorted((overrides or {}).items())]
+        ),
+        "ledger_harness": _hash(
+            [(r.id, r.value) for r in rows if r.id not in MODEL_ROWS]
+        ),
+        "harness_retry": "retry(3, 5xx/429)" if retry_calls else "none",
+        "versions": " ".join(f"{p}=={_version(p)}" for p in PACKAGES),
+        "prompts": _hash(MAIN_PROMPT, SUBAGENTS),
+        "incident": f"{incident}:{_hash(load_bundle(incident), load_label(incident))}",
+        "oracle": _hash(inspect.getsource(oracle)),
+        "reader": READER,
+    }
+
+
+def _ok(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    # A dead run measures the provider, not the harness.
+    return [r for r in records if not r.get("error")]
+
+
+def _config(records: list[dict[str, Any]], side: str) -> dict[str, str]:
+    """The one configuration a run set measures, without its incidents. Raises if
+    the set holds more than one."""
+    prints = [r.get("fingerprint") or {} for r in records]
+    if not records or not all(prints):
+        raise IncomparableRuns(
+            ["fingerprint"], f"{side} has runs without a fingerprint"
+        )
+    first = {k: v for k, v in prints[0].items() if k != "incident"}
+    moved = sorted(
+        {k for p in prints for k in set(p) | set(first) if k != "incident"
+         and p.get(k) != first.get(k)}
+    )
+    if moved:
+        raise IncomparableRuns(moved, f"{side} is not one configuration")
+    return first
+
+
+def _incidents(records: list[dict[str, Any]]) -> dict[str, str]:
+    return {r["incident"]: r["fingerprint"]["incident"] for r in records}
+
+
+def grade_of(incident: str) -> str:
+    from inquest.fixtures import load_label
+
+    return str(load_label(incident)["grade"])
+
+
+def _median(records: list[dict[str, Any]], name: str) -> float:
+    return float(statistics.median(r[name] for r in records)) if records else 0.0
+
+
+def floors(aa: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    """The noise floor per incident for each judged field, from an A/A run set."""
+    from inquest.aa import noise_floor
+
+    return {name: noise_floor(aa, name) for name in JUDGED}
+
+
+def compare(
+    baseline: list[dict[str, Any]],
+    candidate: list[dict[str, Any]],
+    floor: Mapping[str, Mapping[str, float]] | None = None,
+) -> dict[str, Any]:
+    """Compare two run sets per incident, after checking they differ in one thing.
+
+    Returns the kind of comparison (repeatability, harness, or model), the fields
+    that differ, and a row per shared incident with each judged difference marked
+    inside or outside its noise floor.
+    """
+    a, b = _config(baseline, "baseline"), _config(candidate, "candidate")
+    differing = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
+    if not differing:
+        kind = "repeatability"
+    elif set(differing) <= set(ARM_FIELDS):
+        kind = "harness"
+    elif set(differing) <= set(MODEL_FIELDS):
+        kind = "model"
+    else:
+        raise IncomparableRuns(
+            differing, "a diff varies the arm or the model, not both or anything else"
+        )
+    ia, ib = _incidents(baseline), _incidents(candidate)
+    shared = sorted(set(ia) & set(ib))
+    changed = [i for i in shared if ia[i] != ib[i]]
+    if changed:
+        raise IncomparableRuns(changed, "the incident bundles or labels differ")
+    rows = []
+    for incident in shared:
+        ra = _ok(r for r in baseline if r["incident"] == incident)
+        rb = _ok(r for r in candidate if r["incident"] == incident)
+        row: dict[str, Any] = {
+            "incident": incident,
+            "grade": grade_of(incident),
+            "runs": [len(ra), len(rb)],
+            "errors_excluded": [
+                sum(1 for r in baseline if r["incident"] == incident) - len(ra),
+                sum(1 for r in candidate if r["incident"] == incident) - len(rb),
+            ],
+            "correct": [sum(r["correct"] for r in ra), sum(r["correct"] for r in rb)],
+            "cites_evidence": [
+                sum(r["cites_evidence"] for r in ra),
+                sum(r["cites_evidence"] for r in rb),
+            ],
+        }
+        for name in METRICS:
+            ma, mb = _median(ra, name), _median(rb, name)
+            row[name] = [ma, mb]
+            row[f"{name}_delta"] = round((mb - ma) / ma, 2) if ma else 0.0
+        row["cost_x"] = round(row["cost_usd"][1] / row["cost_usd"][0], 2) if (
+            row["cost_usd"][0]
+        ) else 0.0
+        # A correctness flip in every repeat is the only correctness signal 20
+        # incidents can carry; it is flagged, not scored.
+        row["flip"] = bool(ra and rb) and (
+            (all(r["correct"] for r in ra) and not any(r["correct"] for r in rb))
+            or (not any(r["correct"] for r in ra) and all(r["correct"] for r in rb))
+        )
+        if floor is not None:
+            row["floor"] = {n: floor.get(n, {}).get(incident) for n in JUDGED}
+            row["judged"] = {
+                n: (
+                    "no floor"
+                    if row["floor"][n] is None
+                    else "outside"
+                    if abs(row[f"{n}_delta"]) > row["floor"][n]
+                    else "inside"
+                )
+                for n in JUDGED
+            }
+            row["inside"] = all(v != "outside" for v in row["judged"].values())
+        rows.append(row)
+    return {
+        "kind": kind,
+        "differing": differing,
+        "baseline": a,
+        "candidate": b,
+        "rows": rows,
+        "unpaired": sorted(set(ia) ^ set(ib)),
+    }
+
+
+@dataclass(frozen=True)
+class Arm:
+    """One harness configuration: what it adds to Inquest's defaults."""
+
+    name: str
+    middleware: Callable[[], list[AgentMiddleware]] = field(default=lambda: [])
+    subagent_middleware: Callable[[], list[AgentMiddleware]] = field(
+        default=lambda: []
+    )
+    overrides: Mapping[str, Any] = field(default_factory=dict)
+
+
+def _completion_check() -> list[AgentMiddleware]:
+    from inquest.completion import CompletionCheck
+
+    return [CompletionCheck()]
+
+
+ARMS: dict[str, Arm] = {
+    "defaults": Arm("defaults"),
+    "completion-check": Arm("completion-check", middleware=_completion_check),
+}
+
+
+def chapter_spent(directory: Path) -> float:
+    """What a chapter's committed run records cost, by the cost meter."""
+    from inquest.records import price, read
+
+    return round(
+        sum(price(r) for p in sorted(directory.glob("*.jsonl")) for r in read(p)), 6
+    )
+
+
+def check_ceiling(
+    planned: int, per_run: float, spent: float, ceiling: float = CEILING_USD
+) -> float:
+    """Refuse a batch whose estimate would take the chapter past CEILING."""
+    estimate = round(planned * per_run, 4)
+    if spent + estimate > ceiling:
+        raise CostCeiling(
+            f"{planned} runs at about ${per_run:.4f} is ${estimate:.2f}; with "
+            f"${spent:.2f} spent the chapter would pass its ${ceiling:.2f} ceiling"
+        )
+    return estimate
+
+
+def run_arm(
+    make_model: Callable[[], BaseChatModel],
+    model_name: str,
+    arm: Arm,
+    out: Path,
+    incidents: Sequence[str],
+    repeats: Sequence[int],
+    *,
+    label: str | None = None,
+    budget_path: Path | None = budget.BUDGET,
+) -> list[dict[str, Any]]:
+    """Run ARM over INCIDENTS for each repeat number in REPEATS, appending each run
+    to OUT. A failed run is kept, excluded from scores, and rerun once."""
+    from dataclasses import asdict
+
+    from inquest.records import append
+    from inquest.run import run_incident
+
+    records = []
+    for incident in incidents:
+        for repeat in repeats:
+            for attempt in (1, 2):
+                record = run_incident(
+                    make_model,
+                    model_name,
+                    incident,
+                    arm=label or arm.name,
+                    repeat=repeat,
+                    config=arm.name,
+                    middleware=arm.middleware(),
+                    subagent_middleware=arm.subagent_middleware(),
+                    budget_path=budget_path,
+                    **arm.overrides,
+                )
+                append(out, record)
+                records.append(asdict(record))
+                print(
+                    f"{incident} {label or arm.name} r{repeat}: "
+                    f"correct={record.correct} cites={record.cites_evidence} "
+                    f"calls={record.model_calls} in={record.input_tokens} "
+                    f"${record.cost_usd} {record.seconds}s"
+                    + (f" ERROR {record.error}" if record.error else ""),
+                    flush=True,
+                )
+                if not record.error:
+                    break
+    return records
+
+
+def run_diff(
+    make_model: Callable[[], BaseChatModel],
+    model_name: str,
+    arm: Arm,
+    out: Path,
+    baseline: list[dict[str, Any]],
+    floor: Mapping[str, Mapping[str, float]],
+    *,
+    incidents: Sequence[str],
+    repeats: int = 2,
+    third_inside: bool = True,
+    sentinels: Sequence[str] = SENTINELS,
+    spent: float = 0.0,
+    ceiling: float = CEILING_USD,
+    budget_path: Path | None = budget.BUDGET,
+) -> dict[str, Any]:
+    """Run ARM against a cached BASELINE on the same model, and compare.
+
+    Refuses before any run when the estimate (the baseline's median cost per
+    incident x planned runs) would pass the chapter's ceiling. Reruns SENTINELS
+    with the baseline's configuration first; one outside the floor raises
+    StaleBaseline, because the provider moved under the same model tag. Incidents
+    inside the floor after REPEATS get one more repeat when THIRD_INSIDE.
+    """
+    base = [r for r in baseline if r["model"] == model_name]
+    base_arm = ARMS[_config(base, "baseline")["arm"]]
+    per_incident = {
+        i: _median(_ok(r for r in base if r["incident"] == i), "cost_usd")
+        for i in incidents
+    }
+    per_run = statistics.median(per_incident.values()) if per_incident else 0.0
+    planned = len(incidents) * (repeats + (1 if third_inside else 0)) + len(sentinels)
+    check_ceiling(planned, per_run, spent, ceiling)
+    if budget_path is not None:
+        capped = budget.load(budget_path)["capped_model"]
+        if model_name == capped and budget.remaining(budget_path) < planned:
+            raise budget.BudgetExceeded(f"the diff needs up to {planned} runs")
+    if sentinels:
+        sentinel = run_arm(
+            make_model, model_name, base_arm, out, sentinels, [1],
+            label="sentinel", budget_path=budget_path,
+        )
+        check = compare(base, sentinel, floor)
+        moved = [r["incident"] for r in check["rows"] if not r["inside"]]
+        if moved:
+            raise StaleBaseline(
+                f"sentinel outside the floor on {', '.join(moved)}: rerun the baseline"
+            )
+    records = run_arm(
+        make_model, model_name, arm, out, incidents, range(1, repeats + 1),
+        budget_path=budget_path,
+    )
+    result = compare(base, records, floor)
+    if third_inside:
+        inside = [r["incident"] for r in result["rows"] if r.get("inside")]
+        records += run_arm(
+            make_model, model_name, arm, out, inside, [repeats + 1],
+            budget_path=budget_path,
+        )
+        result = compare(base, records, floor)
+    return result
+
+
+def _span(values: list[float]) -> str:
+    if not values:
+        return "-"
+    return f"{statistics.median(values):g} ({min(values):g}-{max(values):g})"
+
+
+def scorecard(
+    records: list[dict[str, Any]], apart: Sequence[str] = ()
+) -> dict[str, dict[str, Any]]:
+    """The Inquest scorecard: one configuration per grade, per incident and in sum.
+
+    Medians with ranges, failed runs excluded and counted. Incidents in APART are
+    scored under their own key instead of their grade's.
+    """
+    out: dict[str, dict[str, Any]] = {}
+    for incident in sorted({r["incident"] for r in records}):
+        rs = [r for r in records if r["incident"] == incident]
+        ok = _ok(rs)
+        key = incident if incident in apart else grade_of(incident)
+        grade = out.setdefault(key, {"incidents": {}, "runs": []})
+        grade["runs"] += ok
+        grade["incidents"][incident] = {
+            "runs": len(ok),
+            "errors_excluded": len(rs) - len(ok),
+            "correct": f"{sum(r['correct'] for r in ok)}/{len(ok)}",
+            "cites_evidence": f"{sum(r['cites_evidence'] for r in ok)}/{len(ok)}",
+            **{name: _span([r[name] for r in ok]) for name in METRICS},
+        }
+    for grade in out.values():
+        ok = grade.pop("runs")
+        grade["summary"] = {
+            "runs": len(ok),
+            "correct": f"{sum(r['correct'] for r in ok)}/{len(ok)}",
+            "cites_evidence": f"{sum(r['cites_evidence'] for r in ok)}/{len(ok)}",
+            **{name: _span([r[name] for r in ok]) for name in METRICS},
+            "total_cost_usd": round(sum(r["cost_usd"] for r in ok), 4),
+        }
+    return out
+
+
+def repeat_count(
+    records: list[dict[str, Any]],
+    effect: float = 0.25,
+    rate: float = 0.10,
+    cap: int = 3,
+    apart: Sequence[str] = ("INC-013",),
+) -> dict[str, dict[str, Any]]:
+    """The repeats per arm a diff needs on each grade, from an A/A's runs.
+
+    For k = 1..CAP, every split of an incident's runs into k against k (disjoint)
+    is a diff between identical arms. Its difference of medians, as a fraction of
+    the incident's median, is a false difference when it exceeds EFFECT. The
+    repeat count is the smallest k whose false-difference rate is at most RATE on
+    every judged field; None when no k up to CAP gets there.
+    """
+    ok = _ok(records)
+    out: dict[str, dict[str, Any]] = {}
+    by_grade: dict[str, list[str]] = {}
+    for incident in sorted({r["incident"] for r in ok}):
+        key = incident if incident in apart else grade_of(incident)
+        by_grade.setdefault(key, []).append(incident)
+    for key, incidents in by_grade.items():
+        rates: dict[int, dict[str, float]] = {}
+        for k in range(1, cap + 1):
+            hits = {name: 0 for name in JUDGED}
+            splits = 0
+            for incident in incidents:
+                rs = [r for r in ok if r["incident"] == incident]
+                if len(rs) < 2 * k:
+                    continue
+                for left in itertools.combinations(range(len(rs)), k):
+                    rest = [i for i in range(len(rs)) if i not in left]
+                    for right in itertools.combinations(rest, k):
+                        splits += 1
+                        for name in JUDGED:
+                            whole = statistics.median(r[name] for r in rs) or 1
+                            ml = statistics.median(rs[i][name] for i in left)
+                            mr = statistics.median(rs[i][name] for i in right)
+                            if abs(ml - mr) / whole > effect:
+                                hits[name] += 1
+            if splits:
+                rates[k] = {n: round(hits[n] / splits, 3) for n in JUDGED}
+        chosen = next(
+            (k for k, r in sorted(rates.items()) if all(v <= rate for v in r.values())),
+            None,
+        )
+        out[key] = {"incidents": incidents, "false_rate": rates, "k": chosen}
+    return out
+
+
+def rescore(records: list[dict[str, Any]], reader: str) -> list[dict[str, Any]]:
+    """The same stored replies read with READER and scored again, offline. The
+    records' fingerprints name the reader, so a comparison across readers is
+    refused."""
+    from inquest.fixtures import load_label
+    from inquest.oracle import parse_report, score
+
+    out = []
+    for r in records:
+        if r.get("error") or not r.get("content_kind"):
+            out.append(dict(r))
+            continue
+        text = READERS[reader](r["content"])
+        verdict = score(parse_report(text), load_label(r["incident"]))
+        out.append(
+            {**r, **verdict, "fingerprint": {**r["fingerprint"], "reader": reader}}
+        )
+    return out
+
+
+def with_arm(records: list[dict[str, Any]], arm: str) -> list[dict[str, Any]]:
+    """Records whose fingerprint names ARM (a run set read from a shared file)."""
+    return [r for r in records if (r.get("fingerprint") or {}).get("arm") == arm]
+

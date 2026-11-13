@@ -35,6 +35,8 @@ class Row:
     # keep | tune | override, filled by the chapter that measures it
     verdict: str | None = None
     evidence: str | None = None  # the run record that justified the verdict
+    # The same row's verdict on the second model, filled when it is measured there
+    model_b: str | None = None
 
 
 class VisibleTools(AgentMiddleware):
@@ -200,6 +202,16 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "create_deep_agent default middleware; inquest.measure.retry",
         ),
         Row(
+            "own.stop_condition",
+            "own",
+            "the run ends when the model returns no tool call, whatever the reply "
+            "holds",
+            "completion check: a reply with no parseable report is sent back once"
+            if "CompletionCheck.after_model" in agent.builder.nodes
+            else "no tool call ends the run",
+            "langchain create_agent loop; inquest.completion.CompletionCheck",
+        ),
+        Row(
             "own.recursion_limit",
             "own",
             "a run may take up to the recursion limit in steps",
@@ -226,6 +238,7 @@ def merge(rows: list[Row], path: Path) -> list[dict[str, Any]]:
         if row.id in old:
             d["verdict"] = old[row.id].get("verdict")
             d["evidence"] = old[row.id].get("evidence")
+            d["model_b"] = old[row.id].get("model_b")
             moved = old[row.id].get("value") != d["value"]
             if d["verdict"] and (moved or old[row.id].get("stale")):
                 d["stale"] = True

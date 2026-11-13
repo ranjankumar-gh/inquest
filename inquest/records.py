@@ -1,4 +1,5 @@
-"""Run records: one JSON line per run, and the callback that counts what the run spent."""
+"""Run records: one JSON line per run, the callback that counts what the run spent,
+and the cost meter that prices a record from its tokens."""
 
 from __future__ import annotations
 
@@ -6,38 +7,104 @@ import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 from langchain_core.callbacks import BaseCallbackHandler
 
-# Dollars per million tokens (input, output), at the uncached list rate on 2026-11-13.
-RATES: dict[str, tuple[float, float]] = {
-    "gpt-oss:20b-cloud": (0.07, 0.30),
-    "gpt-oss:120b-cloud": (0.15, 0.60),
-    "claude-haiku-5-5": (0.10, 0.50),
-    "qwen3:4b": (0.0, 0.0),
+RATES_DATE = "2026-11-13"
+
+
+@dataclass(frozen=True)
+class Rate:
+    """Dollars per million tokens at the list rate on RATES_DATE.
+
+    Cache reads and writes are priced as multiples of the input rate. A model whose
+    price steps up for long prompts names the step (`long_above`, in prompt tokens)
+    and the rates past it; each model call is priced at its own prompt's tier.
+    """
+
+    input: float
+    output: float
+    cache_read_x: float = 1.0
+    cache_write_x: float = 1.0
+    long_above: int | None = None
+    long_input: float = 0.0
+    long_output: float = 0.0
+
+
+RATES: dict[str, Rate] = {
+    "gpt-oss:20b-cloud": Rate(0.07, 0.30),
+    "gpt-oss:120b-cloud": Rate(0.15, 0.60),
+    # Cache reads at 0.1x input, 5-minute cache writes at 1.25x.
+    "claude-haiku-5-5": Rate(0.10, 0.50, 0.1, 1.25, 100_000, 0.50, 2.50),
+    "qwen3:4b": Rate(0.0, 0.0),
 }
 
 
 class Usage(BaseCallbackHandler):
-    """Counts model calls, tokens, and tool calls across the main agent and every subagent."""
+    """Counts model calls, tokens, and tool calls across the main agent and every
+    subagent, and keeps them in order as a trajectory.
+
+    Each call is attributed to the agent that made it from the run metadata
+    deepagents sets: `lc_agent_name` is the subagent's name, and None on the main
+    agent.
+    """
 
     def __init__(self) -> None:
         self.calls = 0
         self.input_tokens = 0
         self.output_tokens = 0
+        self.cache_read = 0
+        self.cache_write = 0
         self.largest_prompt = 0
         self.tools: list[str] = []
+        self.trajectory: list[dict[str, Any]] = []
+        self._agents: dict[UUID, str] = {}
 
-    def on_llm_end(self, response: Any, **kwargs: Any) -> None:
+    def on_chat_model_start(
+        self,
+        serialized: dict[str, Any],
+        messages: list[list[Any]],
+        *,
+        run_id: UUID,
+        metadata: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> None:
+        self._agents[run_id] = (metadata or {}).get("lc_agent_name") or "main"
+
+    def on_llm_end(self, response: Any, *, run_id: UUID, **kwargs: Any) -> None:
+        agent = self._agents.pop(run_id, "main")
         for generations in response.generations:
             for g in generations:
                 message = getattr(g, "message", None)
                 usage = getattr(message, "usage_metadata", None) or {}
+                details = usage.get("input_token_details") or {}
+                read = int(details.get("cache_read") or 0)
+                write = int(details.get("cache_creation") or 0) + sum(
+                    int(details.get(k) or 0)
+                    for k in ("ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens")
+                )
+                prompt = int(usage.get("input_tokens", 0))
+                out = int(usage.get("output_tokens", 0))
+                calls = getattr(message, "tool_calls", None) or []
+                names = [tc["name"] for tc in calls]
                 self.calls += 1
-                self.input_tokens += int(usage.get("input_tokens", 0))
-                self.output_tokens += int(usage.get("output_tokens", 0))
-                self.largest_prompt = max(self.largest_prompt, int(usage.get("input_tokens", 0)))
-                self.tools += [tc["name"] for tc in getattr(message, "tool_calls", None) or []]
+                self.input_tokens += prompt
+                self.output_tokens += out
+                self.cache_read += read
+                self.cache_write += write
+                self.largest_prompt = max(self.largest_prompt, prompt)
+                self.tools += names
+                self.trajectory.append(
+                    {
+                        "agent": agent,
+                        "tools": names,
+                        "input_tokens": prompt,
+                        "output_tokens": out,
+                        "cache_read": read,
+                        "cache_write": write,
+                    }
+                )
 
 
 @dataclass
@@ -60,11 +127,79 @@ class RunRecord:
     cost_usd: float
     error: str | None = None
     notes: dict[str, Any] = field(default_factory=dict)
+    # Chapter 3: what a record needs to be scored and priced again without a rerun.
+    reply: str = ""
+    content: Any = ""
+    content_kind: str = ""
+    trajectory: list[dict[str, Any]] = field(default_factory=list)
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    fingerprint: dict[str, str] = field(default_factory=dict)
 
 
-def cost(model: str, input_tokens: int, output_tokens: int) -> float:
-    rate_in, rate_out = RATES.get(model, (0.0, 0.0))
-    return round(input_tokens * rate_in / 1e6 + output_tokens * rate_out / 1e6, 6)
+def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:
+    """One model call. PROMPT counts every input token, cached ones included, as
+    usage_metadata reports it."""
+    long = rate.long_above is not None and prompt > rate.long_above
+    r_in = rate.long_input if long else rate.input
+    r_out = rate.long_output if long else rate.output
+    uncached = max(prompt - read - write, 0)
+    dollars = (
+        uncached * r_in
+        + read * r_in * rate.cache_read_x
+        + write * r_in * rate.cache_write_x
+        + out * r_out
+    )
+    return dollars / 1e6
+
+
+def cost(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    cache_read: int = 0,
+    cache_write: int = 0,
+) -> float:
+    """Price run totals. Correct only when no call passed the model's price step;
+    `price` handles that case from the trajectory."""
+    rate = RATES.get(model, Rate(0.0, 0.0))
+    dollars = _call_cost(rate, input_tokens, output_tokens, cache_read, cache_write)
+    return round(dollars, 6)
+
+
+def price(record: dict[str, Any], rates: dict[str, Rate] | None = None) -> float:
+    """The cost meter: a stored record priced from its tokens and a rate table, call
+    by call when it has a trajectory, so a cached record is re-priced without a
+    rerun."""
+    rate = (rates or RATES).get(record["model"], Rate(0.0, 0.0))
+    calls = record.get("trajectory") or []
+    if not calls:
+        if rate.long_above is not None and record["largest_prompt"] > rate.long_above:
+            raise ValueError(
+                f"{record['incident']}: a prompt passed {record['model']}'s price "
+                "step and the record has no trajectory to price it call by call"
+            )
+        calls = [
+            {
+                "input_tokens": record["input_tokens"],
+                "output_tokens": record["output_tokens"],
+                "cache_read": record.get("cache_read_tokens", 0),
+                "cache_write": record.get("cache_write_tokens", 0),
+            }
+        ]
+    return round(
+        sum(
+            _call_cost(
+                rate,
+                c["input_tokens"],
+                c["output_tokens"],
+                c.get("cache_read", 0),
+                c.get("cache_write", 0),
+            )
+            for c in calls
+        ),
+        6,
+    )
 
 
 def append(path: Path, record: RunRecord) -> None:
@@ -74,4 +209,8 @@ def append(path: Path, record: RunRecord) -> None:
 
 
 def read(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]

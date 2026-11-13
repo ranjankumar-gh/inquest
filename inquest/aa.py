@@ -119,3 +119,24 @@ def noise_floor(
         med = statistics.median(v) or 1
         out[incident] = round((max(v) - min(v)) / med, 2)
     return out
+
+
+def floor_by_grade(
+    records: list[dict[str, Any]],
+    field: str = "model_calls",
+    apart: tuple[str, ...] = ("INC-013",),
+) -> dict[str, dict[str, Any]]:
+    """The noise floor per grade: each incident's floor, and their median and
+    widest. Incidents in APART get a key of their own instead of their grade's."""
+    from inquest.diff import grade_of
+
+    by_incident = noise_floor(records, field)
+    out: dict[str, dict[str, Any]] = {}
+    for incident, floor in by_incident.items():
+        key = incident if incident in apart else grade_of(incident)
+        out.setdefault(key, {"incidents": {}})["incidents"][incident] = floor
+    for grade in out.values():
+        values = list(grade["incidents"].values())
+        grade["median"] = round(statistics.median(values), 2)
+        grade["max"] = max(values)
+    return out
