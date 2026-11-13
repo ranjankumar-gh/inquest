@@ -2,7 +2,7 @@
 ledger.
 
 inquest generate
-inquest run INC-001 [--model gpt-oss:20b-cloud]
+inquest run INC-001 [--model claude-haiku-5-5]
 inquest aa [--model ...] [--repeats 3] [--out runs/ch01/aa.jsonl]
 inquest ledger [--model ...] [--out ledger.yml]
 inquest batch --arm defaults --model ... --repeats 2 --out runs/ch03/x.jsonl
@@ -23,7 +23,10 @@ from typing import Any, Callable
 
 from langchain_core.language_models import BaseChatModel
 
-DEFAULT_MODEL = "gpt-oss:20b-cloud"
+# The book's printed numbers run on this model. Any other name still works through
+# --model: claude-* goes to ChatAnthropic, an Ollama tag (gpt-oss:20b-cloud) to
+# ChatOllama.
+DEFAULT_MODEL = "claude-haiku-5-5"
 
 
 KEY_VAR = "INQUEST_ANTHROPIC_API_KEY"

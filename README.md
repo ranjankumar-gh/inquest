@@ -31,7 +31,8 @@ uv run mypy
 ## Running Inquest against a real model
 
 ```
-uv run inquest run INC-001 --model gpt-oss:20b-cloud
+uv run inquest run INC-001             # the book's default model, claude-haiku-5-5
+uv run inquest run INC-001 --model gpt-oss:20b-cloud   # any other model by name
 uv run inquest aa                      # the A/A diff: the noise floor
 uv run inquest ledger                  # write the default ledger
 ```

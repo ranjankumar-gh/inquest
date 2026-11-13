@@ -51,6 +51,10 @@ class RentRecord:
     tool_calls: dict[str, int]
     cost_usd: float
     error: str | None = None
+    # Cache tokens are part of input_tokens; on a Claude model they are priced at the
+    # cache rates, so the rent is measured with prompt caching on.
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 def run_ticket(
@@ -100,8 +104,16 @@ def run_ticket(
         tools_shown=tools_shown,
         seconds=round(time.time() - started, 1),
         tool_calls=dict(Counter(usage.tools)),
-        cost_usd=cost(model_name, usage.input_tokens, usage.output_tokens),
+        cost_usd=cost(
+            model_name,
+            usage.input_tokens,
+            usage.output_tokens,
+            usage.cache_read,
+            usage.cache_write,
+        ),
         error=error,
+        cache_read_tokens=usage.cache_read,
+        cache_write_tokens=usage.cache_write,
     )
 
 
