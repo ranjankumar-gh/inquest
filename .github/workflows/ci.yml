@@ -1,14 +1,6 @@
-# Template for .github/workflows/ci.yml in a book's companion repo.
-# Copied at bootstrap; replace ["3.11", "3.12", "3.13"] with the book's tested-version matrix
-# from the manifest's `stack:` block (for example ["3.12", "3.13"]).
-#
-# Kept minimal on purpose: it runs exactly what every increment already runs locally,
-# the tests and the type check, so a green tag means the same thing on a reader's
-# machine as on the author's. Nothing here needs a secret or a network service; tests
-# that need one are skip-guarded in the suite itself.
-#
-# Before the first push, check each `uses:` line against the action's current release
-# notes and bump the major version if a newer one is out. Do not guess a version.
+# CI: runs the tests and the type check on Python 3.11, 3.12, and 3.13, exactly what runs
+# locally, so a green tag means the same thing on any machine. Nothing here needs a secret
+# or a network service: the tests use a scripted model.
 
 name: ci
 

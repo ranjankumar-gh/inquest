@@ -1,4 +1,4 @@
-"""The run budget: model A gets a fixed number of runs for the whole book.
+"""The run budget: the capped model (the book's default) gets a fixed number of live runs.
 
 `runs/budget.yml` holds the cap and the count. Every live run of the capped model calls `charge`
 before it starts, and `charge` refuses once the count reaches the cap, so a loop that would

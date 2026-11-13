@@ -39,9 +39,11 @@ uv run inquest ledger                  # write the default ledger
 Ollama models need a running Ollama; `-cloud` tags need `ollama signin`. `claude-*` models need
 `INQUEST_ANTHROPIC_API_KEY`. Inquest never reads `ANTHROPIC_API_KEY`, so a key you create for
 these runs is not picked up by other tools on your machine, and a key those tools use is not
-billed for Inquest. Every live run of the book's main model is counted in `runs/budget.yml`,
-which refuses a run past its cap. The run records the book prints are committed under `runs/`,
-so every number can be checked without running anything.
+billed for Inquest.
+
+Every live run of the book's default model is counted in `runs/budget.yml`, which refuses a run
+past its cap. Its count starts with the runs that produced the book's printed numbers. Those run
+records are committed under `runs/`, so every number can be checked without running anything.
 
 ## Hooks
 
