@@ -154,8 +154,11 @@ def test_the_guard_names_what_differs() -> None:
     assert compare(a, [rec("INC-001", 10)])["kind"] == "repeatability"
     arm = [rec("INC-001", 12, arm="x", middleware="X", ledger_harness="lh2")]
     assert compare(a, arm)["kind"] == "harness"
+    # Another model is a second variable, not a kind of diff.
     b = [rec("INC-001", 13, model="m-b", provider="ChatY y==2", ledger_model="lm2")]
-    assert compare(a, b)["kind"] == "model"
+    with pytest.raises(IncomparableRuns) as model:
+        compare(a, b)
+    assert model.value.fields == ["ledger_model", "model", "provider"]
     with pytest.raises(IncomparableRuns) as reader:
         compare(a, [rec("INC-001", 9, reader="str(content)")])
     assert reader.value.fields == ["reader"]

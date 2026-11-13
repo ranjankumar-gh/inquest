@@ -1,9 +1,8 @@
 """The harness diff: two arms on one model over the 20 graded incidents.
 
 Every run carries a fingerprint of the conditions it was measured under. `compare`
-lets two run sets differ in the arm only (a harness diff) or in the model only (the
-model-B check); zero differences is a repeatability check, and anything else raises
-`IncomparableRuns`, naming the fields. This is Right-Sized AI's one-variable rule
+lets two run sets differ in the arm only (a harness diff); zero differences is a
+repeatability check, and anything else raises `IncomparableRuns`, naming the fields. This is Right-Sized AI's one-variable rule
 (Chapter 2) applied to an agent harness. `scorecard` reads a run set per grade, and
 `repeat_count` sets how many repeats a diff needs from an A/A's spread.
 """
@@ -34,11 +33,9 @@ READERS: dict[str, Callable[[Any], str]] = {
     "str(content)": lambda content: str(content),
 }
 
-# A model-B check may vary these and nothing else; the ledger rows a harness
-# computes from the model move with it.
-MODEL_FIELDS = ("model", "provider", "client_retries", "ledger_model")
 # A harness diff may vary these and nothing else.
 ARM_FIELDS = ("arm", "middleware", "ledger_harness")
+# The ledger rows a harness computes from the model; hashed apart from the rest.
 MODEL_ROWS = {
     "own.model_fallback",
     "context.summarization_trigger",
@@ -185,7 +182,7 @@ def compare(
 ) -> dict[str, Any]:
     """Compare two run sets per incident, after checking they differ in one thing.
 
-    Returns the kind of comparison (repeatability, harness, or model), the fields
+    Returns the kind of comparison (repeatability or harness), the fields
     that differ, and a row per shared incident with each judged difference marked
     inside or outside its noise floor.
     """
@@ -195,12 +192,8 @@ def compare(
         kind = "repeatability"
     elif set(differing) <= set(ARM_FIELDS):
         kind = "harness"
-    elif set(differing) <= set(MODEL_FIELDS):
-        kind = "model"
     else:
-        raise IncomparableRuns(
-            differing, "a diff varies the arm or the model, not both or anything else"
-        )
+        raise IncomparableRuns(differing, "a diff varies the arm and nothing else")
     ia, ib = _incidents(baseline), _incidents(candidate)
     shared = sorted(set(ia) & set(ib))
     changed = [i for i in shared if ia[i] != ib[i]]

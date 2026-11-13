@@ -1,4 +1,4 @@
-"""The reply reader on content blocks: the second model's reply shape, offline."""
+"""The reply reader on content blocks: a Claude reply's shape, offline."""
 
 import json
 from pathlib import Path

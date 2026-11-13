@@ -36,7 +36,6 @@ class Row:
     # keep | tune | override, filled by the chapter that measures it
     verdict: str | None = None
     evidence: str | None = None  # the run record that justified the verdict
-    # The same row's verdict on the second model, filled when it is measured there
 
 
 class VisibleTools(AgentMiddleware):
