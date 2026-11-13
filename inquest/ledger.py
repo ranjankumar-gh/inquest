@@ -32,9 +32,8 @@ class Row:
     default: str  # what the harness does when nobody chooses
     value: str  # what it is for this model and this build
     where: str  # where the default is set
-    verdict: str | None = (
-        None  # keep | tune | override, filled by the chapter that measures it
-    )
+    # keep | tune | override, filled by the chapter that measures it
+    verdict: str | None = None
     evidence: str | None = None  # the run record that justified the verdict
 
 

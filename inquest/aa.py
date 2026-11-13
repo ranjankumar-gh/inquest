@@ -112,9 +112,8 @@ def noise_floor(
     """Per incident, the widest spread of FIELD between two runs of the same
     configuration, as a fraction of the median."""
     out = {}
-    records = [
-        r for r in records if not r.get("error")
-    ]  # a dead run measures the provider
+    # A dead run measures the provider, not the harness.
+    records = [r for r in records if not r.get("error")]
     for incident in sorted({r["incident"] for r in records}):
         v = [r[field] for r in records if r["incident"] == incident]
         med = statistics.median(v) or 1
