@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -333,4 +334,6 @@ def test_run_diff_runs_the_arm_and_a_third_repeat_inside_the_floor(
     row = result["rows"][0]
     # One call each way: inside the floor, so the arm got its third repeat.
     assert row["inside"] and row["runs"] == [6, 3]
-    assert len(out.read_text(encoding="utf-8").splitlines()) == 4
+    # The warm-up, the sentinel, two repeats and the third.
+    arms = [json.loads(line)["arm"] for line in out.read_text("utf-8").splitlines()]
+    assert arms == ["warmup", "sentinel", *["completion-check"] * 3]

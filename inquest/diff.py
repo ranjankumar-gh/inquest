@@ -2,9 +2,10 @@
 
 Every run carries a fingerprint of the conditions it was measured under. `compare`
 lets two run sets differ in the arm only (a harness diff); zero differences is a
-repeatability check, and anything else raises `IncomparableRuns`, naming the fields. This is Right-Sized AI's one-variable rule
-(Chapter 2) applied to an agent harness. `scorecard` reads a run set per grade, and
-`repeat_count` sets how many repeats a diff needs from an A/A's spread.
+repeatability check, and anything else raises `IncomparableRuns`, naming the
+fields. This is Right-Sized AI's one-variable rule (Chapter 2) applied to an agent
+harness. `scorecard` reads a run set per grade, and `repeat_count` sets how many
+repeats a diff needs from an A/A's spread.
 """
 
 from __future__ import annotations
@@ -79,7 +80,7 @@ def _version(dist: str) -> str:
         return "absent"
 
 
-def _plain(value: Any) -> Any:
+def _value(value: Any) -> Any:
     """An override as the fingerprint can hold it: a plain value, else its type."""
     if isinstance(value, (str, int, float, bool, type(None))):
         return value
@@ -117,7 +118,7 @@ def fingerprint(
         "middleware": ",".join(
             [type(m).__name__ for m in middleware]
             + [f"sub:{type(m).__name__}" for m in subagent_middleware]
-            + [f"{k}={_plain(v)}" for k, v in sorted((overrides or {}).items())]
+            + [f"{k}={_value(v)}" for k, v in sorted((overrides or {}).items())]
         ),
         "ledger_harness": _hash(
             [(r.id, r.value) for r in rows if r.id not in MODEL_ROWS]
@@ -132,8 +133,24 @@ def fingerprint(
 
 
 def _ok(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    # A dead run measures the provider, not the harness.
-    return [r for r in records if not r.get("error")]
+    # A dead run measures the provider, not the harness; a warm-up is not scored.
+    from inquest.records import scored
+
+    return [r for r in scored(list(records)) if not r.get("error")]
+
+
+def _cold(records: Iterable[dict[str, Any]]) -> int:
+    from inquest.records import cold
+
+    return sum(cold(r) for r in records)
+
+
+def _plain(records: list[dict[str, Any]]) -> list[float]:
+    """Each run priced as plain input: every cached token at the input rate."""
+    from inquest.records import plain_rates, price
+
+    rates = plain_rates()
+    return [price(r, rates) for r in records]
 
 
 def _config(records: list[dict[str, Any]], side: str) -> dict[str, str]:
@@ -184,8 +201,13 @@ def compare(
 
     Returns the kind of comparison (repeatability or harness), the fields
     that differ, and a row per shared incident with each judged difference marked
-    inside or outside its noise floor.
+    inside or outside its noise floor. Warm-up runs are left out. Cost is given at
+    the cache rates and as plain input, and cold runs are counted, because a cost
+    difference can be run order rather than the arm.
     """
+    from inquest.records import scored, two_prices
+
+    baseline, candidate = scored(baseline), scored(candidate)
     a, b = _config(baseline, "baseline"), _config(candidate, "candidate")
     differing = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
     if not differing:
@@ -216,6 +238,11 @@ def compare(
                 sum(r["cites_evidence"] for r in ra),
                 sum(r["cites_evidence"] for r in rb),
             ],
+            "parsed": [
+                sum(r.get("parsed", True) for r in ra),
+                sum(r.get("parsed", True) for r in rb),
+            ],
+            "cold": [_cold(ra), _cold(rb)],
         }
         for name in METRICS:
             ma, mb = _median(ra, name), _median(rb, name)
@@ -224,6 +251,12 @@ def compare(
         row["cost_x"] = round(row["cost_usd"][1] / row["cost_usd"][0], 2) if (
             row["cost_usd"][0]
         ) else 0.0
+        plain = [_plain(ra), _plain(rb)]
+        row["cost_plain_usd"] = [
+            float(statistics.median(v)) if v else 0.0 for v in plain
+        ]
+        p0, p1 = row["cost_plain_usd"]
+        row["cost_plain_x"] = round(p1 / p0, 2) if p0 else 0.0
         # A correctness flip in every repeat is the only correctness signal 20
         # incidents can carry; it is flagged, not scored.
         row["flip"] = bool(ra and rb) and (
@@ -251,6 +284,10 @@ def compare(
         "candidate": b,
         "rows": rows,
         "unpaired": sorted(set(ia) ^ set(ib)),
+        "cost": {
+            "baseline": two_prices(_ok(baseline)),
+            "candidate": two_prices(_ok(candidate)),
+        },
     }
 
 
@@ -361,6 +398,7 @@ def run_diff(
     repeats: int = 2,
     third_inside: bool = True,
     sentinels: Sequence[str] = SENTINELS,
+    warmup: str | None = "INC-001",
     spent: float = 0.0,
     ceiling: float = CEILING_USD,
     budget_path: Path | None = budget.BUDGET,
@@ -368,24 +406,37 @@ def run_diff(
     """Run ARM against a cached BASELINE on the same model, and compare.
 
     Refuses before any run when the estimate (the baseline's median cost per
-    incident x planned runs) would pass the chapter's ceiling. Reruns SENTINELS
+    incident x planned runs) would pass the chapter's ceiling. Starts with one
+    unscored warm-up run on WARMUP under the baseline's arm, labelled `warmup`, so
+    no scored run pays the cache write. Reruns SENTINELS
     with the baseline's configuration first; one outside the floor raises
     StaleBaseline, because the provider moved under the same model tag. Incidents
     inside the floor after REPEATS get one more repeat when THIRD_INSIDE.
     """
-    base = [r for r in baseline if r["model"] == model_name]
+    from inquest.records import WARMUP, scored
+
+    base = scored([r for r in baseline if r["model"] == model_name])
     base_arm = ARMS[_config(base, "baseline")["arm"]]
     per_incident = {
         i: _median(_ok(r for r in base if r["incident"] == i), "cost_usd")
         for i in incidents
     }
     per_run = statistics.median(per_incident.values()) if per_incident else 0.0
-    planned = len(incidents) * (repeats + (1 if third_inside else 0)) + len(sentinels)
+    planned = (
+        len(incidents) * (repeats + (1 if third_inside else 0))
+        + len(sentinels)
+        + (1 if warmup else 0)
+    )
     check_ceiling(planned, per_run, spent, ceiling)
     if budget_path is not None:
         capped = budget.load(budget_path)["capped_model"]
         if model_name == capped and budget.remaining(budget_path) < planned:
             raise budget.BudgetExceeded(f"the diff needs up to {planned} runs")
+    if warmup:
+        run_arm(
+            make_model, model_name, base_arm, out, [warmup], [0],
+            label=WARMUP, budget_path=budget_path,
+        )
     if sentinels:
         sentinel = run_arm(
             make_model, model_name, base_arm, out, sentinels, [1],
@@ -423,9 +474,14 @@ def scorecard(
 ) -> dict[str, dict[str, Any]]:
     """The Inquest scorecard: one configuration per grade, per incident and in sum.
 
-    Medians with ranges, failed runs excluded and counted. Incidents in APART are
-    scored under their own key instead of their grade's.
+    Medians with ranges, failed runs excluded and counted, warm-up runs left out.
+    Cold runs (the first call read no cached tokens) are counted, and cost is given
+    twice: at the cache rates and as plain input. Incidents in APART are scored
+    under their own key instead of their grade's.
     """
+    from inquest.records import scored, two_prices
+
+    records = scored(records)
     out: dict[str, dict[str, Any]] = {}
     for incident in sorted({r["incident"] for r in records}):
         rs = [r for r in records if r["incident"] == incident]
@@ -438,7 +494,10 @@ def scorecard(
             "errors_excluded": len(rs) - len(ok),
             "correct": f"{sum(r['correct'] for r in ok)}/{len(ok)}",
             "cites_evidence": f"{sum(r['cites_evidence'] for r in ok)}/{len(ok)}",
+            "parsed": f"{sum(r.get('parsed', True) for r in ok)}/{len(ok)}",
+            "cold": _cold(ok),
             **{name: _span([r[name] for r in ok]) for name in METRICS},
+            "cost_plain_usd": _span(_plain(ok)),
         }
     for grade in out.values():
         ok = grade.pop("runs")
@@ -446,8 +505,15 @@ def scorecard(
             "runs": len(ok),
             "correct": f"{sum(r['correct'] for r in ok)}/{len(ok)}",
             "cites_evidence": f"{sum(r['cites_evidence'] for r in ok)}/{len(ok)}",
+            "parsed": f"{sum(r.get('parsed', True) for r in ok)}/{len(ok)}",
+            "errors_excluded": sum(
+                i["errors_excluded"] for i in grade["incidents"].values()
+            ),
+            "cold": _cold(ok),
             **{name: _span([r[name] for r in ok]) for name in METRICS},
+            "cost_plain_usd": _span(_plain(ok)),
             "total_cost_usd": round(sum(r["cost_usd"] for r in ok), 4),
+            "total": two_prices(ok),
         }
     return out
 

@@ -14,10 +14,12 @@ from typing import Any, Callable
 from langchain_core.language_models import BaseChatModel
 
 from inquest import budget
-from inquest.records import RunRecord, append, read
+from inquest.records import WARMUP, RunRecord, append, read, scored
 from inquest.run import run_incident
 
 DEFAULT_INCIDENTS = ("INC-001", "INC-002", "INC-003")
+# The incident a batch's warm-up run uses: easy, and it sends the shared front.
+WARMUP_INCIDENT = "INC-001"
 
 
 def run_aa(
@@ -27,20 +29,36 @@ def run_aa(
     incidents: tuple[str, ...] = DEFAULT_INCIDENTS,
     repeats: int = 3,
     retry_calls: bool = True,
+    warmup: str | None = WARMUP_INCIDENT,
+    budget_path: Path = budget.BUDGET,
 ) -> list[dict[str, Any]]:
     """Run arms A and A2, identical, over INCIDENTS x REPEATS, appending each run to
     OUT.
 
-    Refuses to start when the run budget cannot cover the whole batch, so a diff never
-    stops halfway with one arm measured and the other not.
+    The batch starts with one unscored run on WARMUP, labelled `warmup`, which writes
+    the prompt cache's shared front so neither arm's first scored run pays the write;
+    it is charged to the budget like any run, and `scored` drops it. Refuses to start
+    when the run budget cannot cover the whole batch, so a diff never stops halfway
+    with one arm measured and the other not.
     """
     # Reruns of failed runs come out of the reserve.
-    planned = len(incidents) * repeats * 2
-    b = budget.load()
-    if model_name == b["capped_model"] and budget.remaining() < planned:
-        raise budget.BudgetExceeded(
-            f"the A/A diff needs {planned} runs; {budget.remaining()} remain"
+    planned = len(incidents) * repeats * 2 + (1 if warmup else 0)
+    b = budget.load(budget_path)
+    left = budget.remaining(budget_path)
+    if model_name == b["capped_model"] and left < planned:
+        raise budget.BudgetExceeded(f"the A/A diff needs {planned} runs; {left} remain")
+    if warmup:
+        first = run_incident(
+            make_model,
+            model_name,
+            warmup,
+            arm=WARMUP,
+            repeat=0,
+            retry_calls=retry_calls,
+            budget_path=budget_path,
         )
+        append(out, first)
+        print(f"{warmup} {WARMUP}: calls={first.model_calls} ${first.cost_usd}")
     for incident in incidents:
         for repeat in range(1, repeats + 1):
             for arm in ("A", "A2"):
@@ -53,6 +71,7 @@ def run_aa(
                         arm=arm,
                         repeat=repeat,
                         retry_calls=retry_calls,
+                        budget_path=budget_path,
                     )
 
                 record = once()
@@ -77,6 +96,7 @@ def summarize(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Per incident and arm: correct runs, and the median and range of calls, tokens,
     cost, and time."""
     rows = []
+    records = scored(records)
     failed = [r for r in records if r.get("error")]
     records = [r for r in records if not r.get("error")]
     keys = sorted({(r["incident"], r["arm"]) for r in records})
@@ -112,8 +132,8 @@ def noise_floor(
     """Per incident, the widest spread of FIELD between two runs of the same
     configuration, as a fraction of the median."""
     out = {}
-    # A dead run measures the provider, not the harness.
-    records = [r for r in records if not r.get("error")]
+    # A dead run measures the provider, not the harness; a warm-up is not scored.
+    records = [r for r in scored(records) if not r.get("error")]
     for incident in sorted({r["incident"] for r in records}):
         v = [r[field] for r in records if r["incident"] == incident]
         med = statistics.median(v) or 1

@@ -226,6 +226,36 @@ def cache_saving(records: list[dict[str, Any]]) -> dict[str, float]:
     }
 
 
+# The arm label of a batch's unscored first run, which writes the shared prompt
+# cache so that no scored run pays the write.
+WARMUP = "warmup"
+
+
+def scored(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """RECORDS without warm-up runs: what scores, floors and counts read."""
+    return [r for r in records if r.get("arm") != WARMUP]
+
+
+def cold(record: dict[str, Any]) -> bool:
+    """A run is cold when its first model call read no cached tokens: the shared
+    front was not in the provider's cache when it started."""
+    calls = record.get("trajectory") or []
+    return bool(calls) and not calls[0].get("cache_read", 0)
+
+
+def two_prices(records: list[dict[str, Any]]) -> dict[str, float]:
+    """RECORDS' cost at the cache rates (the meter) and as plain input, summed, and
+    the share caching saved. Splits a cost difference into tokens moved and cache
+    share moved."""
+    cached = sum(price(r) for r in records)
+    plain = sum(price(r, plain_rates()) for r in records)
+    return {
+        "cache_rates": round(cached, 4),
+        "plain_input": round(plain, 4),
+        "saving": round(1 - cached / plain, 3) if plain else 0.0,
+    }
+
+
 def append(path: Path, record: RunRecord) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:

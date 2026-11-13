@@ -86,6 +86,12 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="comma-separated IDs, or 'all' for the 20; default Chapter 1's three",
     )
+    a.add_argument("--exclude", default="", help="comma-separated IDs to leave out")
+    a.add_argument(
+        "--no-warmup",
+        action="store_true",
+        help="no unscored warm-up run first: rebuilds Chapter 1's A/A",
+    )
     a.add_argument(
         "--no-retry",
         action="store_true",
@@ -148,14 +154,21 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "aa":
         from inquest.aa import noise_floor, run_aa, summarize
 
-        chosen = tuple(_incidents(args.incidents)) if args.incidents else None
+        from inquest.aa import DEFAULT_INCIDENTS, WARMUP_INCIDENT
+
+        chosen = (
+            tuple(_incidents(args.incidents, args.exclude))
+            if args.incidents
+            else DEFAULT_INCIDENTS
+        )
         records = run_aa(
             model_factory(args.model),
             args.model,
             Path(args.out),
+            incidents=chosen,
             repeats=args.repeats,
             retry_calls=not args.no_retry,
-            **({"incidents": chosen} if chosen else {}),
+            warmup=None if args.no_warmup else WARMUP_INCIDENT,
         )
         for row in summarize(records):
             print(row)
@@ -304,11 +317,17 @@ def _diff_table(result: dict[str, Any]) -> str:
             f"calls {r['model_calls']} ({r['model_calls_delta']:+.2f}, "
             f"{judged.get('model_calls')}) "
             f"in {r['input_tokens']} ({r['input_tokens_delta']:+.2f}, "
-            f"{judged.get('input_tokens')}) cost {r['cost_x']}x"
+            f"{judged.get('input_tokens')}) cost {r['cost_x']}x "
+            f"plain {r['cost_plain_x']}x cold {r['cold']}"
             + (" FLIP" if r["flip"] else "")
         )
     if result["unpaired"]:
         lines.append(f"unpaired: {', '.join(result['unpaired'])}")
+    for side, c in result["cost"].items():
+        lines.append(
+            f"{side}: ${c['cache_rates']} at cache rates, ${c['plain_input']} as "
+            f"plain input ({c['saving']:.0%} saved)"
+        )
     return "\n".join(lines)
 
 
