@@ -70,3 +70,26 @@ def test_budget_refuses_past_the_cap(tmp_path: Path) -> None:
     assert budget.load(path)["used"]["m-a"] == 2          # a refused run is not counted
     budget.charge("m-b", n=5, path=path)                   # other models are counted, not capped
     assert budget.load(path)["used"]["m-b"] == 5
+
+
+def test_only_provider_side_failures_are_retried() -> None:
+    from inquest.measure import transient
+
+    class Err(Exception):
+        def __init__(self, status: int) -> None:
+            super().__init__(str(status))
+            self.status_code = status
+
+    assert transient(Err(500)) and transient(Err(503)) and transient(Err(429))
+    assert not transient(Err(400)) and not transient(ValueError("bad json"))
+
+
+def test_claude_key_comes_only_from_inquests_own_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    from inquest.cli import KEY_VAR, anthropic_key
+
+    monkeypatch.delenv(KEY_VAR, raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-other-tool")
+    with pytest.raises(SystemExit):
+        anthropic_key()                     # never falls back to ANTHROPIC_API_KEY
+    monkeypatch.setenv(KEY_VAR, "sk-ant-inquest")
+    assert anthropic_key() == "sk-ant-inquest"

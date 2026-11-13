@@ -26,7 +26,7 @@ def run_aa(make_model: Callable[[], BaseChatModel], model_name: str, out: Path,
     Refuses to start when the run budget cannot cover the whole batch, so a diff never stops
     halfway with one arm measured and the other not.
     """
-    planned = len(incidents) * repeats * 2
+    planned = len(incidents) * repeats * 2   # reruns of failed runs come out of the reserve
     b = budget.load()
     if model_name == b["capped_model"] and budget.remaining() < planned:
         raise budget.BudgetExceeded(f"the A/A diff needs {planned} runs; {budget.remaining()} remain")
@@ -35,6 +35,9 @@ def run_aa(make_model: Callable[[], BaseChatModel], model_name: str, out: Path,
             for arm in ("A", "A2"):
                 record = run_incident(make_model, model_name, incident, arm=arm, repeat=repeat)
                 append(out, record)
+                if record.error:   # excluded from scores; rerun once so the cell still has its repeat
+                    record = run_incident(make_model, model_name, incident, arm=arm, repeat=repeat)
+                    append(out, record)
                 print(f"{incident} {arm} r{repeat}: correct={record.correct} calls={record.model_calls} "
                       f"in={record.input_tokens} out={record.output_tokens} ${record.cost_usd} "
                       f"{record.seconds}s{' ERROR ' + record.error if record.error else ''}", flush=True)
@@ -44,6 +47,8 @@ def run_aa(make_model: Callable[[], BaseChatModel], model_name: str, out: Path,
 def summarize(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Per incident and arm: correct runs, and median and range of calls, tokens, cost, time."""
     rows = []
+    failed = [r for r in records if r.get("error")]
+    records = [r for r in records if not r.get("error")]
     keys = sorted({(r["incident"], r["arm"]) for r in records})
     for incident, arm in keys:
         rs = [r for r in records if r["incident"] == incident and r["arm"] == arm]
@@ -55,7 +60,8 @@ def summarize(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         rows.append({"incident": incident, "arm": arm, "runs": len(rs),
                      "correct": sum(r["correct"] for r in rs), "calls": span("model_calls"),
                      "input_tokens": span("input_tokens"), "output_tokens": span("output_tokens"),
-                     "cost_usd": span("cost_usd"), "seconds": span("seconds")})
+                     "cost_usd": span("cost_usd"), "seconds": span("seconds"),
+                     "failed_excluded": sum(1 for r in failed if r["incident"] == incident and r["arm"] == arm)})
     return rows
 
 
@@ -63,6 +69,7 @@ def noise_floor(records: list[dict[str, Any]], field: str = "model_calls") -> di
     """Per incident, the widest spread of FIELD between two runs of the same configuration,
     as a fraction of the median."""
     out = {}
+    records = [r for r in records if not r.get("error")]   # a dead run measures the provider
     for incident in sorted({r["incident"] for r in records}):
         v = [r[field] for r in records if r["incident"] == incident]
         med = statistics.median(v) or 1

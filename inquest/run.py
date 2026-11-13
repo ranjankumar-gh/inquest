@@ -13,6 +13,7 @@ from langchain_core.language_models import BaseChatModel
 
 from inquest.agent import build_inquest, initial_state
 from inquest.budget import BUDGET, charge
+from inquest.measure import retry
 from inquest.fixtures import load_bundle, load_label
 from inquest.oracle import parse_report, score
 from inquest.records import RunRecord, Usage, cost
@@ -35,8 +36,9 @@ def run_incident(make_model: Callable[[], BaseChatModel], model_name: str, incid
     bundle = load_bundle(incident)
     label = load_label(incident)
     sink = Sink(sink_root or Path(tempfile.mkdtemp(prefix=f"inquest-{incident}-")))
-    agent = build_inquest(make_model(), bundle, sink, middleware=middleware,
-                          subagent_middleware=subagent_middleware, **overrides)
+    # The measurement harness's retry wraps every arm the same way (inquest.measure).
+    agent = build_inquest(make_model(), bundle, sink, middleware=[retry(), *middleware],
+                          subagent_middleware=[retry(), *subagent_middleware], **overrides)
     usage = Usage()
     started = time.time()
     error, final = None, ""

@@ -83,6 +83,13 @@
   where: create_deep_agent default middleware
   verdict: null
   evidence: null
+- id: own.model_retry
+  decision: own
+  default: 'no retry: a failed model call ends the run'
+  value: measurement harness adds ModelRetryMiddleware (3 retries on 5xx and 429)
+  where: create_deep_agent default middleware; inquest.measure.retry
+  verdict: null
+  evidence: null
 - id: own.recursion_limit
   decision: own
   default: a run may take up to the recursion limit in steps

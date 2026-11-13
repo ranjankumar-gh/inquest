@@ -103,6 +103,9 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
         Row("context.prompt_caching", "context", "Anthropic prompt caching is registered on every agent",
             "acts" if provider in ("ChatAnthropic", "ChatAnthropicVertex") else f"registered, no effect on {provider}",
             "create_deep_agent default middleware"),
+        Row("own.model_retry", "own", "no retry: a failed model call ends the run",
+            "measurement harness adds ModelRetryMiddleware (3 retries on 5xx and 429)",
+            "create_deep_agent default middleware; inquest.measure.retry"),
         Row("own.recursion_limit", "own", "a run may take up to the recursion limit in steps",
             f"{agent.config.get('recursion_limit'):,}", "create_deep_agent(...).with_config(recursion_limit=...)"),
     ]

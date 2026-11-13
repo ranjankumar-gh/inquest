@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from dataclasses import asdict
 from pathlib import Path
 from typing import Callable
@@ -19,12 +20,27 @@ from langchain_core.language_models import BaseChatModel
 DEFAULT_MODEL = "gpt-oss:20b-cloud"
 
 
+KEY_VAR = "INQUEST_ANTHROPIC_API_KEY"
+
+
+def anthropic_key() -> str:
+    """The key Inquest uses for Claude models, from its own variable only.
+
+    Inquest never reads ANTHROPIC_API_KEY: other tools on the machine (Claude Code among them)
+    read that one, and a key set there would be billed for their work too.
+    """
+    key = os.environ.get(KEY_VAR, "").strip()
+    if not key:
+        raise SystemExit(f"{KEY_VAR} is not set; Inquest does not fall back to ANTHROPIC_API_KEY")
+    return key
+
+
 def model_factory(name: str) -> Callable[[], BaseChatModel]:
     """A fresh chat model per run. Ollama tags go to ChatOllama, claude-* to ChatAnthropic."""
     def make() -> BaseChatModel:
         if name.startswith("claude-"):
             from langchain_anthropic import ChatAnthropic
-            return ChatAnthropic(model_name=name)  # type: ignore[call-arg]
+            return ChatAnthropic(model_name=name, api_key=anthropic_key())  # type: ignore[call-arg,arg-type]
         from langchain_ollama import ChatOllama
         if name.endswith("-cloud"):     # the cloud serves its own window; num_ctx would only cap it
             return ChatOllama(model=name, temperature=0)
