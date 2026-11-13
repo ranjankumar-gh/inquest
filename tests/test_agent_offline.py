@@ -79,6 +79,5 @@ def test_visible_tools_records_what_the_model_receives(tmp_path: Path) -> None:
     assert recorder.calls, "the recorder saw no model call"
     seen = set(recorder.calls[0]["tools"])
     assert {"task", "read_file", "search_logs"} <= seen
-    assert (
-        "execute" not in seen
-    )  # registered, but hidden: the default backend cannot execute
+    # Registered, but hidden: the default backend cannot execute.
+    assert "execute" not in seen

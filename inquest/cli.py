@@ -53,13 +53,11 @@ def model_factory(name: str) -> Callable[[], BaseChatModel]:
             return chat(model_name=name, api_key=key)  # type: ignore[no-any-return]
         from langchain_ollama import ChatOllama
 
-        if name.endswith(
-            "-cloud"
-        ):  # the cloud serves its own window; num_ctx would only cap it
+        # The cloud serves its own window; num_ctx would only cap it.
+        if name.endswith("-cloud"):
             return ChatOllama(model=name, temperature=0)
-        return ChatOllama(
-            model=name, temperature=0, num_ctx=32768
-        )  # local Ollama's default is far smaller
+        # Local Ollama's default window is far smaller.
+        return ChatOllama(model=name, temperature=0, num_ctx=32768)
 
     return make
 

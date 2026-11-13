@@ -63,9 +63,8 @@ def run_incident(
             initial_state(incident, bundle), config={"callbacks": [usage]}
         )
         final = str(result["messages"][-1].content)
-    except (
-        Exception
-    ) as exc:  # a failed run is a result to record, not a crash of the experiment
+    except Exception as exc:
+        # A failed run is a result to record, not a crash of the experiment.
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
     report = parse_report(final)
     verdict = score(report, label)
