@@ -101,8 +101,8 @@
     reply holds
   value: no tool call ends the run
   where: langchain create_agent loop; inquest.completion.CompletionCheck
-  verdict: null
-  evidence: null
+  verdict: keep
+  evidence: runs/ch03/aa.jsonl; runs/ch03/diff-verify-before-stop-2.jsonl
 - id: own.recursion_limit
   decision: own
   default: a run may take up to the recursion limit in steps
