@@ -62,7 +62,9 @@ def run_incident(
         result = agent.invoke(
             initial_state(incident, bundle), config={"callbacks": [usage]}
         )
-        final = str(result["messages"][-1].content)
+        # .text joins the text blocks of list content (a Claude reply) and is the
+        # identity on a string; str() of a block list is its Python repr.
+        final = result["messages"][-1].text
     except Exception as exc:
         # A failed run is a result to record, not a crash of the experiment.
         error = f"{type(exc).__name__}: {str(exc)[:300]}"

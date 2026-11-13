@@ -164,7 +164,7 @@ def build_graph_router(model: BaseChatModel, sink: Sink) -> Any:
                 HumanMessage(state["ticket"]),
             ]
         )
-        return {"reply": str(answer.content)}
+        return {"reply": answer.text}
 
     def route(state: RouterState) -> RouterState:
         # The validation half of the routing boundary: a reply that names no queue
