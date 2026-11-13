@@ -1,4 +1,4 @@
-- id: model.fallback
+- id: own.model_fallback
   decision: own
   default: create_deep_agent(model=None) uses claude-sonnet-4-6 (deprecated since 0.5.3)
   value: 'model passed explicitly: ChatOllama'
@@ -33,7 +33,7 @@
   where: create_deep_agent(backend=None)
   verdict: null
   evidence: null
-- id: context.bundle_writable
+- id: act.bundle_writable
   decision: act
   default: every file in state is writable by the agent
   value: writable (no permissions passed)
