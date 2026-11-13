@@ -5,6 +5,11 @@ inquest generate
 inquest run INC-001 [--model gpt-oss:20b-cloud]
 inquest aa [--model ...] [--repeats 3] [--out runs/ch01/aa.jsonl]
 inquest ledger [--model ...] [--out ledger.yml]
+inquest batch --arm defaults --model ... --repeats 2 --out runs/ch03/x.jsonl
+inquest diff --baseline defaults --arm completion-check --model ...
+inquest scorecard runs/ch03/aa.jsonl
+inquest floor runs/ch03/aa.jsonl
+inquest rescore runs/ch03/baseline-claude-haiku-5-5.jsonl
 """
 
 from __future__ import annotations
@@ -74,6 +79,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--repeats", type=int, default=3)
     a.add_argument("--out", default="runs/ch01/aa.jsonl")
     a.add_argument(
+        "--incidents",
+        default="",
+        help="comma-separated IDs, or 'all' for the 20; default Chapter 1's three",
+    )
+    a.add_argument(
         "--no-retry",
         action="store_true",
         help="no retry and no reruns: rebuilds Chapter 1's first A/A",
@@ -84,6 +94,36 @@ def main(argv: list[str] | None = None) -> int:
     rn.add_argument("--out", default="runs/ch02/rent.jsonl")
     sh = sub.add_parser("shape")
     sh.add_argument("--out", default="shapes")
+    ba = sub.add_parser("batch")
+    ba.add_argument("--model", default=DEFAULT_MODEL)
+    ba.add_argument("--arm", default="defaults")
+    ba.add_argument("--label", default=None)
+    ba.add_argument("--repeats", type=int, default=2)
+    ba.add_argument("--incidents", default="all")
+    ba.add_argument("--exclude", default="")
+    ba.add_argument("--out", required=True)
+    ba.add_argument("--chapter-dir", default="runs/ch03")
+    ba.add_argument("--ceiling", type=float, default=5.0)
+    ba.add_argument("--per-run", type=float, default=None)
+    d = sub.add_parser("diff")
+    d.add_argument("--model", default=DEFAULT_MODEL)
+    d.add_argument("--baseline", default="defaults")
+    d.add_argument("--arm", required=True)
+    d.add_argument("--cache", default="runs/ch03/aa.jsonl")
+    d.add_argument("--out", default=None)
+    d.add_argument("--repeats", type=int, default=2)
+    d.add_argument("--incidents", default="all")
+    d.add_argument("--exclude", default="")
+    d.add_argument("--no-sentinel", action="store_true")
+    d.add_argument("--no-third", action="store_true")
+    d.add_argument("--chapter-dir", default="runs/ch03")
+    d.add_argument("--ceiling", type=float, default=5.0)
+    sc = sub.add_parser("scorecard")
+    sc.add_argument("files", nargs="+")
+    fl = sub.add_parser("floor")
+    fl.add_argument("file")
+    rs = sub.add_parser("rescore")
+    rs.add_argument("file")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -105,12 +145,14 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "aa":
         from inquest.aa import noise_floor, run_aa, summarize
 
+        chosen = tuple(_incidents(args.incidents)) if args.incidents else None
         records = run_aa(
             model_factory(args.model),
             args.model,
             Path(args.out),
             repeats=args.repeats,
             retry_calls=not args.no_retry,
+            **({"incidents": chosen} if chosen else {}),
         )
         for row in summarize(records):
             print(row)
@@ -127,6 +169,86 @@ def main(argv: list[str] | None = None) -> int:
 
         for name, sheet in write_worksheets(Path(args.out)).items():
             print(f"{name}: {sheet['outcome']}")
+    elif args.cmd == "batch":
+        from inquest.diff import ARMS, chapter_spent, check_ceiling, run_arm
+
+        incidents = _incidents(args.incidents, args.exclude)
+        per_run = args.per_run if args.per_run is not None else _per_run(args.model)
+        planned = len(incidents) * args.repeats
+        spent = chapter_spent(Path(args.chapter_dir))
+        estimate = check_ceiling(planned, per_run, spent, args.ceiling)
+        print(f"{planned} runs, estimate ${estimate:.2f}, chapter spent ${spent:.2f}")
+        run_arm(
+            model_factory(args.model),
+            args.model,
+            ARMS[args.arm],
+            Path(args.out),
+            incidents,
+            range(1, args.repeats + 1),
+            label=args.label,
+        )
+    elif args.cmd == "diff":
+        from inquest.diff import ARMS, chapter_spent, floors, run_diff, with_arm
+        from inquest.records import read
+
+        cache = with_arm(read(Path(args.cache)), args.baseline)
+        out = Path(args.out or Path(args.chapter_dir) / f"{args.arm}.jsonl")
+        result = run_diff(
+            model_factory(args.model),
+            args.model,
+            ARMS[args.arm],
+            out,
+            cache,
+            floors(cache),
+            incidents=_incidents(args.incidents, args.exclude),
+            repeats=args.repeats,
+            third_inside=not args.no_third,
+            sentinels=() if args.no_sentinel else ("INC-001", "INC-008", "INC-016"),
+            spent=chapter_spent(Path(args.chapter_dir)),
+            ceiling=args.ceiling,
+        )
+        print(_diff_table(result))
+    elif args.cmd == "scorecard":
+        from inquest.diff import scorecard
+        from inquest.records import read
+
+        for f in args.files:
+            records = read(Path(f))
+            for model in sorted({r["model"] for r in records}):
+                print(f"== {f} on {model}")
+                card = scorecard(
+                    [r for r in records if r["model"] == model], apart=("INC-013",)
+                )
+                print(json.dumps(card, indent=2))
+    elif args.cmd == "floor":
+        from inquest.aa import floor_by_grade
+        from inquest.diff import repeat_count
+        from inquest.records import read
+
+        records = read(Path(args.file))
+        for name in ("model_calls", "input_tokens", "cost_usd"):
+            print(f"noise floor ({name}):")
+            print(json.dumps(floor_by_grade(records, name), indent=2))
+        print("repeat count (25% effect, 10% false-difference rate, k <= 3):")
+        print(json.dumps(repeat_count(records), indent=2))
+    elif args.cmd == "rescore":
+        from inquest.diff import rescore
+        from inquest.records import read
+
+        records = read(Path(args.file))
+        by_reader = {k: rescore(records, k) for k in ("str(content)", "message.text")}
+        for incident in sorted({r["incident"] for r in records}):
+            cells = []
+            for reader, scored in by_reader.items():
+                ok = [
+                    r for r in scored if r["incident"] == incident and not r["error"]
+                ]
+                cells.append(
+                    f"{reader}: parsed {sum(r['parsed'] for r in ok)}/{len(ok)} "
+                    f"correct {sum(r['correct'] for r in ok)}/{len(ok)} "
+                    f"cites {sum(r['cites_evidence'] for r in ok)}/{len(ok)}"
+                )
+            print(f"{incident}  " + "  |  ".join(cells))
     elif args.cmd == "ledger":
         from inquest.agent import build_inquest
         from inquest.fixtures import load_bundle
@@ -142,6 +264,49 @@ def main(argv: list[str] | None = None) -> int:
         for row in rows:
             print(f"{row['id']:<36} {row['value']}")
     return 0
+
+
+def _incidents(spec: str, exclude: str = "") -> list[str]:
+    from inquest.fixtures import incident_ids
+
+    chosen = incident_ids() if spec == "all" else [i for i in spec.split(",") if i]
+    dropped = {i for i in exclude.split(",") if i}
+    return [i for i in chosen if i not in dropped]
+
+
+def _per_run(model: str) -> float:
+    """A per-run cost estimate: the median price of this model's stored runs."""
+    import statistics
+
+    from inquest.records import price, read
+
+    costs = [
+        price(r)
+        for p in sorted(Path("runs").rglob("*.jsonl"))
+        for r in read(p)
+        if r.get("model") == model and not r.get("error") and "incident" in r
+    ]
+    if not costs:
+        raise SystemExit(f"no stored runs of {model} to estimate from; pass --per-run")
+    return float(statistics.median(costs))
+
+
+def _diff_table(result: dict[str, Any]) -> str:
+    lines = [f"kind: {result['kind']}; differing: {', '.join(result['differing'])}"]
+    for r in result["rows"]:
+        judged = r.get("judged", {})
+        lines.append(
+            f"{r['incident']} {r['grade']:<6} runs {r['runs']} "
+            f"correct {r['correct']} cites {r['cites_evidence']} "
+            f"calls {r['model_calls']} ({r['model_calls_delta']:+.2f}, "
+            f"{judged.get('model_calls')}) "
+            f"in {r['input_tokens']} ({r['input_tokens_delta']:+.2f}, "
+            f"{judged.get('input_tokens')}) cost {r['cost_x']}x"
+            + (" FLIP" if r["flip"] else "")
+        )
+    if result["unpaired"]:
+        lines.append(f"unpaired: {', '.join(result['unpaired'])}")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":

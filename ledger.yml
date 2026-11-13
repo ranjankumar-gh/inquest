@@ -6,6 +6,7 @@
   where: deepagents.graph.get_default_model
   verdict: null
   evidence: null
+  model_b: null
 - id: context.summarization_trigger
   decision: context
   default: summarize at 85% of the profile's window, else at 170,000 tokens
@@ -13,6 +14,7 @@
   where: deepagents.middleware.summarization.compute_summarization_defaults
   verdict: null
   evidence: null
+  model_b: null
 - id: context.model_window
   decision: context
   default: read from the model's profile
@@ -20,6 +22,7 @@
   where: model.profile['max_input_tokens']
   verdict: null
   evidence: null
+  model_b: null
 - id: context.offload_threshold
   decision: context
   default: tool results over the limit are written to a file, with a preview
@@ -27,6 +30,7 @@
   where: FilesystemMiddleware(tool_token_limit_before_evict=...)
   verdict: null
   evidence: null
+  model_b: null
 - id: context.backend
   decision: context
   default: files live in the agent's state, per thread (StateBackend)
@@ -34,6 +38,7 @@
   where: create_deep_agent(backend=None)
   verdict: null
   evidence: null
+  model_b: null
 - id: act.bundle_writable
   decision: act
   default: every file in state is writable by the agent
@@ -41,6 +46,7 @@
   where: create_deep_agent(permissions=None)
   verdict: null
   evidence: null
+  model_b: null
 - id: plan.todo_list
   decision: plan
   default: no planning tool unless TodoListMiddleware is passed (opt-in at
@@ -49,6 +55,7 @@
   where: create_deep_agent(middleware=...)
   verdict: null
   evidence: null
+  model_b: null
 - id: delegate.general_purpose_subagent
   decision: delegate
   default: a general-purpose subagent is added automatically
@@ -56,6 +63,7 @@
   where: SubAgentMiddleware
   verdict: null
   evidence: null
+  model_b: null
 - id: delegate.subagent_tools
   decision: delegate
   default: every subagent also receives the filesystem tools
@@ -63,6 +71,7 @@
   where: create_deep_agent subagent default middleware
   verdict: null
   evidence: null
+  model_b: null
 - id: act.registered_tools
   decision: act
   default: file tools and execute on every agent; task on the main agent only
@@ -72,6 +81,7 @@
   where: FilesystemMiddleware, SubAgentMiddleware
   verdict: null
   evidence: null
+  model_b: null
 - id: act.execute_visible
   decision: act
   default: execute is registered but hidden at call time unless the backend
@@ -80,6 +90,7 @@
   where: FilesystemMiddleware.wrap_model_call
   verdict: null
   evidence: null
+  model_b: null
 - id: context.prompt_caching
   decision: context
   default: Anthropic prompt caching is registered on every agent
@@ -87,6 +98,7 @@
   where: create_deep_agent default middleware
   verdict: null
   evidence: null
+  model_b: null
 - id: own.model_retry
   decision: own
   default: no retry in the stack; a failed call ends the run unless the chat
@@ -96,6 +108,16 @@
   where: create_deep_agent default middleware; inquest.measure.retry
   verdict: override
   evidence: runs/ch01/aa-without-retry.jsonl
+  model_b: null
+- id: own.stop_condition
+  decision: own
+  default: the run ends when the model returns no tool call, whatever the
+    reply holds
+  value: no tool call ends the run
+  where: langchain create_agent loop; inquest.completion.CompletionCheck
+  verdict: null
+  evidence: null
+  model_b: null
 - id: own.recursion_limit
   decision: own
   default: a run may take up to the recursion limit in steps
@@ -103,3 +125,4 @@
   where: create_deep_agent(...).with_config(recursion_limit=...)
   verdict: null
   evidence: null
+  model_b: null
