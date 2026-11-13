@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument(
         "--incidents",
         default="",
-        help="comma-separated IDs, or 'all' for the 20; default Chapter 1's three",
+        help="comma-separated IDs, or 'all' for every incident but those in --exclude; default Chapter 1's three",
     )
     a.add_argument("--exclude", default=EXCLUDE, help=EXCLUDE_HELP)
     a.add_argument(
