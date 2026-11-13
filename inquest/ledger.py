@@ -214,9 +214,7 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "own",
             "the run ends when the model returns no tool call, whatever the reply "
             "holds",
-            "completion check: a reply with no parseable report is sent back once"
-            if "CompletionCheck.after_model" in agent.builder.nodes
-            else "no tool call ends the run",
+            _stop_condition(agent),
             "langchain create_agent loop; inquest.completion.CompletionCheck",
         ),
         Row(
@@ -227,6 +225,21 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "create_deep_agent(...).with_config(recursion_limit=...)",
         ),
     ]
+
+
+def _stop_condition(agent: Any) -> str:
+    """The stop condition the graph has: read from the completion check node's own
+    middleware, if there is one."""
+    node = agent.builder.nodes.get("CompletionCheck.after_model")
+    if node is None:
+        return "no tool call ends the run"
+    check = getattr(getattr(node.runnable, "func", None), "__self__", None)
+    if getattr(check, "always", False):
+        return (
+            "verify before stop: the first final reply is sent back once to "
+            "re-check each root cause against its evidence"
+        )
+    return "completion check: a reply with no parseable report is sent back once"
 
 
 def merge(rows: list[Row], path: Path) -> list[dict[str, Any]]:

@@ -379,3 +379,41 @@ def test_inquest_floor_prints_the_resolvable_effect(
     assert "smallest resolvable effect" in printed
     assert "easy: model_calls: 25% at k=1" in printed
     assert out.read_text("utf-8").strip() == printed.strip()
+
+
+def test_verify_before_stop_asks_once_on_every_run(tmp_path: Path) -> None:
+    from inquest.agent import build_inquest
+    from inquest.completion import VERIFY
+    from inquest.fixtures import load_bundle
+    from inquest.ledger import inspect_defaults
+    from inquest.tools import Sink
+
+    def script() -> Any:
+        return scripted(
+            final_report("INC-001", "dependency", "checkout-api", "deploys.json"),
+            final_report("INC-001", "config_change", "checkout-api", "deploys.json"),
+        )
+
+    record = run_incident(
+        script,
+        "scripted",
+        "INC-001",
+        config="verify-before-stop",
+        middleware=ARMS["verify-before-stop"].middleware(),
+        budget_path=None,
+        sink_root=tmp_path,
+    )
+    # A parsed report is still sent back once; the re-checked one ends the run.
+    assert record.error is None and record.model_calls == 2
+    assert record.parsed and record.correct
+    assert record.fingerprint["middleware"] == "CompletionCheck"
+    model = scripted()
+    agent = build_inquest(
+        model,
+        load_bundle("INC-001"),
+        Sink(tmp_path),
+        middleware=ARMS["verify-before-stop"].middleware(),
+    )
+    row = {r.id: r for r in inspect_defaults(model, agent)}["own.stop_condition"]
+    assert row.value.startswith("verify before stop")
+    assert "re-check" in VERIFY

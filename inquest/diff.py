@@ -312,9 +312,17 @@ def _completion_check() -> list[AgentMiddleware]:
     return [CompletionCheck()]
 
 
+def _verify_before_stop() -> list[AgentMiddleware]:
+    from inquest.completion import CompletionCheck
+
+    return [CompletionCheck(always=True)]
+
+
 ARMS: dict[str, Arm] = {
     "defaults": Arm("defaults"),
     "completion-check": Arm("completion-check", middleware=_completion_check),
+    # Chapter 3's fallback arm, for a model whose replies always hold a report.
+    "verify-before-stop": Arm("verify-before-stop", middleware=_verify_before_stop),
 }
 
 
