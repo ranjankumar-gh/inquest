@@ -1,0 +1,50 @@
+# Deep Agents in Production - Companion Code
+
+Companion repository for *Deep Agents in Production: Measure, Tune, and Override Every Decision
+LangChain's Harness Makes for You*. Builds one running project, **Inquest**, an incident
+investigation deep agent, incrementally across the book's chapters, and measures every harness
+default it depends on.
+
+Everything in `fixtures/` is fictional: Halyard, Brightwater, their services, and their
+incidents. `labels/` holds the root cause of each incident; the agent never sees it.
+
+## Tags
+
+Each chapter has its own git tag, matching the book's chapter slugs (for example
+`ch01-a-harness-you-rent`), cut in reading order. Check out a tag to see the code as it stood at
+the end of that chapter:
+
+```
+git checkout <slug>
+```
+
+## Running the tests
+
+The tests run on a scripted fake model: no network, no API key, no cost.
+
+```
+uv sync
+uv run pytest
+uv run mypy
+```
+
+## Running Inquest against a real model
+
+```
+uv run inquest run INC-001 --model gpt-oss:20b-cloud
+uv run inquest aa                      # the A/A diff: the noise floor
+uv run inquest ledger                  # write the default ledger
+```
+
+Ollama models need a running Ollama; `-cloud` tags need `ollama signin`. `claude-*` models need
+`ANTHROPIC_API_KEY`. Every live run of the book's main model is counted in `runs/budget.yml`,
+which refuses a run past its cap. The run records the book prints are committed under `runs/`,
+so every number can be checked without running anything.
+
+## Hooks
+
+After cloning, turn on the repository's hooks once:
+
+```
+git config core.hooksPath .githooks
+```

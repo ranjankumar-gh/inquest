@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+
+# Authoring-tool config: never published with the code
+CLAUDE.md
+.claude/
+
+# Run records written by live runs; the book's printed runs are committed under runs/
+runs/scratch/
