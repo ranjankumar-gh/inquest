@@ -51,8 +51,9 @@ def test_the_declared_offload_is_converted_to_the_harness_unit() -> None:
 
 def _layers_per_agent(monkeypatch: pytest.MonkeyPatch, **build: Any) -> dict[str, list[Any]]:
     """Build Inquest and return each agent's middleware stack, by agent name."""
-    import deepagents.graph as graph
+    import deepagents.graph
 
+    graph: Any = deepagents.graph  # create_agent is imported there, not re-exported
     seen: dict[str, Any] = {}
     real = graph.create_agent
 
@@ -64,7 +65,8 @@ def _layers_per_agent(monkeypatch: pytest.MonkeyPatch, **build: Any) -> dict[str
     build_inquest(_model(), load_bundle("INC-001"), Sink(Path(tempfile.mkdtemp())), **build)
     out = {"main": list(seen["main"])}
     sub = next(m for m in seen["main"] if isinstance(m, SubAgentMiddleware))
-    for spec in sub._subagents:
+    specs: list[Any] = list(sub._subagents)  # compiled specs carry the middleware key
+    for spec in specs:
         out[spec["name"]] = list(spec["middleware"])
     return out
 

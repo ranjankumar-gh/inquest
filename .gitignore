@@ -19,3 +19,6 @@ CLAUDE.md
 
 # Run records written by live runs; the book's printed runs are committed under runs/
 runs/scratch/
+
+# Console progress from live runs; the committed .jsonl and .txt records carry the results
+runs/*/*.log
