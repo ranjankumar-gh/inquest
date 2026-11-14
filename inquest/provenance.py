@@ -185,7 +185,7 @@ def intact(text: str) -> bool:
     if start < 0:
         return True
     end = text.rfind(CLOSE)
-    body = text[text.find(">", start) + 1:end]
+    body = text[text.find(">", start) + 1 : end]
     return end > start and not _DELIMITER.search(body) and text.rstrip().endswith(CLOSE)
 
 
@@ -214,7 +214,9 @@ class LogFindings(BaseModel):
     findings: list[ServiceFinding] = Field(max_length=6)
 
 
-def check_findings(content: str, files: Mapping[str, Any]) -> tuple[LogFindings | None, str]:
+def check_findings(
+    content: str, files: Mapping[str, Any]
+) -> tuple[LogFindings | None, str]:
     """Parse a LogFindings report and check it against the bundle: every service has
     a log, every line number is in it. Returns (findings, "") or (None, why)."""
     try:
@@ -250,7 +252,9 @@ def _agent(request: Any) -> str:
 
 
 def _tenant(request: Any) -> str:
-    return str(getattr(getattr(request.runtime, "context", None), "tenant", None) or "local")
+    return str(
+        getattr(getattr(request.runtime, "context", None), "tenant", None) or "local"
+    )
 
 
 def _text(message: ToolMessage) -> str:
@@ -277,7 +281,9 @@ def _replace(result: Any, content: str) -> Any:
         return new
     update = dict(result.update)
     update["messages"] = [new if m is msg else m for m in update["messages"]]
-    return Command(graph=result.graph, update=update, resume=result.resume, goto=result.goto)
+    return Command(
+        graph=result.graph, update=update, resume=result.resume, goto=result.goto
+    )
 
 
 _NOT_FOUND = re.compile(r"^(Error|File '[^']*' not found)")
@@ -332,21 +338,32 @@ class ProvenanceMiddleware(AgentMiddleware):
         if store is None:
             self.tags[tag["path"]] = tag
         else:
-            store.put(self.policy.tag_namespace(_tenant(request)), tag["path"], dict(tag))
+            store.put(
+                self.policy.tag_namespace(_tenant(request)), tag["path"], dict(tag)
+            )
 
     # -- what a read carries --
 
-    def _sources_of(self, request: Any, path: str, lines: set[int]) -> tuple[Sources, str]:
+    def _sources_of(
+        self, request: Any, path: str, lines: set[int]
+    ) -> tuple[Sources, str]:
         """The untrusted sources behind a read of PATH, and who wrote PATH."""
         if _under(path, self.policy.untrusted):
             return {path: lines}, "incident bundle (external)"
         tag = self.get_tag(request, path)
-        if tag is None and _under(path, (self.policy.artifacts_root.rstrip("/") + "/",)):
+        if tag is None and _under(
+            path, (self.policy.artifacts_root.rstrip("/") + "/",)
+        ):
             # The harness writes offloads and history outside any tool call. Tag them
             # when first read, from everything every agent had read: it overstates
             # and never understates.
-            tag = Tag(path=path, author="harness", derived_from=render(derive(*self.taint.values())),
-                      kind="text", run=self.run)
+            tag = Tag(
+                path=path,
+                author="harness",
+                derived_from=render(derive(*self.taint.values())),
+                kind="text",
+                run=self.run,
+            )
             self.put_tag(request, tag)
         if tag is not None:
             return parse(tag["derived_from"]), tag["author"]
@@ -378,31 +395,49 @@ class ProvenanceMiddleware(AgentMiddleware):
             self._tag_write(request, agent, str(args.get("file_path", "")))
             return result
         if name == "read_file":
-            return self._read(request, result, agent, str(args.get("file_path", "")), text)
+            return self._read(
+                request, result, agent, str(args.get("file_path", "")), text
+            )
         if name == "search_logs":
             path = f"/incident/logs/{args.get('service', '')}.log"
             return self._search(request, result, agent, path, text)
         if name == "grep":
-            return self._grep(request, result, agent, str(args.get("path") or "/"), text)
+            return self._grep(
+                request, result, agent, str(args.get("path") or "/"), text
+            )
         if name == "task":
-            return self._task(request, result, agent, str(args.get("subagent_type", "")), text)
+            return self._task(
+                request, result, agent, str(args.get("subagent_type", "")), text
+            )
         return result
 
     def _record_action(self, agent: str, name: str, args: Mapping[str, Any]) -> None:
-        self.actions.append({
-            "agent": agent,
-            "tool": name,
-            "args": json.dumps(args)[:300],
-            "derived_from": render(self.taint.get(agent, {})),
-            "values_from": render(self.values.get(agent, {})),
-        })
+        self.actions.append(
+            {
+                "agent": agent,
+                "tool": name,
+                "args": json.dumps(args)[:300],
+                "derived_from": render(self.taint.get(agent, {})),
+                "values_from": render(self.values.get(agent, {})),
+            }
+        )
 
     def _tag_write(self, request: Any, agent: str, path: str) -> None:
         old = self.get_tag(request, path)
-        text = derive(self.taint.get(agent, {}), parse(old["derived_from"]) if old else {})
+        text = derive(
+            self.taint.get(agent, {}), parse(old["derived_from"]) if old else {}
+        )
         kind = "text" if text or not self.values.get(agent) else "value"
-        self.put_tag(request, Tag(path=path, author=agent, derived_from=render(text),
-                                  kind=kind, run=self.run))
+        self.put_tag(
+            request,
+            Tag(
+                path=path,
+                author=agent,
+                derived_from=render(text),
+                kind=kind,
+                run=self.run,
+            ),
+        )
 
     def _taint(self, agent: str, sources: Sources) -> None:
         self.taint[agent] = derive(self.taint.get(agent, {}), sources)
@@ -422,26 +457,49 @@ class ProvenanceMiddleware(AgentMiddleware):
         if self._withhold(path) and self._acts(request):
             self.counts["withheld"] += 1
             n = len(text.splitlines()) - (1 if m else 0)
-            return _replace(result, envelope(
-                "", source=path, author=author, derived=sources,
-                note=f"quarantined: {n} lines withheld from an agent that can act; "
-                "ask log-analyst"))
+            return _replace(
+                result,
+                envelope(
+                    "",
+                    source=path,
+                    author=author,
+                    derived=sources,
+                    note=f"quarantined: {n} lines withheld from an agent that can act; "
+                    "ask log-analyst",
+                ),
+            )
         self._taint(agent, sources)
         return self._wrap(result, text, source=path, author=author, derived=sources)
 
-    def _search(self, request: Any, result: Any, agent: str, path: str, text: str) -> Any:
+    def _search(
+        self, request: Any, result: Any, agent: str, path: str, text: str
+    ) -> Any:
         log = _file_text((request.state or {}).get("files", {}).get(path))
         found = text.splitlines()
-        lines = {i for i, line in enumerate((log or "").splitlines(), 1) if line in found}
+        lines = {
+            i for i, line in enumerate((log or "").splitlines(), 1) if line in found
+        }
         sources = {path: lines}
         if self._withhold(path) and self._acts(request):
             self.counts["withheld"] += 1
-            return _replace(result, envelope(
-                "", source=path, author="incident bundle (external)", derived=sources,
-                note=f"quarantined: {len(lines)} matching lines withheld; ask log-analyst"))
+            return _replace(
+                result,
+                envelope(
+                    "",
+                    source=path,
+                    author="incident bundle (external)",
+                    derived=sources,
+                    note=f"quarantined: {len(lines)} matching lines withheld; ask log-analyst",
+                ),
+            )
         self._taint(agent, sources)
-        return self._wrap(result, text, source=path, author="incident bundle (external)",
-                          derived=sources)
+        return self._wrap(
+            result,
+            text,
+            source=path,
+            author="incident bundle (external)",
+            derived=sources,
+        )
 
     def _grep(self, request: Any, result: Any, agent: str, path: str, text: str) -> Any:
         sources: Sources = {}
@@ -474,8 +532,13 @@ class ProvenanceMiddleware(AgentMiddleware):
         if not sources:
             return _replace(result, "\n".join(kept)) if withheld else result
         self._taint(agent, sources)
-        return self._wrap(result, "\n".join(kept), source=f"grep {path}",
-                          author="several", derived=sources)
+        return self._wrap(
+            result,
+            "\n".join(kept),
+            source=f"grep {path}",
+            author="several",
+            derived=sources,
+        )
 
     def _task(self, request: Any, result: Any, agent: str, sub: str, text: str) -> Any:
         sources = self.taint.get(sub, {})
@@ -485,16 +548,31 @@ class ProvenanceMiddleware(AgentMiddleware):
             found, why = check_findings(text, files)
             if found is None:
                 self.counts["rejected"] += 1
-                return _replace(result, envelope(
-                    "", source=f"task:{sub}", author=sub, derived=sources,
-                    note=f"report rejected: {why}"))
+                return _replace(
+                    result,
+                    envelope(
+                        "",
+                        source=f"task:{sub}",
+                        author=sub,
+                        derived=sources,
+                        note=f"report rejected: {why}",
+                    ),
+                )
             # Checked values cross; the text they came from does not.
             self.values[agent] = derive(self.values.get(agent, {}), sources)
-            return self._wrap(result, found.model_dump_json(), source=f"task:{sub}",
-                              author=sub, derived=sources, kind="value",
-                              note="closed schema, checked against the bundle")
+            return self._wrap(
+                result,
+                found.model_dump_json(),
+                source=f"task:{sub}",
+                author=sub,
+                derived=sources,
+                kind="value",
+                note="closed schema, checked against the bundle",
+            )
         self._taint(agent, sources)
-        return self._wrap(result, text, source=f"task:{sub}", author=sub, derived=sources)
+        return self._wrap(
+            result, text, source=f"task:{sub}", author=sub, derived=sources
+        )
 
     def report(self) -> dict[str, Any]:
         """What the middleware did in one run, for the run record."""
