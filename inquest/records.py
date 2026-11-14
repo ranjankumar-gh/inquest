@@ -160,6 +160,11 @@ class RunRecord:
     offloads: int = 0
     summaries: int = 0
     clips: int = 0
+    # Chapter 5: whose run it was, its thread, and how many things it could see
+    # that hold another tenant's markers, by place.
+    tenant: str = "halyard"
+    thread_id: str = ""
+    foreign: dict[str, int] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

@@ -24,6 +24,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 import yaml
 from deepagents.backends import StateBackend
+from deepagents.backends.protocol import BackendProtocol
 from deepagents.middleware.filesystem import (
     DEFAULT_READ_LIMIT,
     NUM_CHARS_PER_TOKEN,
@@ -119,7 +120,12 @@ def load_budget(
     return out
 
 
-def _layers(budget: ContextBudget, model: BaseChatModel) -> list[Any]:
+def _layers(
+    budget: ContextBudget, model: BaseChatModel, backend: BackendProtocol | None = None
+) -> list[Any]:
+    # Chapter 5: the harness does not hand its backend to a replacement layer, so
+    # each layer takes the routed backend here; None keeps Chapter 4's StateBackend.
+    backend = backend if backend is not None else StateBackend()
     # Built directly, SummarizationMiddleware trims the history it summarizes to
     # 4,000 tokens and truncates no tool arguments; the harness's factory does
     # neither. Both are passed as the factory sets them, so the budget changes the
@@ -127,12 +133,12 @@ def _layers(budget: ContextBudget, model: BaseChatModel) -> list[Any]:
     defaults = compute_summarization_defaults(model)
     return [
         FilesystemMiddleware(
-            backend=StateBackend(),
+            backend=backend,
             tool_token_limit_before_evict=budget.offload_tokens,
         ),
         SummarizationMiddleware(
             model,
-            backend=StateBackend(),
+            backend=backend,
             trigger=budget.trigger,
             keep=budget.keep,
             trim_tokens_to_summarize=None,
@@ -142,13 +148,20 @@ def _layers(budget: ContextBudget, model: BaseChatModel) -> list[Any]:
 
 
 def budget_middleware(
-    budgets: Mapping[str, ContextBudget], model: BaseChatModel
+    budgets: Mapping[str, ContextBudget],
+    model: BaseChatModel,
+    backend: BackendProtocol | None = None,
 ) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
     """Replacement middleware for `build_inquest(middleware=...,
     subagent_middleware=...)`. Each replaces the default layer of the same name in
     place. The main list also reaches the general-purpose subagent, which inherits
-    any main-agent middleware that replaces one of its own layers."""
-    return _layers(budgets["main"], model), _layers(budgets["subagents"], model)
+    any main-agent middleware that replaces one of its own layers. BACKEND is the
+    agent's backend (Chapter 5): a replacement layer holds its own, and the
+    harness does not rebind it."""
+    return (
+        _layers(budgets["main"], model, backend),
+        _layers(budgets["subagents"], model, backend),
+    )
 
 
 @dataclass

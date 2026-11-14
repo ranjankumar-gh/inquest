@@ -96,9 +96,12 @@ def _version(dist: str) -> str:
 
 
 def _value(value: Any) -> Any:
-    """An override as the fingerprint can hold it: a plain value, else its type."""
+    """An override as the fingerprint can hold it: a plain value, else its type (a
+    class, by its own name)."""
     if isinstance(value, (str, int, float, bool, type(None))):
         return value
+    if isinstance(value, type):
+        return value.__name__
     return type(value).__name__
 
 
@@ -113,9 +116,11 @@ def fingerprint(
     subagent_middleware: Sequence[AgentMiddleware] = (),
     retry_calls: bool = True,
     overrides: Mapping[str, Any] | None = None,
+    tenant: str = "halyard",
 ) -> dict[str, str]:
     """Every condition of one run that is not its outcome. Read from the built agent
-    and the installed packages, not from what the caller says it built."""
+    and the installed packages, not from what the caller says it built. The
+    incident's hash is of TENANT's bundle and label."""
     from inquest import oracle
     from inquest.agent import MAIN_PROMPT, SUBAGENTS
     from inquest.fixtures import load_bundle, load_label
@@ -141,7 +146,8 @@ def fingerprint(
         "harness_retry": "retry(3, 5xx/429)" if retry_calls else "none",
         "versions": " ".join(f"{p}=={_version(p)}" for p in PACKAGES),
         "prompts": _hash(MAIN_PROMPT, SUBAGENTS),
-        "incident": f"{incident}:{_hash(load_bundle(incident), load_label(incident))}",
+        "incident": f"{incident}:"
+        f"{_hash(load_bundle(incident, tenant=tenant), load_label(incident, tenant=tenant))}",
         "oracle": _hash(inspect.getsource(oracle)),
         "reader": READER,
     }
@@ -316,8 +322,12 @@ class Arm:
         default=lambda: []
     )
     overrides: Mapping[str, Any] = field(default_factory=dict)
-    # Middleware built from the run's model, for both lists (Chapter 4's summarizer).
-    context: Callable[[BaseChatModel], tuple[list[AgentMiddleware], list[AgentMiddleware]]] | None = None
+    # Middleware built from the run's model, for both lists (Chapter 4's summarizer),
+    # and from the run's backend (Chapter 5): context(model, backend).
+    context: Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]] | None = None
+    # Chapter 5: a backend routing map file; the run gets the map compiled for its
+    # tenant, a checkpointer and a store shared by every tenant's runs.
+    routes: str | None = None
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -332,14 +342,18 @@ def _verify_before_stop() -> list[AgentMiddleware]:
     return [CompletionCheck(always=True)]
 
 
-def _budget(path: str) -> Callable[[BaseChatModel], tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
-    def build(model: BaseChatModel) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
+def _budget(path: str) -> Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
+    def build(
+        model: BaseChatModel, backend: Any = None
+    ) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
         from inquest.cli import DEFAULT_MODEL
         from inquest.context import budget_middleware, load_budget
 
         root = Path(__file__).resolve().parents[1]
         name = getattr(model, "model", None) or DEFAULT_MODEL
-        return budget_middleware(load_budget(model, str(name), root / path), model)
+        return budget_middleware(
+            load_budget(model, str(name), root / path), model, backend
+        )
 
     return build
 
@@ -355,7 +369,22 @@ ARMS: dict[str, Arm] = {
     "summarize-early": Arm(
         "summarize-early", context=_budget("context_budget_early.yml")
     ),
+    # Chapter 5: the backend routing map on the context budget profile, with the
+    # checkpointer and store it needs, as one variable.
+    "backend-routes": Arm(
+        "backend-routes", context=_budget("context_budget.yml"),
+        routes="backend_routes.yml",
+    ),
 }
+
+
+def arm_routes(arm: Arm) -> Any:
+    """The arm's routing map, loaded; None for an arm without one."""
+    from inquest.backends import RoutingMap
+
+    if arm.routes is None:
+        return None
+    return RoutingMap.load(Path(__file__).resolve().parents[1] / arm.routes)
 
 
 def chapter_spent(directory: Path) -> float:
@@ -390,9 +419,12 @@ def run_arm(
     *,
     label: str | None = None,
     budget_path: Path | None = budget.BUDGET,
+    tenant: str = "halyard",
+    stores: Any = None,
 ) -> list[dict[str, Any]]:
     """Run ARM over INCIDENTS for each repeat number in REPEATS, appending each run
-    to OUT. A failed run is kept, excluded from scores, and rerun once."""
+    to OUT. A failed run is kept, excluded from scores, and rerun once. An arm with
+    a routing map runs every incident over STORES (Chapter 5)."""
     from dataclasses import asdict
 
     from inquest.records import append
@@ -413,6 +445,9 @@ def run_arm(
                     subagent_middleware=arm.subagent_middleware(),
                     context=arm.context,
                     budget_path=budget_path,
+                    tenant=tenant,
+                    routes=arm_routes(arm),
+                    stores=stores,
                     **arm.overrides,
                 )
                 append(out, record)
@@ -423,7 +458,7 @@ def run_arm(
                     f"calls={record.model_calls} in={record.input_tokens} "
                     f"${record.cost_usd} {record.seconds}s "
                     f"offloads={record.offloads} summaries={record.summaries} "
-                    f"clips={record.clips}"
+                    f"clips={record.clips} foreign={sum(record.foreign.values())}"
                     + (f" ERROR {record.error}" if record.error else ""),
                     flush=True,
                 )
@@ -496,6 +531,7 @@ def run_diff(
     spent: float = 0.0,
     ceiling: float = CEILING_USD,
     budget_path: Path | None = budget.BUDGET,
+    stores: Any = None,
 ) -> dict[str, Any]:
     """Run ARM against a cached BASELINE on the same model, and compare.
 
@@ -565,14 +601,14 @@ def run_diff(
             )
     records = run_arm(
         make_model, model_name, arm, out, incidents, range(1, repeats + 1),
-        budget_path=budget_path,
+        budget_path=budget_path, stores=stores,
     )
     result = compare(base, records, floor)
     if third_inside:
         inside = [r["incident"] for r in result["rows"] if r.get("inside")]
         records += run_arm(
             make_model, model_name, arm, out, inside, [repeats + 1],
-            budget_path=budget_path,
+            budget_path=budget_path, stores=stores,
         )
         result = compare(base, records, floor)
     result["sentinel"] = gate

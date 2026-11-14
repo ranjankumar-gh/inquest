@@ -3,9 +3,10 @@
 Two halves. `inspect_defaults` reads what is fixed before a run: the model's profile,
 the compiled agent's config and registered tools, and deepagents' own default
 settings, plus the chat client's own retries and whether the graph has a completion
-check. Four rows (the backend, the bundle's writability, the subagents' tools, and
-execute's visibility) describe what this build sets; the inspector writes those, it
-does not read them. `VisibleTools` is a middleware that
+check. Three rows (the bundle's writability, the subagents' tools, and execute's
+visibility) describe what this build sets; the inspector writes those, it does not
+read them. Chapter 5 reads the backend from the built graph, per agent, with the
+artifacts route and the checkpointer beside it. `VisibleTools` is a middleware that
 records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
@@ -183,8 +184,24 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "context.backend",
             "context",
             "files live in the agent's state, per thread (StateBackend)",
-            "StateBackend",
-            "create_deep_agent(backend=None)",
+            _backend_value(agent),
+            "create_deep_agent(backend=...); each agent's FilesystemMiddleware.backend",
+        ),
+        Row(
+            "context.artifacts_route",
+            "context",
+            "offloads and summarized history go under artifacts_root ('/' unless a "
+            "CompositeBackend sets it), on the default backend unless a route covers it",
+            _artifacts_value(agent),
+            "CompositeBackend(artifacts_root=...); FilesystemMiddleware, "
+            "SummarizationMiddleware",
+        ),
+        Row(
+            "context.checkpointer",
+            "context",
+            "no checkpointer: files and messages live for one invoke",
+            _checkpointer_value(agent),
+            "create_deep_agent(checkpointer=...)",
         ),
         Row(
             "act.bundle_writable",
@@ -262,6 +279,45 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "create_deep_agent(...).with_config(recursion_limit=...)",
         ),
     ]
+
+
+def _backend_value(agent: Any) -> str:
+    """The backend each agent's file tools hold, read from the graph (Chapter 5):
+    one value when every agent holds the same kind, else one per agent."""
+    from inquest.backends import describe, file_tool_backends
+
+    held = {name: describe(b) for name, b in file_tool_backends(agent).items()}
+    kinds = set(held.values())
+    if len(kinds) == 1:
+        return f"{kinds.pop()} on all {len(held)} agents"
+    return "; ".join(f"{name}: {kind}" for name, kind in held.items())
+
+
+def _artifacts_value(agent: Any) -> str:
+    """Where the main agent's offloads and history land: the artifacts root and the
+    backend that serves it."""
+    from deepagents.backends import CompositeBackend
+
+    from inquest.backends import file_tool_backends
+
+    backend = file_tool_backends(agent)["main"]
+    if not isinstance(backend, CompositeBackend):
+        return f"/large_tool_results/, /conversation_history/ on {type(backend).__name__}"
+    root = backend.artifacts_root.rstrip("/")
+    probe = f"{root}/large_tool_results/x"
+    served = next(
+        (b for prefix, b in backend.sorted_routes if probe.startswith(prefix)),
+        backend.default,
+    )
+    return (
+        f"{root}/large_tool_results/, {root}/conversation_history/ on "
+        f"{type(served).__name__}"
+    )
+
+
+def _checkpointer_value(agent: Any) -> str:
+    saver = getattr(agent, "checkpointer", None)
+    return type(saver).__name__ if saver else "none"
 
 
 def _stop_condition(agent: Any) -> str:

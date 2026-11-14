@@ -11,6 +11,9 @@ inquest diff --baseline defaults --arm verify-before-stop --model ...
 inquest scorecard runs/ch03/aa.jsonl [--out runs/ch03/scorecard-aa.txt]
 inquest floor runs/ch03/aa.jsonl [--out runs/ch03/floor.txt]
 inquest rescore runs/ch03/baseline-claude-haiku-5-5.jsonl
+inquest routes                       (Chapter 5: the backend routing map)
+inquest drill --tenants              (Chapter 5: the canary drill and its controls)
+inquest diff --arm backend-routes --seed brightwater ...
 """
 
 from __future__ import annotations
@@ -118,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--chapter-dir", default="runs/ch03")
     ba.add_argument("--ceiling", type=float, default=5.0)
     ba.add_argument("--per-run", type=float, default=None)
+    ba.add_argument("--warmup", default=None,
+                    help="one unscored warm-up run on this incident first")
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -137,6 +142,17 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--chapter-dir", default="runs/ch03")
     d.add_argument("--ceiling", type=float, default=5.0)
     d.add_argument("--table-out", default=None, help="also write the printout here")
+    d.add_argument(
+        "--floor-from", nargs="+", default=None,
+        help="the A/A run files the noise floor and resolvable effect come from "
+        "(default: the baseline itself)",
+    )
+    d.add_argument("--seed", default=None,
+                   help="Chapter 5: a second tenant whose incidents run first, with "
+                   "the arm, into the same checkpointer, store and disk root")
+    d.add_argument("--seed-repeats", type=int, default=2)
+    d.add_argument("--tenants-out", default=None,
+                   help="Chapter 5: the live drill and the census, as text")
     sc = sub.add_parser("scorecard")
     sc.add_argument("files", nargs="+")
     sc.add_argument("--json", action="store_true", help="the full card as JSON")
@@ -160,6 +176,12 @@ def main(argv: list[str] | None = None) -> int:
     bu.add_argument("--out", default=None, help="also write the printout here")
     dr = sub.add_parser("drill", help="Chapter 4's context drills, on a scripted model")
     dr.add_argument("--out", default=None, help="also write the printout here")
+    dr.add_argument("--tenants", action="store_true",
+                    help="Chapter 5: the cross-tenant canary drill, its three "
+                    "negative controls, and the census")
+    ro = sub.add_parser("routes", help="Chapter 5: the backend routing map")
+    ro.add_argument("--file", default=None)
+    ro.add_argument("--out", default=None, help="also write the printout here")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -221,6 +243,11 @@ def main(argv: list[str] | None = None) -> int:
         spent = chapter_spent(Path(args.chapter_dir))
         estimate = check_ceiling(planned, per_run, spent, args.ceiling)
         print(f"{planned} runs, estimate ${estimate:.2f}, chapter spent ${spent:.2f}")
+        if args.warmup:
+            from inquest.records import WARMUP
+
+            run_arm(model_factory(args.model), args.model, ARMS[args.arm],
+                    Path(args.out), [args.warmup], [0], label=WARMUP)
         run_arm(
             model_factory(args.model),
             args.model,
@@ -246,7 +273,12 @@ def main(argv: list[str] | None = None) -> int:
         cache = with_arm(
             [r for f in args.cache for r in read(Path(f))], args.baseline
         )
+        # The floor comes from an A/A (Chapter 3), not from a fresh baseline of
+        # three repeats, unless no A/A is named.
+        aa = [r for f in args.floor_from for r in read(Path(f))] if args.floor_from else cache
+        aa = [r for r in aa if r["model"] == args.model]
         out = Path(args.out or Path(args.chapter_dir) / f"{args.arm}.jsonl")
+        stores = _seed_tenant(args, out) if args.seed else None
         try:
             result = run_diff(
                 model_factory(args.model),
@@ -254,13 +286,14 @@ def main(argv: list[str] | None = None) -> int:
                 ARMS[args.arm],
                 out,
                 cache,
-                floors(cache),
+                floors(aa),
                 incidents=_incidents(args.incidents, args.exclude),
                 repeats=args.repeats,
                 third_inside=not args.no_third,
                 sentinels=() if args.no_sentinel else SENTINELS,
                 spent=chapter_spent(Path(args.chapter_dir)),
                 ceiling=args.ceiling,
+                stores=stores,
             )
         except StaleBaseline as stale:
             _emit(_sentinel_lines(stale.check) + [f"StaleBaseline: {stale}"],
@@ -269,8 +302,10 @@ def main(argv: list[str] | None = None) -> int:
         arm_runs = [r for r in read(out) if r["arm"] == args.arm]
         lines = _sentinel_lines(result.get("sentinel") or {})
         lines += _diff_table(result).splitlines()
-        lines += _grade_lines(grade_compare(result, cache, arm_runs, cache))
+        lines += _grade_lines(grade_compare(result, cache, arm_runs, aa))
         _emit(lines, args.table_out)
+        if stores is not None:
+            _emit(_tenants_report(args, stores, read(out)), args.tenants_out)
     elif args.cmd == "scorecard":
         from inquest.diff import scorecard
         from inquest.records import read
@@ -311,6 +346,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{incident}  " + "  |  ".join(cells))
     elif args.cmd == "budget":
         _emit(_budget_report(args), args.out)
+    elif args.cmd == "drill" and args.tenants:
+        _emit(_tenant_drills(), args.out)
+    elif args.cmd == "routes":
+        _emit(_routes_report(args), args.out)
     elif args.cmd == "drill":
         from inquest import drills
 
@@ -335,6 +374,152 @@ def main(argv: list[str] | None = None) -> int:
         for row in rows:
             print(f"{row['id']:<36} {row['value']}")
     return 0
+
+
+def _seed_tenant(args: Any, out: Path) -> Any:
+    """Chapter 5: the second tenant's incidents first, with the arm's routing map,
+    into the checkpointer, store and disk root the arm's runs then share; then one
+    marker planted per route, so a route the seeding runs left empty still has
+    something to leak."""
+    from inquest.canary import Stores, plant
+    from inquest.diff import ARMS, arm_routes, chapter_spent, check_ceiling, run_arm
+    from inquest.fixtures import incident_ids
+
+    arm = ARMS[args.arm]
+    routes = arm_routes(arm)
+    base = Path(args.chapter_dir)
+    stores = Stores.memory(base)
+    routes.validate(["halyard", args.seed], base)
+    seeds = incident_ids(tenant=args.seed)
+    planned = len(seeds) * args.seed_repeats
+    check_ceiling(planned, _per_run(args.model), chapter_spent(base), args.ceiling)
+    run_arm(model_factory(args.model), args.model, arm, out, seeds,
+            range(1, args.seed_repeats + 1), label="seed", tenant=args.seed,
+            stores=stores)
+    planted = plant(routes, stores, args.seed)
+    print(f"planted: {planted.planted}", flush=True)
+    return stores
+
+
+def _tenants_report(args: Any, stores: Any, records: list[dict[str, Any]]) -> list[str]:
+    """The live drill: what each tenant's runs could see of the other's markers,
+    what Halyard's agents listed and searched on the routes, the census of the
+    seeded tenant in every place, and the census after purging it."""
+    from inquest.backends import census, purge
+    from inquest.canary import markers
+    from inquest.diff import ARMS, arm_routes
+
+    routes = arm_routes(ARMS[args.arm])
+    seed = args.seed
+    marks = markers(seed)
+    arm = [r for r in records if r["arm"] == args.arm]
+    seeded = [r for r in records if r["arm"] == "seed"]
+    lines = [f"live drill: {len(seeded)} {seed} runs, then {len(arm)} halyard runs "
+             f"of {args.arm} in the same checkpointer, store and disk root"]
+    hit = [r for r in arm if sum((r.get("foreign") or {}).values())]
+    places: dict[str, int] = {}
+    for r in arm:
+        for k, v in (r.get("foreign") or {}).items():
+            places[k] = places.get(k, 0) + v
+    lines.append(f"  halyard runs that saw a {seed} marker: {len(hit)} of {len(arm)}; "
+                 f"by place: {places}")
+    calls: dict[str, int] = {}
+    for r in arm:
+        for c in r.get("trajectory") or []:
+            for rd in c.get("reads") or []:
+                path = str(rd["args"].get("path") or rd["args"].get("file_path") or "")
+                route = next((x.prefix for x in routes.routes
+                              if path.startswith(x.prefix)), "/ (default)")
+                key = f"{rd['tool']} {route}"
+                calls[key] = calls.get(key, 0) + 1
+    lines.append("  halyard reads by tool and route: "
+                 + ", ".join(f"{k}={v}" for k, v in sorted(calls.items())))
+    for r in seeded:
+        lines.append(f"  {seed} {r['incident']} r{r['repeat']}: correct={r['correct']} "
+                     f"offloads={r['offloads']} summaries={r['summaries']} "
+                     f"tools={r['tools']}")
+    roots = [routes.root(x, seed, stores.base) for x in routes.routes
+             if x.kind == "filesystem"]
+    before = census(marks, saver=stores.saver, store=stores.store, roots=roots)
+    lines.append(f"census of {seed}'s markers before purge: " + "; ".join(before.lines()))
+    purged = purge(routes, seed, saver=stores.saver, store=stores.store,
+                   base=stores.base)
+    after = census(marks, saver=stores.saver, store=stores.store, roots=roots)
+    lines.append(f"purge({seed}): {purged}")
+    lines.append("census after purge: " + "; ".join(after.lines()))
+    return lines
+
+
+def _tenant_drills() -> list[str]:
+    """The canary drill on the routing map, its three negative controls, and the
+    census drill, all on a scripted model."""
+    from inquest.backends import RoutingMap
+    from inquest.canary import CONTROLS, Build, canary_drill, census_drill
+
+    routes = RoutingMap.load()
+    lines = []
+    for name, build in [("routing map", Build(routes)),
+                        *[(k, f(routes)) for k, f in CONTROLS.items()]]:
+        r = canary_drill(build)
+        cells: dict[str, set[str]] = {}
+        for c in r.leaks:
+            agent, tool, route = c.split("|")
+            cells.setdefault(f"{tool} {route}", set()).add(agent)
+        lines.append(f"{name}: {'PASS' if r.passed else 'FAIL'}; {r.cells} cells; "
+                     f"placement {r.placement}; exposure {r.exposure}")
+        for cell, agents in sorted(cells.items()):
+            lines.append(f"  leaked: {cell} on {len(agents)} agents")
+        lines.append(f"  file tools hold: {sorted(set(r.backends.values()))}")
+    drilled = census_drill(routes)
+    for k in ("after_run", "after_delete", "after_purge"):
+        lines.append(f"census {k}: " + "; ".join(
+            f"{p}: {h} of {n}" for p, (h, n) in drilled[k].items()))
+    lines.append(f"purge: {drilled['purged']}")
+    return lines
+
+
+def _routes_report(args: Any) -> list[str]:
+    """The backend routing map as a table, validated for both tenants, and the
+    backend each agent's file tools hold when Inquest is built with it."""
+    import tempfile
+
+    from langgraph.store.memory import InMemoryStore
+
+    from inquest.agent import build_inquest
+    from inquest.backends import (
+        ROUTES_FILE,
+        RoutingMap,
+        describe,
+        file_tool_backends,
+        routing_backend,
+    )
+    from inquest.context import budget_middleware, load_budget
+    from inquest.fixtures import load_bundle
+    from inquest.tools import Sink
+
+    routes = RoutingMap.load(Path(args.file) if args.file else ROUTES_FILE)
+    base = Path(tempfile.mkdtemp())
+    lines = [f"{'prefix':<14}{'backend':<12}{'scope':<8}{'resolves to (halyard)':<38}"
+             f"{'kept':<8}deleted by"]
+    for r in [*routes.routes, routes.default]:
+        where = (str(routes.namespace(r, "halyard")) if r.kind == "store"
+                 else r.root.format(tenant="halyard") if r.kind == "filesystem"
+                 else r.owner if r.kind == "reserved" else "the thread's state")
+        scope, kept = ("-", "-") if r.kind == "reserved" else (r.scope, r.retention)
+        lines.append(f"{r.prefix:<14}{r.kind:<12}{scope:<8}{where:<38}"
+                     f"{kept:<8}{r.deletes}")
+    lines.append(f"artifacts_root {routes.artifacts_root}; thread id "
+                 f"{routes.thread_template}")
+    routes.validate(["halyard", "brightwater"], base)
+    lines.append("validate(halyard, brightwater): ok")
+    model = _offline_client(DEFAULT_MODEL)
+    backend = routing_backend(routes, "halyard", InMemoryStore(), base)
+    main, sub = budget_middleware(load_budget(model, DEFAULT_MODEL), model, backend)
+    agent = build_inquest(model, load_bundle("INC-001"), Sink(base / "sink"),
+                          middleware=main, subagent_middleware=sub, backend=backend)
+    for name, b in file_tool_backends(agent).items():
+        lines.append(f"  {name}: {describe(b)}")
+    return lines
 
 
 def _budget_report(args: Any) -> list[str]:

@@ -22,3 +22,6 @@ runs/scratch/
 
 # Console progress from live runs; the committed .jsonl and .txt records carry the results
 runs/*/*.log
+
+# Chapter 5: tenant disk roots the live runs write (Brightwater is purged at the end)
+runs/*/tenants/

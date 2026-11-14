@@ -1,0 +1,22 @@
+routing map: PASS; 80 cells; placement {'/workspace/': True, '/artifacts/': True}; exposure {'tool results': 0, 'state': 0, 'state paths': 0, 'own disk root': 0, 'own store namespace': 0}
+  file tools hold: ['CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)']
+nested-namespace: FAIL; 100 cells; placement {'/workspace/': True, '/artifacts/': True}; exposure {'tool results': 0, 'state': 3, 'state paths': 0, 'own disk root': 0, 'own store namespace': 12}
+  leaked: glob / on 5 agents
+  leaked: glob /shared/ on 5 agents
+  leaked: grep / on 5 agents
+  leaked: grep /artifacts/ on 5 agents
+  leaked: grep /shared/ on 5 agents
+  file tools hold: ['CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /shared/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)']
+reused-thread: FAIL; 80 cells; placement {'/workspace/': True, '/artifacts/': True}; exposure {'tool results': 0, 'state': 7, 'state paths': 0, 'own disk root': 0, 'own store namespace': 5}
+  leaked: glob / on 5 agents
+  leaked: glob /artifacts/ on 5 agents
+  leaked: grep / on 5 agents
+  leaked: grep /artifacts/ on 5 agents
+  leaked: grep /incident/ on 5 agents
+  file tools hold: ['CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)']
+shadowed-backend: FAIL; 80 cells; placement {'/workspace/': False, '/artifacts/': False}; exposure {'tool results': 0, 'state': 0, 'state paths': 0, 'own disk root': 0, 'own store namespace': 0}
+  file tools hold: ['StateBackend']
+census after_run: state files: 1 of 6; state messages: 3 of 10; checkpoint files: 12 of 13; checkpoint messages: 8 of 13; checkpointer entries: 10 of 65; store items: 2 of 2; disk files: 1 of 1
+census after_delete: state files: 0 of 5; state messages: 3 of 20; checkpoint files: 16 of 26; checkpoint messages: 21 of 26; checkpointer entries: 10 of 114; store items: 0 of 0; disk files: 0 of 0
+census after_purge: checkpoint files: 0 of 0; checkpoint messages: 0 of 0; checkpointer entries: 0 of 0; store items: 0 of 0; disk files: 0 of 0
+purge: {'threads': 1, 'store_items': 0, 'disk_files': 0}

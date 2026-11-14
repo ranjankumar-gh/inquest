@@ -14,6 +14,7 @@ from langchain.agents.middleware import AgentMiddleware
 from langchain_core.language_models import BaseChatModel
 
 from inquest.agent import build_inquest, initial_state
+from inquest.backends import RoutingMap, TenantContext, routing_backend
 from inquest.budget import BUDGET, charge
 from inquest.diff import READER, fingerprint
 from inquest.measure import retry
@@ -36,8 +37,11 @@ def run_incident(
     sink_root: Path | None = None,
     budget_path: Path | None = BUDGET,
     retry_calls: bool = True,
-    context: Callable[[BaseChatModel], tuple[list[AgentMiddleware], list[AgentMiddleware]]]
+    context: Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]
     | None = None,
+    tenant: str = "halyard",
+    routes: RoutingMap | None = None,
+    stores: Any = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -47,19 +51,40 @@ def run_incident(
     fixed.
     A live run is charged to the run budget before it starts (`inquest.budget`); a
     run on a test model passes `budget_path=None` and is not counted.
+
+    Chapter 5: with ROUTES, the run gets the backend routing map compiled for
+    TENANT over the shared STORES (one checkpointer, one store, one disk base for
+    every tenant), a thread id that starts with the tenant, and the tenant in its
+    context. Every run counts what it could see of another tenant's markers.
     """
     if budget_path is not None:
         charge(model_name, path=budget_path)
-    bundle = load_bundle(incident)
-    label = load_label(incident)
+    from inquest.canary import Stores, ToolOutputs, exposure, markers
+
+    bundle = load_bundle(incident, tenant=tenant)
+    label = load_label(incident, tenant=tenant)
     sink = Sink(sink_root or Path(tempfile.mkdtemp(prefix=f"inquest-{incident}-")))
     # The measurement harness's retry wraps every arm the same way (inquest.measure).
     # retry_calls=False rebuilds Chapter 1's first A/A: no retry in the stack.
     harness = [retry()] if retry_calls else []
     model = make_model()
+    watch = ToolOutputs()
+    config_: dict[str, Any] = {"callbacks": []}
+    invoke: dict[str, Any] = {}
+    backend, thread_id, before = None, "", set()
+    if routes is not None:
+        stores = stores or Stores.memory()
+        backend = routing_backend(routes, tenant, stores.store, stores.base)
+        overrides = {**overrides, "backend": backend, "checkpointer": stores.saver,
+                     "store": stores.store, "context_schema": TenantContext}
+        thread_id = routes.thread_id(tenant, incident)
+        config_["configurable"] = {"thread_id": thread_id}
+        invoke["context"] = TenantContext(tenant)
+        before = _artifact_keys(routes, tenant, stores)
     if context is not None:
         # Chapter 4: replacement layers that need the run's own model (the summarizer).
-        main, sub = context(model)
+        # Chapter 5: and the run's backend, which the harness does not rebind.
+        main, sub = context(model, backend)
         middleware, subagent_middleware = [*middleware, *main], [*subagent_middleware, *sub]
     agent = build_inquest(
         model,
@@ -79,16 +104,20 @@ def run_incident(
         subagent_middleware=[*subagent_middleware],
         retry_calls=retry_calls,
         overrides=overrides,
+        tenant=tenant,
     )
     usage = Usage()
     started = time.time()
     error, final, content = None, "", None
     files: dict[str, Any] = {}
+    result: dict[str, Any] = {}
+    config_["callbacks"] = [usage, watch]
     try:
-        result = agent.invoke(
-            initial_state(incident, bundle), config={"callbacks": [usage]}
-        )
-        files = result.get("files") or {}
+        result = agent.invoke(initial_state(incident, bundle), config=config_, **invoke)
+        files = dict(result.get("files") or {})
+        if routes is not None:
+            # Offloads and history went to the artifacts route, not to state.
+            files.update(_artifact_files(routes, tenant, stores, before))
         last = result["messages"][-1]
         content = last.content
         # .text joins the text blocks of list content (a Claude reply) and is the
@@ -98,6 +127,9 @@ def run_incident(
         # A failed run is a result to record, not a crash of the experiment.
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
     report = parse_report(final)
+    others = [m for t in ("halyard", "brightwater") if t != tenant for m in markers(t)]
+    seen = exposure(others, outputs=watch.outputs, state=result, routes=routes,
+                    tenant=tenant, stores=stores)
     verdict = score(report, label)
     record = RunRecord(
         incident=incident,
@@ -130,6 +162,9 @@ def run_incident(
         fingerprint={**prints, "reader": READER},
         **fired(files),
         clips=usage.clips,
+        tenant=tenant,
+        thread_id=thread_id,
+        foreign=seen,
     )
     # The cost meter prices the record call by call, cache tokens included.
     record.cost_usd = price(asdict(record))
@@ -149,6 +184,34 @@ def fired(files: Mapping[str, Any]) -> dict[str, int]:
                 text = "\n".join(text)
             summaries += text.count("## Summarized at ")
     return {"offloads": offloads, "summaries": summaries}
+
+
+def _artifact_keys(routes: RoutingMap, tenant: str, stores: Any) -> set[str]:
+    from inquest.backends import _all_items
+
+    keys: set[str] = set()
+    for r in routes.routes:
+        if r.kind == "store":
+            ns = routes.namespace(r, tenant)
+            keys |= {i.key for i in _all_items(stores.store, ns)}
+    return keys
+
+
+def _artifact_files(
+    routes: RoutingMap, tenant: str, stores: Any, before: set[str]
+) -> dict[str, Any]:
+    """The store items this run wrote, keyed as `fired` reads them
+    (/large_tool_results/..., /conversation_history/...)."""
+    from inquest.backends import _all_items
+
+    out: dict[str, Any] = {}
+    for r in routes.routes:
+        if r.kind == "store":
+            ns = routes.namespace(r, tenant)
+            for i in _all_items(stores.store, ns):
+                if i.key not in before:
+                    out[i.key] = i.value
+    return out
 
 
 def _kind(content: Any) -> str:

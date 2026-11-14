@@ -1,0 +1,25 @@
+# The backend routing map (Chapter 5): one row per path prefix the agent can touch.
+# Anything no row names falls to the default: the agent's state, kept per thread.
+artifacts_root: /artifacts          # offloads and summarized history go under here
+thread_id: "{tenant}:{incident}:{run}"
+routes:
+  - prefix: /incident/              # the bundle, seeded into state at invoke
+    kind: state
+    scope: thread
+    retention: thread
+    deletes: checkpointer.delete_thread(thread_id)
+  - prefix: /workspace/             # the agent's notes, on disk, one root per tenant
+    kind: filesystem
+    scope: tenant
+    root: tenants/{tenant}/workspace
+    retention: tenant
+    deletes: purge removes the tenant's root
+  - prefix: /artifacts/             # offloaded results and history, one namespace per tenant
+    kind: store
+    scope: tenant
+    namespace: [tenant, "{tenant}", artifacts]
+    retention: tenant
+    deletes: store.delete on the exact namespace
+  - prefix: /memories/
+    kind: reserved
+    owner: Chapter 11

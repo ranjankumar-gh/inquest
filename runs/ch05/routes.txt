@@ -1,0 +1,13 @@
+prefix        backend     scope   resolves to (halyard)                 kept    deleted by
+/incident/    state       thread  the thread's state                    thread  checkpointer.delete_thread(thread_id)
+/workspace/   filesystem  tenant  tenants/halyard/workspace             tenant  purge removes the tenant's root
+/artifacts/   store       tenant  ('tenant', 'halyard', 'artifacts')    tenant  store.delete on the exact namespace
+/memories/    reserved    -       Chapter 11                            -       
+/             state       thread  the thread's state                    thread  checkpointer.delete_thread(thread_id)
+artifacts_root /artifacts; thread id {tenant}:{incident}:{run}
+validate(halyard, brightwater): ok
+  main: CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)
+  general-purpose: CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)
+  log-analyst: CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)
+  deploy-historian: CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)
+  metrics-reader: CompositeBackend(default=StateBackend; /artifacts/ -> StoreBackend, /workspace/ -> FilesystemBackend; artifacts_root=/artifacts)
