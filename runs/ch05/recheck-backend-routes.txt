@@ -1,0 +1,10 @@
+sentinels: none run
+kind: harness; differing: arm, ledger_harness, middleware
+INC-017 hard   runs [3, 3] correct [2, 3] cites [3, 3] calls [16.0, 15.0] (-0.06, inside) in [163270.0, 182258.0] (+0.12, inside) cost 1.16x plain 1.07x cold [0, 0]
+INC-020 hard   runs [3, 3] correct [1, 0] cites [3, 3] calls [16.0, 16.0] (+0.00, inside) in [143768.0, 119813.0] (-0.17, inside) cost 0.98x plain 0.89x cold [0, 0]
+baseline: $0.07 at cache rates, $0.125 as plain input (44% saved)
+candidate: $0.0705 at cache rates, $0.1265 as plain input (44% saved)
+per grade (baseline vs candidate):
+[hard] 2 incidents, runs [6, 6], correct [3, 3], cold [0, 0], cost $0.07 vs $0.0705 at cache rates, $0.125 vs $0.1265 as plain input
+  model_calls: median 16 vs 15.5 (-0.03); resolvable 25% at k=3: inside; 0 of 2 incidents outside their floor
+  input_tokens: median 154618 vs 141907 (-0.08); resolvable 35% at k=3: inside; 0 of 2 incidents outside their floor

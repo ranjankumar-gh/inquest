@@ -63,7 +63,7 @@
   verdict: tune
   evidence: backend= the routing map compiled per tenant from backend_routes.yml,
     passed to budget_middleware too, with a checkpointer and a store; runs/ch05/drills.txt;
-    runs/ch05/diff-backend-routes.jsonl; runs/ch05/tenants.txt
+    runs/ch05/diff-backend-routes.jsonl; runs/ch05/tenants.txt; runs/ch05/recheck-backend-routes.jsonl
 - id: context.artifacts_route
   decision: context
   default: offloads and summarized history go under artifacts_root ('/' unless

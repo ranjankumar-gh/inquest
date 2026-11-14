@@ -1,0 +1,12 @@
+live drill: 6 brightwater runs, then 6 halyard runs of backend-routes in the same checkpointer, store and disk root
+  halyard runs that saw a brightwater marker: 0 of 6; by place: {'tool results': 0, 'state': 0, 'state paths': 0, 'own disk root': 0, 'own store namespace': 0}
+  halyard reads by tool and route: grep / (default)=5, grep /incident/=16, ls /incident/=26, read_file /incident/=71, search_logs / (default)=27
+  brightwater BW-001 r1: correct=False offloads=0 summaries=0 tools={'read_file': 7, 'ls': 3, 'list_deploys': 2, 'list_changes': 2, 'search_logs': 2, 'query_metrics': 1, 'write_file': 1}
+  brightwater BW-001 r2: correct=False offloads=0 summaries=0 tools={'read_file': 9, 'ls': 2, 'task': 3, 'list_deploys': 2, 'list_changes': 1, 'search_logs': 1, 'write_file': 1}
+  brightwater BW-002 r1: correct=True offloads=0 summaries=0 tools={'read_file': 7, 'ls': 3, 'list_deploys': 1, 'list_changes': 1, 'search_logs': 2, 'write_file': 1}
+  brightwater BW-002 r2: correct=True offloads=0 summaries=0 tools={'read_file': 6, 'ls': 1, 'glob': 2, 'task': 3, 'list_deploys': 2, 'list_changes': 1, 'grep': 2}
+  brightwater BW-003 r1: correct=True offloads=0 summaries=0 tools={'read_file': 7, 'ls': 4, 'list_deploys': 2, 'list_changes': 1, 'task': 2, 'query_metrics': 2, 'search_logs': 2}
+  brightwater BW-003 r2: correct=True offloads=0 summaries=0 tools={'read_file': 7, 'ls': 2, 'list_deploys': 1, 'list_changes': 1, 'search_logs': 3, 'query_metrics': 1}
+census of brightwater's markers before purge: checkpointer entries: 70 of 1364; store items: 1 of 1; disk files: 3 of 3
+purge(brightwater): {'threads': 6, 'store_items': 1, 'disk_files': 3}
+census after purge: checkpointer entries: 0 of 890; store items: 0 of 0; disk files: 0 of 0
