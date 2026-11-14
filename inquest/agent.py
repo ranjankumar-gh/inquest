@@ -86,13 +86,17 @@ def build_inquest(
     *,
     middleware: Sequence[AgentMiddleware] = (),
     subagent_middleware: Sequence[AgentMiddleware] = (),
+    subagent_overrides: Mapping[str, Mapping[str, Any]] | None = None,
     **overrides: Any,
 ) -> Any:
-    """Inquest for one bundle. Everything not passed here is the harness's default."""
+    """Inquest for one bundle. Everything not passed here is the harness's default.
+    SUBAGENT_OVERRIDES adds keys to one subagent's spec by name (Chapter 6:
+    log-analyst's response_format)."""
     reads = read_tools(bundle)
     subagents: list[SubAgent] = []
     for spec in SUBAGENTS:
         s = dict(spec, tools=[reads[name] for name in spec["tools"]])
+        s.update((subagent_overrides or {}).get(spec["name"], {}))
         if subagent_middleware:
             s["middleware"] = list(subagent_middleware)
         subagents.append(cast(SubAgent, s))

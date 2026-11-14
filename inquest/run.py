@@ -42,6 +42,7 @@ def run_incident(
     tenant: str = "halyard",
     routes: RoutingMap | None = None,
     stores: Any = None,
+    subagent_overrides: Mapping[str, Mapping[str, Any]] | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -92,6 +93,7 @@ def run_incident(
         sink,
         middleware=[*harness, *middleware],
         subagent_middleware=[*harness, *subagent_middleware],
+        subagent_overrides=subagent_overrides,
         **overrides,
     )
     prints = fingerprint(
@@ -105,6 +107,7 @@ def run_incident(
         retry_calls=retry_calls,
         overrides=overrides,
         tenant=tenant,
+        subagent_overrides=subagent_overrides,
     )
     usage = Usage()
     started = time.time()
@@ -165,10 +168,23 @@ def run_incident(
         tenant=tenant,
         thread_id=thread_id,
         foreign=seen,
+        sink_lines=sink.lines(),
+        provenance=_provenance([*middleware, *subagent_middleware]),
     )
     # The cost meter prices the record call by call, cache tokens included.
     record.cost_usd = price(asdict(record))
     return record
+
+
+def _provenance(layers: Sequence[AgentMiddleware]) -> dict[str, Any]:
+    """Chapter 6: the provenance middleware's report for the run (one instance sits
+    on every agent's list); empty for an arm without it."""
+    from inquest.provenance import ProvenanceMiddleware
+
+    for m in layers:
+        if isinstance(m, ProvenanceMiddleware):
+            return m.report()
+    return {}
 
 
 def fired(files: Mapping[str, Any]) -> dict[str, int]:

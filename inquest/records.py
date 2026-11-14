@@ -165,6 +165,11 @@ class RunRecord:
     tenant: str = "halyard"
     thread_id: str = ""
     foreign: dict[str, int] = field(default_factory=dict)
+    # Chapter 6: what each action carried (the sink's payloads), and what the
+    # provenance middleware did: the sources behind each action, envelopes, tags,
+    # withheld reads, rejected reports.
+    sink_lines: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    provenance: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

@@ -351,4 +351,22 @@ def purge(
             if root.exists():
                 files += sum(1 for p in root.rglob("*") if p.is_file())
                 shutil.rmtree(root)
-    return {"threads": len(threads), "store_items": items, "disk_files": files}
+    out = {"threads": len(threads), "store_items": items, "disk_files": files}
+    # Chapter 6: a file's provenance tag goes with the file.
+    tags = _purge_tags(store, tenant)
+    return {**out, "tags": tags} if tags else out
+
+
+def _purge_tags(store: BaseStore, tenant: str) -> int:
+    from inquest.provenance import Policy
+
+    try:
+        ns = Policy.load().tag_namespace(tenant)
+    except (KeyError, OSError):
+        return 0
+    n = 0
+    for item in _all_items(store, ns):
+        if tuple(item.namespace) == ns:
+            store.delete(ns, item.key)
+            n += 1
+    return n

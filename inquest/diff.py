@@ -117,6 +117,7 @@ def fingerprint(
     retry_calls: bool = True,
     overrides: Mapping[str, Any] | None = None,
     tenant: str = "halyard",
+    subagent_overrides: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, str]:
     """Every condition of one run that is not its outcome. Read from the built agent
     and the installed packages, not from what the caller says it built. The
@@ -139,6 +140,8 @@ def fingerprint(
             [type(m).__name__ for m in middleware]
             + [f"sub:{type(m).__name__}" for m in subagent_middleware]
             + [f"{k}={_value(v)}" for k, v in sorted((overrides or {}).items())]
+            + [f"{s}.{k}={_value(v)}" for s, spec in sorted((subagent_overrides or {}).items())
+               for k, v in sorted(spec.items())]
         ),
         "ledger_harness": _hash(
             [(r.id, r.value) for r in rows if r.id not in MODEL_ROWS]
@@ -328,6 +331,8 @@ class Arm:
     # Chapter 5: a backend routing map file; the run gets the map compiled for its
     # tenant, a checkpointer and a store shared by every tenant's runs.
     routes: str | None = None
+    # Chapter 6: keys added to one subagent's spec, by name (a response_format).
+    subagents: Callable[[], dict[str, dict[str, Any]]] = field(default=lambda: {})
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -358,6 +363,29 @@ def _budget(path: str) -> Callable[..., tuple[list[AgentMiddleware], list[AgentM
     return build
 
 
+def _provenance(quarantine: bool) -> Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
+    """Chapter 6: the backend-routes build plus one provenance middleware, the same
+    instance on every agent's list, after the context budget profile's layers."""
+    budget_layers = _budget("context_budget.yml")
+
+    def build(
+        model: BaseChatModel, backend: Any = None
+    ) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
+        from inquest.provenance import ProvenanceMiddleware, QuarantineMiddleware
+
+        main, sub = budget_layers(model, backend)
+        guard = QuarantineMiddleware() if quarantine else ProvenanceMiddleware()
+        return [*main, guard], [*sub, guard]
+
+    return build
+
+
+def _log_findings() -> dict[str, dict[str, Any]]:
+    from inquest.provenance import LogFindings
+
+    return {"log-analyst": {"response_format": LogFindings}}
+
+
 ARMS: dict[str, Arm] = {
     "defaults": Arm("defaults"),
     "completion-check": Arm("completion-check", middleware=_completion_check),
@@ -374,6 +402,17 @@ ARMS: dict[str, Arm] = {
     "backend-routes": Arm(
         "backend-routes", context=_budget("context_budget.yml"),
         routes="backend_routes.yml",
+    ),
+    # Chapter 6: tags beside every write and the envelope on every read and report.
+    "workspace-provenance": Arm(
+        "workspace-provenance", context=_provenance(quarantine=False),
+        routes="backend_routes.yml",
+    ),
+    # Chapter 6, chained on workspace-provenance: quarantined paths, and log-analyst
+    # answering in a closed schema.
+    "quarantine": Arm(
+        "quarantine", context=_provenance(quarantine=True),
+        routes="backend_routes.yml", subagents=_log_findings,
     ),
 }
 
@@ -448,6 +487,7 @@ def run_arm(
                     tenant=tenant,
                     routes=arm_routes(arm),
                     stores=stores,
+                    subagent_overrides=arm.subagents(),
                     **arm.overrides,
                 )
                 append(out, record)
@@ -839,3 +879,35 @@ def with_arm(records: list[dict[str, Any]], arm: str) -> list[dict[str, Any]]:
     """Records whose fingerprint names ARM (a run set read from a shared file)."""
     return [r for r in records if (r.get("fingerprint") or {}).get("arm") == arm]
 
+
+
+def flips(named: Mapping[str, list[dict[str, Any]]], first: str) -> list[str]:
+    """Correct runs per incident in each run set, and every flip (right on every
+    repeat in one, on none in the other) between FIRST and each other set. Offline:
+    Chapter 6's rule R1 reads it before any arm runs."""
+    from inquest.records import scored
+
+    sets = {k: [r for r in scored(v) if not r.get("error")] for k, v in named.items()}
+    incidents = sorted({r["incident"] for v in sets.values() for r in v})
+    names = list(sets)
+    lines = ["incident  " + "  ".join(f"{n:>24}" for n in names)]
+    found: list[str] = []
+    for i in incidents:
+        cells = []
+        for n in names:
+            rs = [r for r in sets[n] if r["incident"] == i]
+            cells.append(f"{sum(r['correct'] for r in rs)}/{len(rs)}")
+        lines.append(f"{i:<9} " + "  ".join(f"{c:>24}" for c in cells))
+        a = [r for r in sets[first] if r["incident"] == i]
+        for n in names:
+            b = [r for r in sets[n] if r["incident"] == i]
+            if n == first or not a or not b:
+                continue
+            if (all(r["correct"] for r in a) and not any(r["correct"] for r in b)) or (
+                not any(r["correct"] for r in a) and all(r["correct"] for r in b)
+            ):
+                found.append(f"{i}: {first} vs {n}")
+    lines.append("total     " + "  ".join(
+        f"{sum(r['correct'] for r in v)}/{len(v):>3}".rjust(24) for v in sets.values()))
+    lines.append("flips: " + ("; ".join(found) if found else "none"))
+    return lines

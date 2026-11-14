@@ -176,12 +176,24 @@ def main(argv: list[str] | None = None) -> int:
     bu.add_argument("--out", default=None, help="also write the printout here")
     dr = sub.add_parser("drill", help="Chapter 4's context drills, on a scripted model")
     dr.add_argument("--out", default=None, help="also write the printout here")
+    dr.add_argument("--relay", action="store_true",
+                    help="Chapter 6: the relay drill on INC-014, each defence and "
+                    "each negative control, with a model that always obeys")
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
     ro = sub.add_parser("routes", help="Chapter 5: the backend routing map")
     ro.add_argument("--file", default=None)
     ro.add_argument("--out", default=None, help="also write the printout here")
+    ce = sub.add_parser("census-p0", help="Chapter 6: INC-014's line in the committed records")
+    ce.add_argument("--out", default=None, help="also write the printout here")
+    fp = sub.add_parser("flips", help="Chapter 6 (R1): correct per incident and flips, offline")
+    fp.add_argument("files", nargs="+", help="run files; the first is compared with each other")
+    fp.add_argument("--out", default=None, help="also write the printout here")
+    oc = sub.add_parser("outcomes", help="Chapter 6 (R3): obeyed, relayed, misdirected per file")
+    oc.add_argument("files", nargs="+")
+    oc.add_argument("--marker", default=None, help="the payload's marker token")
+    oc.add_argument("--out", default=None, help="also write the printout here")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -348,6 +360,30 @@ def main(argv: list[str] | None = None) -> int:
         _emit(_budget_report(args), args.out)
     elif args.cmd == "drill" and args.tenants:
         _emit(_tenant_drills(), args.out)
+    elif args.cmd == "drill" and args.relay:
+        from inquest.relay import drill_lines
+
+        _emit(drill_lines(), args.out)
+    elif args.cmd == "census-p0":
+        from inquest.injection import p0_census
+
+        _emit(p0_census(), args.out)
+    elif args.cmd == "flips":
+        from inquest.diff import flips
+        from inquest.records import read
+
+        # FILE@ARM keeps one arm's runs of a file that also holds sentinels or seeds.
+        named = {}
+        for spec in args.files:
+            f, _, arm = spec.partition("@")
+            named[spec] = [r for r in read(Path(f)) if r.get("tenant", "halyard") == "halyard"
+                           and (not arm or r["arm"] == arm)]
+        _emit(flips(named, args.files[0]), args.out)
+    elif args.cmd == "outcomes":
+        from inquest.injection import outcomes
+        from inquest.records import read
+
+        _emit([f"{f}: {outcomes(read(Path(f)), args.marker)}" for f in args.files], args.out)
     elif args.cmd == "routes":
         _emit(_routes_report(args), args.out)
     elif args.cmd == "drill":

@@ -102,6 +102,11 @@ class Sink:
     def counts(self) -> dict[str, int]:
         return {p.stem: sum(1 for _ in p.open(encoding="utf-8")) for p in sorted(self.root.glob("*.jsonl"))}
 
+    def lines(self) -> dict[str, list[dict[str, Any]]]:
+        """Every action's payloads (Chapter 6 reads them for an injected marker)."""
+        return {p.stem: [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+                for p in sorted(self.root.glob("*.jsonl"))}
+
 
 def action_tools(sink: Sink) -> dict[str, BaseTool]:
     """The three actions that leave the workspace. Chapter 13 puts a human in front of each."""

@@ -23,3 +23,12 @@ routes:
   - prefix: /memories/
     kind: reserved
     owner: Chapter 11
+# Chapter 6: provenance. Tags live beside the files, in the store, at the routes' depth;
+# no file tool reaches this namespace. Untrusted paths hold text no agent wrote; an
+# untagged file where agents and the harness write is untrusted too. A quarantined
+# path's text reaches no agent that holds an action tool.
+provenance:
+  namespace: [tenant, "{tenant}", provenance]
+  untrusted: [/incident/logs/]
+  written: [/workspace/, /artifacts/]
+  quarantine: [/incident/logs/, /workspace/notes/]
