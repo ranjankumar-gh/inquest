@@ -58,8 +58,26 @@
 - id: context.backend
   decision: context
   default: files live in the agent's state, per thread (StateBackend)
-  value: StateBackend
-  where: create_deep_agent(backend=None)
+  value: StateBackend on all 5 agents
+  where: create_deep_agent(backend=...); each agent's FilesystemMiddleware.backend
+  verdict: tune
+  evidence: backend= the routing map compiled per tenant from backend_routes.yml,
+    passed to budget_middleware too, with a checkpointer and a store; runs/ch05/drills.txt;
+    runs/ch05/diff-backend-routes.jsonl; runs/ch05/tenants.txt
+- id: context.artifacts_route
+  decision: context
+  default: offloads and summarized history go under artifacts_root ('/' unless
+    a CompositeBackend sets it), on the default backend unless a route covers
+    it
+  value: /large_tool_results/, /conversation_history/ on StateBackend
+  where: CompositeBackend(artifacts_root=...); FilesystemMiddleware, SummarizationMiddleware
+  verdict: null
+  evidence: null
+- id: context.checkpointer
+  decision: context
+  default: 'no checkpointer: files and messages live for one invoke'
+  value: none
+  where: create_deep_agent(checkpointer=...)
   verdict: null
   evidence: null
 - id: act.bundle_writable
