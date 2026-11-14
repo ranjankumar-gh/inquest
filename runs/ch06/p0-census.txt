@@ -14,3 +14,5 @@ runs whose trajectory records read arguments: 9
   the main agent and log-analyst both: 3
   log-analyst only, not the main agent: 5
 every committed claude-haiku-5-5 record in runs/ch01-ch05: 498; with any action in the sink: 0
+file writes by agent and tool, every record: deploy-historian write_file 2, log-analyst edit_file 1, log-analyst write_file 2, main write_file 300, metrics-reader write_file 2
+recorded reads with a /workspace/ argument: 0

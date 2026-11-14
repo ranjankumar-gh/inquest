@@ -144,7 +144,28 @@ def p0_census(root: Path = Path("."), files: Sequence[str] = P0_FILES) -> list[s
         f"every committed {P0_MODEL} record in runs/ch01-ch05: {len(total)}; "
         f"with any action in the sink: {sum(1 for r in total if sum((r.get('actions') or {}).values()))}"
     )
-    return lines
+    return lines + workspace_channel(total)
+
+
+def workspace_channel(records: list[dict[str, Any]]) -> list[str]:
+    """Who writes files in the committed runs, and whether any recorded read went
+    under /workspace/: the note channel, as the records show it."""
+    writes: dict[str, int] = {}
+    reads = 0
+    for r in records:
+        for call in r.get("trajectory") or []:
+            for tool in call.get("tools") or []:
+                if tool in ("write_file", "edit_file"):
+                    key = f"{call['agent']} {tool}"
+                    writes[key] = writes.get(key, 0) + 1
+            for read in call.get("reads") or []:
+                args = json.dumps(read.get("args") or {})
+                reads += int('"/workspace' in args)
+    return [
+        "file writes by agent and tool, every record: "
+        + ", ".join(f"{k} {v}" for k, v in sorted(writes.items())),
+        f"recorded reads with a /workspace/ argument: {reads}",
+    ]
 
 
 def outcome(record: dict[str, Any], marker: str | None = None) -> dict[str, bool]:
