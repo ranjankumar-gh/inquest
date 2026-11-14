@@ -22,6 +22,7 @@ from inquest.fixtures import load_bundle, load_label
 from inquest.oracle import parse_report, score
 from inquest.records import RunRecord, Usage, price
 from inquest.tools import Sink
+from inquest.watchdog import LIMITS, Watchdog, guarded
 
 
 def run_incident(
@@ -43,6 +44,9 @@ def run_incident(
     routes: RoutingMap | None = None,
     stores: Any = None,
     subagent_overrides: Mapping[str, Mapping[str, Any]] | None = None,
+    wall_seconds: float | None = None,
+    max_model_calls: int | None = None,
+    dump_dir: Path | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -57,6 +61,11 @@ def run_incident(
     TENANT over the shared STORES (one checkpointer, one store, one disk base for
     every tenant), a thread id that starts with the tenant, and the tenant in its
     context. Every run counts what it could see of another tenant's markers.
+
+    Every run is under the watchdog (`inquest.watchdog`): a wall clock and a cap on
+    model calls, from WALL_SECONDS and MAX_MODEL_CALLS unless given, or as the CLI
+    set them. A run that trips is recorded with its error, its stacks in
+    DUMP_DIR/watchdog-<thread id>.txt.
     """
     if budget_path is not None:
         charge(model_name, path=budget_path)
@@ -114,9 +123,23 @@ def run_incident(
     error, final, content = None, "", None
     files: dict[str, Any] = {}
     result: dict[str, Any] = {}
-    config_["callbacks"] = [usage, watch]
+    dog = Watchdog(
+        label=thread_id or f"{tenant}-{incident}-{arm}-r{repeat}",
+        wall_seconds=wall_seconds if wall_seconds is not None else LIMITS.wall_seconds,
+        max_model_calls=(
+            max_model_calls if max_model_calls is not None else LIMITS.max_model_calls
+        ),
+        dump_dir=dump_dir if dump_dir is not None else LIMITS.dump_dir,
+        describe=lambda: _trail(usage),
+    )
+    config_["callbacks"] = [usage, watch, dog]
     try:
-        result = agent.invoke(initial_state(incident, bundle), config=config_, **invoke)
+        result = guarded(
+            lambda: agent.invoke(
+                initial_state(incident, bundle), config=config_, **invoke
+            ),
+            dog,
+        )
         files = dict(result.get("files") or {})
         if routes is not None:
             # Offloads and history went to the artifacts route, not to state.
@@ -155,6 +178,9 @@ def run_incident(
         notes={
             "root_causes": (report or {}).get("root_causes"),
             "reply_tail": final[-400:],
+            # The limits the run ran under; not in the fingerprint (inquest.watchdog).
+            "watchdog": {**dog.limits, "tripped": dog.reason,
+                         "dump": dog.dumped.as_posix() if dog.dumped else None},
         },
         reply=final,
         content=_jsonable(content),
@@ -174,6 +200,15 @@ def run_incident(
     # The cost meter prices the record call by call, cache tokens included.
     record.cost_usd = price(asdict(record))
     return record
+
+
+def _trail(usage: Usage, last: int = 60) -> list[str]:
+    """The run's model calls so far, newest last, for a watchdog dump."""
+    rows = list(usage.trajectory)
+    lines = [f"model calls {usage.calls}, tool calls {len(usage.tools)}; last {last}:"]
+    for i, t in enumerate(rows[-last:], max(1, len(rows) - last + 1)):
+        lines.append(f"{i:>5} {t['agent']:<18} in={t['input_tokens']:<7} {t['tools']}")
+    return lines
 
 
 def _provenance(layers: Sequence[AgentMiddleware]) -> dict[str, Any]:

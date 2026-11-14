@@ -197,7 +197,10 @@ def main(argv: list[str] | None = None) -> int:
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
+    for p in (r, a, rn, ba, d):
+        _watchdog_flags(p)
     args = ap.parse_args(argv)
+    _watchdog(args)
 
     if args.cmd == "generate":
         from inquest import tickets
@@ -410,6 +413,35 @@ def main(argv: list[str] | None = None) -> int:
         for row in rows:
             print(f"{row['id']:<36} {row['value']}")
     return 0
+
+
+def _watchdog_flags(p: argparse.ArgumentParser) -> None:
+    from inquest.watchdog import MAX_MODEL_CALLS, WALL_SECONDS
+
+    p.add_argument(
+        "--wall-seconds", type=float, default=WALL_SECONDS,
+        help=f"stop and record any one run after this many seconds (default "
+        f"{WALL_SECONDS:g}; 0 turns it off)",
+    )
+    p.add_argument(
+        "--max-model-calls", type=int, default=MAX_MODEL_CALLS,
+        help=f"stop and record any one run past this many model calls, main agent "
+        f"and subagents together (default {MAX_MODEL_CALLS}; 0 turns it off)",
+    )
+
+
+def _watchdog(args: Any) -> None:
+    """The run limits for this command; a tripped run's stacks go to the chapter
+    directory, or beside the output file."""
+    from inquest.watchdog import configure
+
+    if not hasattr(args, "wall_seconds"):
+        return
+    where = getattr(args, "chapter_dir", None)
+    if where is None:
+        out = getattr(args, "out", None)
+        where = Path(out).parent if out else Path("runs/scratch")
+    configure(args.wall_seconds, args.max_model_calls, Path(where))
 
 
 def _seed_tenant(args: Any, out: Path) -> Any:
