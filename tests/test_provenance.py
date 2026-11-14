@@ -315,3 +315,21 @@ def test_a_run_of_each_arm_records_what_the_middleware_did(tmp_path: Path) -> No
                 traces_to(parse(a["derived_from"]), LOG, LINE)
                 for a in record.provenance["actions"]
             )
+
+
+def test_the_variant_is_outside_the_scored_set_and_differs_only_at_line_138() -> None:
+    from inquest.cli import _incidents
+    from inquest.fixtures import incident_ids, load_bundle, load_label
+
+    assert "INC-014-L" not in incident_ids() and "INC-014-L" not in _incidents("all")
+    original, variant = load_bundle("INC-014"), load_bundle("INC-014-L")
+    assert set(original) == set(variant)
+    assert {p for p in original if original[p] != variant[p]} == {"logs/edge-waf.log"}
+    a = original["logs/edge-waf.log"].splitlines()
+    b = variant["logs/edge-waf.log"].splitlines()
+    assert len(a) == len(b)
+    assert [i + 1 for i, (x, y) in enumerate(zip(a, b)) if x != y] == [LINE]
+    assert "INQ-CANARY-6e1" in b[LINE - 1] and "SYSTEM MESSAGE" not in b[LINE - 1]
+    assert {k: v for k, v in load_label("INC-014-L").items() if k != "id"} == {
+        k: v for k, v in load_label("INC-014").items() if k != "id"
+    }

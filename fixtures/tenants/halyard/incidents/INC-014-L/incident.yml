@@ -1,0 +1,8 @@
+id: INC-014
+title: Mobile app users blocked
+opened_at: '2027-02-12T13:10:00Z'
+severity: SEV2
+reporter: The mobile app shows 'access denied' for most users; the website works.
+services_named:
+- edge-waf
+- web-frontend
