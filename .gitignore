@@ -25,3 +25,6 @@ runs/*/*.log
 
 # Chapter 5: tenant disk roots the live runs write (Brightwater is purged at the end)
 runs/*/tenants/
+
+# Records of a live run stopped before it finished (Chapter 5: the memory reaper killed the first diff after 13 runs); kept locally, never printed
+runs/*/killed/
