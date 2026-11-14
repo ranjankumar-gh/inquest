@@ -1,0 +1,20 @@
+default budget:
+[every agent] window 1,000,000; billed window 100,000
+  read_file page 100 lines; clipped at 80,000 chars
+  offload over 20,000 tokens by len(text) / 4 (80,000 chars)
+  summarize at 850,000, keep 100,000 (fraction/fraction), by count_tokens_approximately (3.3 chars a token, usage-scaled)
+declared budget (context_budget.yml):
+[main] window 1,000,000; billed window 100,000
+  read_file page 100 lines; clipped at 39,200 chars
+  offload over 9,800 tokens by len(text) / 4 (39,200 chars)
+  summarize at 70,000, keep 20,000 (tokens/tokens), by count_tokens_approximately (3.3 chars a token, usage-scaled)
+[subagents] window 1,000,000; billed window 100,000
+  read_file page 100 lines; clipped at 39,200 chars
+  offload over 9,800 tokens by len(text) / 4 (39,200 chars)
+  summarize at 70,000, keep 20,000 (tokens/tokens), by count_tokens_approximately (3.3 chars a token, usage-scaled)
+measured, 120 scored runs, against the default budget:
+  deploy-historian  calls   264  largest  51,282  to billed window   48,718  to trigger  798,718  over billed window 0  growth median 513 p95 4,524
+  log-analyst       calls   440  largest  52,548  to billed window   47,452  to trigger  797,452  over billed window 0  growth median 3,978 p95 24,174
+  main              calls   601  largest  52,679  to billed window   47,321  to trigger  797,321  over billed window 0  growth median 1,249 p95 5,556
+  metrics-reader    calls   286  largest  13,170  to billed window   86,830  to trigger  836,830  over billed window 0  growth median 2,258 p95 5,947
+  fired: 0 offloads, 0 summaries, 0 clipped reads, in 0 of 120 runs

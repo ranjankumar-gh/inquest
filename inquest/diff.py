@@ -43,6 +43,8 @@ MODEL_ROWS = {
     "context.summarization_trigger",
     "context.model_window",
     "context.prompt_caching",
+    # Chapter 4: the kept tail is a fraction of the profile's window.
+    "context.summarization_keep",
 }
 PACKAGES = ("deepagents", "langchain", "langchain-core", "langgraph")
 METRICS = ("model_calls", "input_tokens", "output_tokens", "cost_usd", "seconds")
@@ -52,8 +54,8 @@ JUDGED = ("model_calls", "input_tokens")
 SENTINELS = ("INC-001", "INC-008", "INC-016")
 # The chance a stale-baseline alarm may be spread alone, as for the repeat count.
 SENTINEL_RATE = 0.10
-# Left out of Chapter 3's batches: INC-013's logs cross the 100K price step, and
-# Chapter 4 measures it (and may resize its bundle, which would change its hash).
+# Left out of Chapter 3's batches by default: INC-013 has the largest log, and
+# Chapter 4 measures it against the 100K price step (its prompts stayed near 53K).
 MEASURED_LATER = ("INC-013",)
 CEILING_USD = 5.0
 # The effect sizes a diff may claim, smallest first (Chapter 3's decided set).
@@ -314,6 +316,8 @@ class Arm:
         default=lambda: []
     )
     overrides: Mapping[str, Any] = field(default_factory=dict)
+    # Middleware built from the run's model, for both lists (Chapter 4's summarizer).
+    context: Callable[[BaseChatModel], tuple[list[AgentMiddleware], list[AgentMiddleware]]] | None = None
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -328,11 +332,29 @@ def _verify_before_stop() -> list[AgentMiddleware]:
     return [CompletionCheck(always=True)]
 
 
+def _budget(path: str) -> Callable[[BaseChatModel], tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
+    def build(model: BaseChatModel) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
+        from inquest.cli import DEFAULT_MODEL
+        from inquest.context import budget_middleware, load_budget
+
+        root = Path(__file__).resolve().parents[1]
+        name = getattr(model, "model", None) or DEFAULT_MODEL
+        return budget_middleware(load_budget(model, str(name), root / path), model)
+
+    return build
+
+
 ARMS: dict[str, Arm] = {
     "defaults": Arm("defaults"),
     "completion-check": Arm("completion-check", middleware=_completion_check),
     # Chapter 3's fallback arm, for a model whose replies always hold a report.
     "verify-before-stop": Arm("verify-before-stop", middleware=_verify_before_stop),
+    # Chapter 4: the context budget profile, both thresholds below the billed window.
+    "context-budget": Arm("context-budget", context=_budget("context_budget.yml")),
+    # Chapter 4's firing arm: a trigger low enough that log-heavy runs summarize.
+    "summarize-early": Arm(
+        "summarize-early", context=_budget("context_budget_early.yml")
+    ),
 }
 
 
@@ -389,6 +411,7 @@ def run_arm(
                     config=arm.name,
                     middleware=arm.middleware(),
                     subagent_middleware=arm.subagent_middleware(),
+                    context=arm.context,
                     budget_path=budget_path,
                     **arm.overrides,
                 )
@@ -398,7 +421,9 @@ def run_arm(
                     f"{incident} {label or arm.name} r{repeat}: "
                     f"correct={record.correct} cites={record.cites_evidence} "
                     f"calls={record.model_calls} in={record.input_tokens} "
-                    f"${record.cost_usd} {record.seconds}s"
+                    f"${record.cost_usd} {record.seconds}s "
+                    f"offloads={record.offloads} summaries={record.summaries} "
+                    f"clips={record.clips}"
                     + (f" ERROR {record.error}" if record.error else ""),
                     flush=True,
                 )

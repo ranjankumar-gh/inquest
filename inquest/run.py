@@ -8,7 +8,7 @@ import time
 from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from langchain.agents.middleware import AgentMiddleware
 from langchain_core.language_models import BaseChatModel
@@ -36,6 +36,8 @@ def run_incident(
     sink_root: Path | None = None,
     budget_path: Path | None = BUDGET,
     retry_calls: bool = True,
+    context: Callable[[BaseChatModel], tuple[list[AgentMiddleware], list[AgentMiddleware]]]
+    | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -55,6 +57,10 @@ def run_incident(
     # retry_calls=False rebuilds Chapter 1's first A/A: no retry in the stack.
     harness = [retry()] if retry_calls else []
     model = make_model()
+    if context is not None:
+        # Chapter 4: replacement layers that need the run's own model (the summarizer).
+        main, sub = context(model)
+        middleware, subagent_middleware = [*middleware, *main], [*subagent_middleware, *sub]
     agent = build_inquest(
         model,
         bundle,
@@ -77,10 +83,12 @@ def run_incident(
     usage = Usage()
     started = time.time()
     error, final, content = None, "", None
+    files: dict[str, Any] = {}
     try:
         result = agent.invoke(
             initial_state(incident, bundle), config={"callbacks": [usage]}
         )
+        files = result.get("files") or {}
         last = result["messages"][-1]
         content = last.content
         # .text joins the text blocks of list content (a Claude reply) and is the
@@ -120,10 +128,27 @@ def run_incident(
         cache_read_tokens=usage.cache_read,
         cache_write_tokens=usage.cache_write,
         fingerprint={**prints, "reader": READER},
+        **fired(files),
+        clips=usage.clips,
     )
     # The cost meter prices the record call by call, cache tokens included.
     record.cost_usd = price(asdict(record))
     return record
+
+
+def fired(files: Mapping[str, Any]) -> dict[str, int]:
+    """What the context layer did in one run, read from the run's final files: each
+    offloaded tool result is a file under /large_tool_results/, and each
+    summarization adds a section to a file under /conversation_history/."""
+    offloads = sum(1 for path in files if path.startswith("/large_tool_results/"))
+    summaries = 0
+    for path, data in files.items():
+        if path.startswith("/conversation_history/") and path.endswith(".md"):
+            text = data.get("content", "") if isinstance(data, dict) else str(data)
+            if isinstance(text, list):
+                text = "\n".join(text)
+            summaries += text.count("## Summarized at ")
+    return {"offloads": offloads, "summaries": summaries}
 
 
 def _kind(content: Any) -> str:

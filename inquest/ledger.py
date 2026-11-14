@@ -20,7 +20,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 import yaml
-from deepagents.middleware.filesystem import FilesystemMiddleware
+from deepagents.middleware.filesystem import (
+    DEFAULT_READ_LIMIT,
+    NUM_CHARS_PER_TOKEN,
+    FilesystemMiddleware,
+)
 from deepagents.middleware.summarization import compute_summarization_defaults
 from langchain.agents.middleware import AgentMiddleware, ModelRequest
 from langchain_core.language_models import BaseChatModel
@@ -105,6 +109,13 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
         if trigger_kind == "fraction" and window
         else f"{trigger_value:,} {trigger_kind} (no model profile)"
     )
+    keep_kind, keep_value = summ["keep"]
+    keep = (
+        f"{int(window * keep_value):,} tokens "
+        f"({keep_value:.0%} of the profile's {window:,})"
+        if keep_kind == "fraction" and window
+        else f"{keep_value:,} {keep_kind} (no model profile)"
+    )
     offload = (
         inspect.signature(FilesystemMiddleware.__init__)
         .parameters["tool_token_limit_before_evict"]
@@ -141,6 +152,32 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "tool results over the limit are written to a file, with a preview",
             f"{offload:,} tokens",
             "FilesystemMiddleware(tool_token_limit_before_evict=...)",
+        ),
+        Row(
+            "context.read_page",
+            "context",
+            "read_file returns a page of lines unless the model asks for more, and "
+            "clips any read at 4 characters per offload token",
+            f"{DEFAULT_READ_LIMIT} lines; clipped at "
+            f"{NUM_CHARS_PER_TOKEN * offload:,} characters",
+            "deepagents.middleware.filesystem.DEFAULT_READ_LIMIT; "
+            "FilesystemMiddleware(tool_token_limit_before_evict=...)",
+        ),
+        Row(
+            "context.summarization_keep",
+            "context",
+            "keep 10% of the profile's window after a summary, else the last 6 "
+            "messages",
+            keep,
+            "deepagents.middleware.summarization.compute_summarization_defaults",
+        ),
+        Row(
+            "context.overflow_fallback",
+            "context",
+            "on a provider rejection for size, summarize or cut the trailing tool "
+            "results and retry once",
+            "on (Deep Agents SummarizationMiddleware)",
+            "deepagents.middleware.summarization._is_context_overflow",
         ),
         Row(
             "context.backend",

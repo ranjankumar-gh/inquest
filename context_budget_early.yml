@@ -1,0 +1,12 @@
+# Chapter 4's firing arm: a trigger low enough that log-heavy runs summarize, a keep
+# well under it, and the offload left at the default (in the harness's own unit).
+chars_per_token: 1.96
+agents:
+  main:
+    offload_tokens: 20000
+    trigger_tokens: 25000
+    keep_tokens: 8000
+  subagents:
+    offload_tokens: 20000
+    trigger_tokens: 25000
+    keep_tokens: 8000

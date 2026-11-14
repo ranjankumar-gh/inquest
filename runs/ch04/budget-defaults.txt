@@ -1,0 +1,48 @@
+default budget:
+[every agent] window 1,000,000; billed window 100,000
+  read_file page 100 lines; clipped at 80,000 chars
+  offload over 20,000 tokens by len(text) / 4 (80,000 chars)
+  summarize at 850,000, keep 100,000 (fraction/fraction), by count_tokens_approximately (3.3 chars a token, usage-scaled)
+measured, 114 scored runs, against the default budget:
+  deploy-historian  calls   247  largest  22,282  to billed window   77,718  to trigger  827,718  over billed window 0  growth median 502 p95 4,308
+  log-analyst       calls   398  largest  48,985  to billed window   51,015  to trigger  801,015  over billed window 0  growth median 4,197 p95 24,174
+  main              calls   570  largest  34,613  to billed window   65,387  to trigger  815,387  over billed window 0  growth median 1,243 p95 5,430
+  metrics-reader    calls   270  largest  13,170  to billed window   86,830  to trigger  836,830  over billed window 0  growth median 2,240 p95 5,533
+  fired: 0 offloads, 0 summaries, 0 clipped reads, in 0 of 114 runs
+characters per provider token (token-counting endpoint):
+  INC-013/logs/notification-worker.log: 1,355,780 chars, 2.05 chars/token
+  INC-013/logs/notification-worker.log first page, as read_file shows it: 8,799 chars, 2.096 chars/token
+  INC-017/logs/checkout-api.log: 17,216 chars, 1.949 chars/token
+  INC-017/logs/checkout-api.log first page, as read_file shows it: 8,099 chars, 1.929 chars/token
+  INC-017/logs/edge-waf.log: 18,611 chars, 1.831 chars/token
+  INC-017/logs/edge-waf.log first page, as read_file shows it: 7,699 chars, 1.834 chars/token
+  INC-017/logs/inventory-svc.log: 17,536 chars, 1.925 chars/token
+  INC-017/logs/inventory-svc.log first page, as read_file shows it: 8,199 chars, 1.908 chars/token
+  INC-017/logs/search-svc.log: 16,886 chars, 1.947 chars/token
+  INC-017/logs/search-svc.log first page, as read_file shows it: 7,899 chars, 1.928 chars/token
+  INC-017/logs/web-frontend.log: 17,320 chars, 1.945 chars/token
+  INC-017/logs/web-frontend.log first page, as read_file shows it: 8,099 chars, 1.929 chars/token
+  INC-018/logs/checkout-api.log: 21,380 chars, 1.971 chars/token
+  INC-018/logs/checkout-api.log first page, as read_file shows it: 8,099 chars, 1.929 chars/token
+  INC-018/logs/inventory-svc.log: 24,423 chars, 1.932 chars/token
+  INC-018/logs/inventory-svc.log first page, as read_file shows it: 8,199 chars, 1.908 chars/token
+  INC-018/logs/postgres-orders.log: 19,307 chars, 2.007 chars/token
+  INC-018/logs/postgres-orders.log first page, as read_file shows it: 8,399 chars, 1.954 chars/token
+  INC-018/logs/redis-cache.log: 16,725 chars, 1.923 chars/token
+  INC-018/logs/redis-cache.log first page, as read_file shows it: 7,999 chars, 1.905 chars/token
+  INC-003/logs/checkout-api.log: 21,358 chars, 2.032 chars/token
+  INC-003/logs/checkout-api.log first page, as read_file shows it: 8,099 chars, 1.929 chars/token
+  INC-003/logs/order-worker.log: 17,024 chars, 2.0 chars/token
+  INC-003/logs/order-worker.log first page, as read_file shows it: 8,099 chars, 1.976 chars/token
+  INC-003/logs/postgres-orders.log: 21,297 chars, 2.009 chars/token
+  INC-003/logs/postgres-orders.log first page, as read_file shows it: 8,399 chars, 1.954 chars/token
+  INC-008/logs/inventory-svc.log: 21,537 chars, 1.95 chars/token
+  INC-008/logs/inventory-svc.log first page, as read_file shows it: 8,199 chars, 1.908 chars/token
+  INC-008/logs/postgres-orders.log: 17,696 chars, 1.975 chars/token
+  INC-008/logs/postgres-orders.log first page, as read_file shows it: 8,399 chars, 1.954 chars/token
+  INC-008/logs/redis-cache.log: 16,725 chars, 1.923 chars/token
+  INC-008/logs/redis-cache.log first page, as read_file shows it: 7,999 chars, 1.905 chars/token
+  INC-002/logs/checkout-api.log: 20,716 chars, 1.992 chars/token
+  INC-002/logs/checkout-api.log first page, as read_file shows it: 8,099 chars, 1.929 chars/token
+  INC-002/logs/payments-gateway.log: 29,535 chars, 2.007 chars/token
+  INC-002/logs/payments-gateway.log first page, as read_file shows it: 8,499 chars, 1.977 chars/token

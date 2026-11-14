@@ -42,6 +42,12 @@ RATES: dict[str, Rate] = {
 }
 
 
+# The tools whose arguments say how a run read the bundle.
+READ_TOOLS = ("read_file", "grep", "search_logs", "glob", "ls")
+# The notice deepagents appends to a read_file result it clipped.
+CLIP_MARK = "[Output was truncated due to size limits."
+
+
 class Usage(BaseCallbackHandler):
     """Counts model calls, tokens, and tool calls across the main agent and every
     subagent, and keeps them in order as a trajectory.
@@ -60,6 +66,8 @@ class Usage(BaseCallbackHandler):
         self.largest_prompt = 0
         self.tools: list[str] = []
         self.trajectory: list[dict[str, Any]] = []
+        # Chapter 4: read_file results the harness clipped at its character limit.
+        self.clips = 0
         self._agents: dict[UUID, str] = {}
 
     def on_chat_model_start(
@@ -89,6 +97,12 @@ class Usage(BaseCallbackHandler):
                 out = int(usage.get("output_tokens", 0))
                 calls = getattr(message, "tool_calls", None) or []
                 names = [tc["name"] for tc in calls]
+                # Chapter 4: how each call read the bundle (which page, which pattern).
+                reads = [
+                    {"tool": tc["name"], "args": tc.get("args") or {}}
+                    for tc in calls
+                    if tc["name"] in READ_TOOLS
+                ]
                 self.calls += 1
                 self.input_tokens += prompt
                 self.output_tokens += out
@@ -104,8 +118,14 @@ class Usage(BaseCallbackHandler):
                         "output_tokens": out,
                         "cache_read": read,
                         "cache_write": write,
+                        "reads": reads,
                     }
                 )
+
+    def on_tool_end(self, output: Any, **kwargs: Any) -> None:
+        text = str(getattr(output, "content", output))
+        if CLIP_MARK in text:
+            self.clips += 1
 
 
 @dataclass
@@ -136,6 +156,10 @@ class RunRecord:
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
     fingerprint: dict[str, str] = field(default_factory=dict)
+    # Chapter 4: what the context layer did, read from the run's final files.
+    offloads: int = 0
+    summaries: int = 0
+    clips: int = 0
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

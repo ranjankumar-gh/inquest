@@ -11,20 +11,48 @@
   default: summarize at 85% of the profile's window, else at 170,000 tokens
   value: 850,000 tokens (85% of the profile's 1,000,000)
   where: deepagents.middleware.summarization.compute_summarization_defaults
-  verdict: null
-  evidence: null
+  verdict: tune
+  evidence: trigger ('tokens', 70000) in context_budget.yml, on every agent;
+    runs/ch04/budget-profile.txt; runs/ch04/diff-context-budget.jsonl; runs/ch04/diff-summarize-early.jsonl
 - id: context.model_window
   decision: context
   default: read from the model's profile
   value: 1,000,000 tokens
   where: model.profile['max_input_tokens']
-  verdict: null
-  evidence: null
+  verdict: keep
+  evidence: runs/ch04/budget-profile.txt
 - id: context.offload_threshold
   decision: context
   default: tool results over the limit are written to a file, with a preview
   value: 20,000 tokens
   where: FilesystemMiddleware(tool_token_limit_before_evict=...)
+  verdict: tune
+  evidence: tool_token_limit_before_evict=9800 (20,000 provider tokens at
+    1.96 chars a token) in context_budget.yml, on every agent; runs/ch04/budget-defaults.txt;
+    runs/ch04/diff-context-budget.jsonl
+- id: context.read_page
+  decision: context
+  default: read_file returns a page of lines unless the model asks for more,
+    and clips any read at 4 characters per offload token
+  value: 100 lines; clipped at 80,000 characters
+  where: deepagents.middleware.filesystem.DEFAULT_READ_LIMIT; FilesystemMiddleware(tool_token_limit_before_evict=...)
+  verdict: null
+  evidence: null
+- id: context.summarization_keep
+  decision: context
+  default: keep 10% of the profile's window after a summary, else the last
+    6 messages
+  value: 100,000 tokens (10% of the profile's 1,000,000)
+  where: deepagents.middleware.summarization.compute_summarization_defaults
+  verdict: tune
+  evidence: keep ('tokens', 20000) in context_budget.yml, on every agent;
+    runs/ch04/budget-profile.txt; runs/ch04/diff-context-budget.jsonl; runs/ch04/diff-summarize-early.jsonl
+- id: context.overflow_fallback
+  decision: context
+  default: on a provider rejection for size, summarize or cut the trailing
+    tool results and retry once
+  value: on (Deep Agents SummarizationMiddleware)
+  where: deepagents.middleware.summarization._is_context_overflow
   verdict: null
   evidence: null
 - id: context.backend

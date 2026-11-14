@@ -1,0 +1,15 @@
+# Inquest's context budget profile (Chapter 4), declared against the billed window:
+# the prompt size above which every token costs more (100,000 on the default model).
+# The offload is declared in provider tokens and converted with the characters per
+# provider token measured on the bundle's logs (runs/ch04/budget-defaults.txt).
+# Delete the arm that loads this file and every agent is back at the defaults.
+chars_per_token: 1.96
+agents:
+  main:        # the main agent, and the general-purpose subagent, which inherits it
+    offload_provider_tokens: 20000
+    trigger_tokens: 70000
+    keep_tokens: 20000
+  subagents:   # log-analyst, deploy-historian, metrics-reader
+    offload_provider_tokens: 20000
+    trigger_tokens: 70000
+    keep_tokens: 20000

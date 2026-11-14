@@ -1,0 +1,4 @@
+bounded_read: {"log_chars": 1355780, "log_lines": 16996, "first_fault_line": 6620, "fault_lines": 326, "default_page_lines": 101, "default_page_has_fault": false, "full_read_chars": 79934, "full_read_clipped": true, "full_read_has_fault": false}
+offload: {"result_chars": 1355780, "model_sees_chars": 1483, "saved_to": ["/large_tool_results/c1"], "saved_chars": 1355779}
+summarize: {"tool_chars_sent_per_call": [0, 8344, 16690, 8346], "summaries": 1, "messages_in_state": 8, "tool_results_in_state": 3, "first_page_still_in_state": true, "history_files": ["/conversation_history/session_dc1f70ed7f3b4c1d83cc2021337ce1a3.md"], "history_sections": 1}
+overflow: {"finished": true, "tool_chars_sent_per_call": [0, 79934, 4335], "summaries": 0, "history_files": [], "read_in_state_chars": 4335}

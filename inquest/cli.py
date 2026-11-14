@@ -122,7 +122,12 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
     d.add_argument("--arm", required=True)
-    d.add_argument("--cache", default="runs/ch03/aa.jsonl")
+    d.add_argument(
+        "--cache",
+        nargs="+",
+        default=["runs/ch03/aa.jsonl"],
+        help="the baseline's run files; Chapter 4 adds INC-013's A/A to Chapter 3's",
+    )
     d.add_argument("--out", default=None)
     d.add_argument("--repeats", type=int, default=2)
     d.add_argument("--incidents", default="all")
@@ -142,6 +147,19 @@ def main(argv: list[str] | None = None) -> int:
     fl.add_argument("--out", default=None, help="also write the printout here")
     rs = sub.add_parser("rescore")
     rs.add_argument("file")
+    bu = sub.add_parser("budget", help="the context budget profile (Chapter 4)")
+    bu.add_argument("files", nargs="*", help="run records to profile")
+    bu.add_argument("--model", default=DEFAULT_MODEL)
+    bu.add_argument("--declared", default=None, help="a context_budget.yml to show")
+    bu.add_argument(
+        "--count-tokens",
+        default="",
+        help="comma-separated incidents whose logs to count with the provider's "
+        "token-counting endpoint (no model run; not charged to the run budget)",
+    )
+    bu.add_argument("--out", default=None, help="also write the printout here")
+    dr = sub.add_parser("drill", help="Chapter 4's context drills, on a scripted model")
+    dr.add_argument("--out", default=None, help="also write the printout here")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -225,7 +243,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         from inquest.records import read
 
-        cache = with_arm(read(Path(args.cache)), args.baseline)
+        cache = with_arm(
+            [r for f in args.cache for r in read(Path(f))], args.baseline
+        )
         out = Path(args.out or Path(args.chapter_dir) / f"{args.arm}.jsonl")
         try:
             result = run_diff(
@@ -289,6 +309,17 @@ def main(argv: list[str] | None = None) -> int:
                     f"cites {sum(r['cites_evidence'] for r in ok)}/{len(ok)}"
                 )
             print(f"{incident}  " + "  |  ".join(cells))
+    elif args.cmd == "budget":
+        _emit(_budget_report(args), args.out)
+    elif args.cmd == "drill":
+        from inquest import drills
+
+        lines = []
+        for name in ("bounded_read", "offload", "summarize", "overflow"):
+            result = getattr(drills, name)()
+            result.pop("preview", None)
+            lines.append(f"{name}: {json.dumps(result)}")
+        _emit(lines, args.out)
     elif args.cmd == "ledger":
         from inquest.agent import build_inquest
         from inquest.fixtures import load_bundle
@@ -304,6 +335,108 @@ def main(argv: list[str] | None = None) -> int:
         for row in rows:
             print(f"{row['id']:<36} {row['value']}")
     return 0
+
+
+def _budget_report(args: Any) -> list[str]:
+    """The context budget profile: the defaults, the declared budget, where each
+    agent's prompts sat, what fired, and characters per provider token."""
+    from inquest.context import (
+        OFFLOAD_COUNTER,
+        TRIGGER_COUNTER,
+        ContextBudget,
+        chars_per_token,
+        default_budget,
+        fired,
+        load_budget,
+        profile_runs,
+    )
+    from inquest.records import read, scored
+
+    model = (
+        model_factory(args.model)()
+        if args.count_tokens
+        else _offline_client(args.model)
+    )
+    base = default_budget(model, args.model)
+
+    def show(b: ContextBudget) -> list[str]:
+        return [
+            f"[{b.agent}] window {b.window:,}; billed window {b.billed_window:,}" if b.billed_window else f"[{b.agent}] window {b.window:,}",
+            f"  read_file page {b.read_page} lines; clipped at {b.read_clip_chars:,} chars",
+            f"  offload over {b.offload_tokens:,} tokens by {OFFLOAD_COUNTER} "
+            f"({b.read_clip_chars:,} chars)",
+            f"  summarize at {b.tokens(b.trigger):,}, keep {b.tokens(b.keep):,} "
+            f"({b.trigger[0]}/{b.keep[0]}), by {TRIGGER_COUNTER}",
+        ]
+
+    lines = ["default budget:", *show(base)]
+    if args.declared:
+        lines.append(f"declared budget ({args.declared}):")
+        for b in load_budget(model, args.model, Path(args.declared)).values():
+            lines += show(b)
+    records = [r for f in args.files for r in read(Path(f)) if r["model"] == args.model]
+    if records:
+        lines.append(
+            f"measured, {len(scored(records))} scored runs, against the default budget:"
+        )
+        for a in profile_runs(records, base).values():
+            lines.append(
+                f"  {a.agent:<17} calls {a.calls:>5}  largest {a.largest_prompt:>7,}  "
+                f"to billed window {a.to_billed_window:>8,}  to trigger "
+                f"{a.to_trigger:>8,}  over billed window {a.calls_over_billed_window}  "
+                f"growth median {a.growth_median:,.0f} p95 {a.growth_p95:,.0f}"
+            )
+        f = fired(records)
+        lines.append(
+            f"  fired: {f['offloads']} offloads, {f['summaries']} summaries, "
+            f"{f['clips']} clipped reads, in {f['runs_with_any']} of {f['runs']} runs"
+        )
+    if args.count_tokens:
+        from deepagents.backends.utils import format_content_with_line_numbers
+        from inquest.fixtures import load_bundle
+
+        count = _provider_counter(args.model)
+        texts = {}
+        for incident in [i for i in args.count_tokens.split(",") if i]:
+            for path, text in load_bundle(incident).items():
+                if path.startswith("logs/"):
+                    texts[f"{incident}/{path}"] = text
+                    page = "\n".join(text.splitlines()[:100])
+                    texts[f"{incident}/{path} first page, as read_file shows it"] = (
+                        format_content_with_line_numbers(page, start_line=1)
+                    )
+        lines.append("characters per provider token (token-counting endpoint):")
+        for name, ratio in chars_per_token(texts, count).items():
+            lines.append(f"  {name}: {len(texts[name]):,} chars, {ratio} chars/token")
+    return lines
+
+
+def _offline_client(name: str) -> Any:
+    """A client built only for its profile; it never makes a call."""
+    if name.startswith("claude-"):
+        from langchain_anthropic import ChatAnthropic
+
+        chat: Any = ChatAnthropic
+        return chat(model_name=name, api_key="offline")
+    return model_factory(name)()
+
+
+def _provider_counter(name: str) -> Callable[[str], int]:
+    """The provider's own token count of a text sent as one user message, less the
+    count of an empty one."""
+    import anthropic
+
+    client = anthropic.Anthropic(api_key=anthropic_key())
+
+    def tokens(text: str) -> int:
+        return int(
+            client.messages.count_tokens(
+                model=name, messages=[{"role": "user", "content": text}]
+            ).input_tokens
+        )
+
+    empty = tokens(".")
+    return lambda text: tokens(text) - empty + 1
 
 
 def _incidents(spec: str, exclude: str = "") -> list[str]:
