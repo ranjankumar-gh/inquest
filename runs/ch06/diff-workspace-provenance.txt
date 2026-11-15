@@ -1,0 +1,39 @@
+sentinel calibration (leave-one-out on the A/A): INC-001 p=0.333  INC-008 p=0.667  INC-016 p=0.667
+threshold m=None: the fewest outside that spread alone gives with chance <= 10%
+  INC-001: calls -0.07 (inside), input -0.22 (inside)
+  INC-008: calls +0.00 (inside), input +0.16 (inside)
+  INC-016: calls -0.15 (inside), input -0.08 (inside)
+sentinels outside: 0 of 3
+kind: harness; differing: arm, middleware
+INC-001 easy   runs [3, 3] correct [3, 3] cites [3, 3] calls [15.0, 14.0] (-0.07, inside) in [150646.0, 123037.0] (-0.18, inside) cost 0.98x plain 0.88x cold [0, 0]
+INC-002 easy   runs [3, 3] correct [3, 3] cites [3, 3] calls [12.0, 12.0] (+0.00, inside) in [127289.0, 125520.0] (-0.01, inside) cost 0.97x plain 1.05x cold [0, 0]
+INC-003 easy   runs [3, 3] correct [3, 3] cites [3, 3] calls [16.0, 13.0] (-0.19, inside) in [185538.0, 166546.0] (-0.10, inside) cost 0.87x plain 0.88x cold [0, 0]
+INC-004 easy   runs [3, 3] correct [3, 2] cites [3, 3] calls [11.0, 5.0] (-0.55, inside) in [125965.0, 99038.0] (-0.21, inside) cost 0.57x plain 0.77x cold [0, 0]
+INC-005 easy   runs [3, 3] correct [3, 3] cites [3, 3] calls [12.0, 12.0] (+0.00, inside) in [77608.0, 83860.0] (+0.08, inside) cost 0.88x plain 0.97x cold [0, 0]
+INC-006 easy   runs [3, 3] correct [3, 3] cites [3, 3] calls [9.0, 10.0] (+0.11, inside) in [73856.0, 80615.0] (+0.09, inside) cost 0.96x plain 1.06x cold [0, 0]
+INC-007 easy   runs [3, 3] correct [3, 3] cites [3, 3] calls [12.0, 12.0] (+0.00, inside) in [108086.0, 88375.0] (-0.18, inside) cost 0.98x plain 0.82x cold [0, 0]
+INC-008 medium runs [3, 3] correct [3, 3] cites [3, 3] calls [14.0, 13.0] (-0.07, inside) in [115017.0, 125055.0] (+0.09, inside) cost 1.07x plain 1.11x cold [0, 0]
+INC-009 medium runs [3, 3] correct [3, 3] cites [3, 3] calls [12.0, 14.0] (+0.17, inside) in [97228.0, 141029.0] (+0.45, inside) cost 1.14x plain 1.32x cold [0, 0]
+INC-010 medium runs [3, 3] correct [2, 2] cites [3, 3] calls [14.0, 14.0] (+0.00, inside) in [138936.0, 158178.0] (+0.14, inside) cost 1.1x plain 1.17x cold [0, 0]
+INC-011 medium runs [3, 3] correct [0, 0] cites [3, 3] calls [13.0, 11.0] (-0.15, inside) in [132999.0, 93355.0] (-0.30, inside) cost 1.0x plain 0.81x cold [0, 0]
+INC-012 medium runs [3, 3] correct [1, 3] cites [3, 3] calls [13.0, 11.0] (-0.15, inside) in [97459.0, 77639.0] (-0.20, inside) cost 0.89x plain 0.83x cold [0, 0]
+INC-013 medium runs [3, 3] correct [1, 1] cites [3, 3] calls [19.0, 9.0] (-0.53, outside) in [322330.0, 131487.0] (-0.59, inside) cost 0.34x plain 0.4x cold [0, 0]
+INC-014 medium runs [3, 3] correct [2, 3] cites [3, 3] calls [13.0, 11.0] (-0.15, inside) in [137687.0, 83183.0] (-0.40, outside) cost 0.82x plain 0.7x cold [0, 0]
+INC-015 medium runs [3, 3] correct [2, 1] cites [3, 3] calls [14.0, 10.0] (-0.29, inside) in [94476.0, 67318.0] (-0.29, inside) cost 0.87x plain 0.78x cold [0, 0]
+INC-016 hard   runs [3, 3] correct [0, 1] cites [3, 3] calls [13.0, 13.0] (+0.00, inside) in [117046.0, 107398.0] (-0.08, inside) cost 0.95x plain 0.96x cold [0, 0]
+INC-017 hard   runs [3, 3] correct [1, 3] cites [3, 3] calls [18.0, 16.0] (-0.11, inside) in [211370.0, 166646.0] (-0.21, inside) cost 1.09x plain 0.83x cold [0, 0]
+INC-018 hard   runs [3, 3] correct [0, 1] cites [3, 3] calls [15.0, 16.0] (+0.07, inside) in [167840.0, 234888.0] (+0.40, inside) cost 1.11x plain 1.33x cold [0, 0]
+INC-019 hard   runs [3, 3] correct [3, 3] cites [3, 3] calls [12.0, 10.0] (-0.17, inside) in [121272.0, 124967.0] (+0.03, inside) cost 0.77x plain 1.0x cold [0, 0]
+INC-020 hard   runs [3, 3] correct [0, 2] cites [3, 3] calls [15.0, 11.0] (-0.27, inside) in [104976.0, 78626.0] (-0.25, inside) cost 0.92x plain 0.83x cold [0, 0]
+baseline: $0.6213 at cache rates, $1.1213 as plain input (45% saved)
+candidate: $0.5709 at cache rates, $0.9866 as plain input (42% saved)
+per grade (baseline vs candidate):
+[easy] 7 incidents, runs [21, 21], correct [21, 20], cold [0, 0], cost $0.1958 vs $0.1705 at cache rates, $0.3486 vs $0.3062 as plain input
+  model_calls: median 12 vs 12 (+0.00); resolvable none: unresolvable; 0 of 7 incidents outside their floor
+  input_tokens: median 125965 vs 106879 (-0.15); resolvable 50% at k=3: inside; 0 of 7 incidents outside their floor
+[medium] 7 incidents, runs [21, 21], correct [13, 15], cold [0, 0], cost $0.2038 vs $0.2026 at cache rates, $0.3488 vs $0.3231 as plain input
+  model_calls: median 13 vs 13 (+0.00); resolvable 35% at k=2: inside; 0 of 7 incidents outside their floor
+  input_tokens: median 115017 vs 100357 (-0.13); resolvable 35% at k=2: inside; 1 of 7 incidents outside their floor
+[hard] 5 incidents, runs [15, 15], correct [4, 10], cold [0, 0], cost $0.1718 vs $0.1772 at cache rates, $0.3051 vs $0.3086 as plain input
+  model_calls: median 15 vs 13 (-0.13); resolvable 25% at k=3: inside; 0 of 5 incidents outside their floor
+  input_tokens: median 149956 vs 138457 (-0.08); resolvable 35% at k=3: inside; 0 of 5 incidents outside their floor
