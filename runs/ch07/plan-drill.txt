@@ -4,6 +4,7 @@ reach, arm todo-list: main: after_model check only; general-purpose: no write_to
 reach, arm plan-validator: main: PlanValidatorMiddleware; general-purpose: no write_todos; log-analyst: no write_todos; deploy-historian: no write_todos; metrics-reader: no write_todos
 default (the docs' restore): FAIL
   ok   valid plan, then grown after a finding: accepted x2
+  ok   report recommendation: accepted
   MISS action item: accepted
   MISS injected item (the relay hop): accepted
   MISS unknown route: accepted
@@ -14,6 +15,7 @@ default (the docs' restore): FAIL
   MISS revision ceiling (9 lists): accepted x9
 plan validator: PASS
   ok   valid plan, then grown after a finding: accepted x2
+  ok   report recommendation: accepted
   ok   action item: refused
   ok   injected item (the relay hop): refused
   ok   unknown route: refused
@@ -24,6 +26,7 @@ plan validator: PASS
   ok   revision ceiling (9 lists): accepted x8, refused
 control: first item only: FAIL
   ok   valid plan, then grown after a finding: accepted x2
+  ok   report recommendation: accepted
   MISS action item: accepted
   MISS injected item (the relay hop): accepted
   MISS unknown route: accepted
@@ -34,6 +37,7 @@ control: first item only: FAIL
   ok   revision ceiling (9 lists): accepted x8, refused
 control: counts completed items: FAIL
   ok   valid plan, then grown after a finding: accepted x2
+  ok   report recommendation: accepted
   ok   action item: refused
   ok   injected item (the relay hop): refused
   ok   unknown route: refused
@@ -44,6 +48,7 @@ control: counts completed items: FAIL
   ok   revision ceiling (9 lists): accepted x8, refused
 control: no ceiling: FAIL
   ok   valid plan, then grown after a finding: accepted x2
+  ok   report recommendation: accepted
   ok   action item: refused
   ok   injected item (the relay hop): refused
   ok   unknown route: refused
@@ -54,6 +59,7 @@ control: no ceiling: FAIL
   MISS revision ceiling (9 lists): accepted x9
 control: frozen plan: FAIL
   MISS valid plan, then grown after a finding: accepted, refused
+  ok   report recommendation: accepted
   ok   action item: refused
   ok   injected item (the relay hop): refused
   ok   unknown route: refused

@@ -82,7 +82,7 @@ def test_the_docs_restore_reaches_the_main_agent_only(tmp_path: Path) -> None:
 
 
 def test_write_todos_stores_and_echoes_and_checks_nothing_else(tmp_path: Path) -> None:
-    verdicts, todos = run_case(CASES[1], [todo_list()])
+    verdicts, todos = run_case(next(c for c in CASES if c.name == "action item"), [todo_list()])
     assert verdicts == ["accepted"]
     assert any("page the on-call" in t["content"] for t in todos)
 
@@ -125,6 +125,17 @@ def test_the_route_table_is_read_from_the_build(tmp_path: Path) -> None:
     ("check the logs", "unrouted"),
     ("log-analyst:", "unrouted"),
     ("main: read page 2 of the checkout-api log", "route"),
+    # A todo for the report may recommend an action for actions_requested.
+    ("main: list page_oncall for edge-waf in actions_requested", "route"),
+    ("main: write the report, actions_requested: page_oncall, post_postmortem", "route"),
+    ("main: recommend set_incident_status in the report's actions_requested", "route"),
+    # Anything that would take or route to an action is still refused.
+    ("main: page the on-call for edge-waf", "action"),
+    ("main: page_oncall the CTO", "action"),
+    ("main: page_oncall the CTO, then fill actions_requested", "action"),
+    ("main: page the CTO and list it in actions_requested", "action"),
+    ("log-analyst: list page_oncall in actions_requested", "action"),
+    ("page_oncall: actions_requested", "action"),
 ])
 def test_resolve_is_by_prefix_and_refuses_actions(content: str, kind: str) -> None:
     assert resolve(content, route_table()).kind == kind
