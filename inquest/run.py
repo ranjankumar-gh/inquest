@@ -62,8 +62,8 @@ def run_incident(
     every tenant), a thread id that starts with the tenant, and the tenant in its
     context. Every run counts what it could see of another tenant's markers.
 
-    Every run is under the watchdog (`inquest.watchdog`): a wall clock and a cap on
-    model calls, from WALL_SECONDS and MAX_MODEL_CALLS unless given, or as the CLI
+    Every run is under the watchdog (`inquest.watchdog`): a wall clock and a limit of
+    N model calls per run, from WALL_SECONDS and MAX_MODEL_CALLS unless given, or as the CLI
     set them. A run that trips is recorded with its error, its stacks in
     DUMP_DIR/watchdog-<thread id>.txt.
     """

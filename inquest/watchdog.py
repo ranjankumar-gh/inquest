@@ -12,7 +12,7 @@ Two limits, checked from a callback on every model call, tool call, and graph
 node, across the main agent and every subagent:
 
 - a wall clock per run (WALL_SECONDS by default);
-- a cap on model calls per run (MAX_MODEL_CALLS by default).
+- a limit of N model calls per run (N = MAX_MODEL_CALLS by default).
 
 When one trips, every thread's stack is written to a file first, then the run ends
 with a `Tripped` error, which the run records like any other failed run. The run
