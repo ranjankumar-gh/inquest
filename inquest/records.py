@@ -7,7 +7,7 @@ import json
 import statistics
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from uuid import UUID
 
 from langchain_core.callbacks import BaseCallbackHandler
@@ -44,6 +44,8 @@ RATES: dict[str, Rate] = {
 
 # The tools whose arguments say how a run read the bundle.
 READ_TOOLS = ("read_file", "grep", "search_logs", "glob", "ls")
+# Chapter 7: how much of a task call's description the trajectory keeps.
+TASK_LINE = 200
 # The notice deepagents appends to a read_file result it clipped.
 CLIP_MARK = "[Output was truncated due to size limits."
 
@@ -57,7 +59,10 @@ class Usage(BaseCallbackHandler):
     agent.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, taint: Callable[[str], bool] | None = None) -> None:
+        # Chapter 7: TAINT says whether an agent had read untrusted text so far (the
+        # provenance middleware's taint), recorded beside each todo list it writes.
+        self.taint = taint
         self.calls = 0
         self.input_tokens = 0
         self.output_tokens = 0
@@ -103,6 +108,23 @@ class Usage(BaseCallbackHandler):
                     for tc in calls
                     if tc["name"] in READ_TOOLS
                 ]
+                # Chapter 7: where each task call sent work, and every todo list the
+                # model proposed (accepted or not; the plan record says which).
+                tasks = [
+                    {
+                        "subagent_type": str((tc.get("args") or {}).get("subagent_type", "")),
+                        "description": str(
+                            (tc.get("args") or {}).get("description", "")
+                        ).strip().split("\n", 1)[0][:TASK_LINE],
+                    }
+                    for tc in calls
+                    if tc["name"] == "task"
+                ]
+                todos = [
+                    list((tc.get("args") or {}).get("todos") or [])
+                    for tc in calls
+                    if tc["name"] == "write_todos"
+                ]
                 self.calls += 1
                 self.input_tokens += prompt
                 self.output_tokens += out
@@ -119,6 +141,11 @@ class Usage(BaseCallbackHandler):
                         "cache_read": read,
                         "cache_write": write,
                         "reads": reads,
+                        "tasks": tasks,
+                        "todos": todos,
+                        "plan_tainted": (
+                            self.taint(agent) if todos and self.taint else None
+                        ),
                     }
                 )
 
@@ -170,6 +197,9 @@ class RunRecord:
     # withheld reads, rejected reports.
     sink_lines: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     provenance: dict[str, Any] = field(default_factory=dict)
+    # Chapter 7: what the plan validator middleware did with each todo list (call,
+    # agent, todos, verdict, rule); empty for an arm without it.
+    plans: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

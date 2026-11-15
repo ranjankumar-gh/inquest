@@ -380,6 +380,26 @@ def _provenance(quarantine: bool) -> Callable[..., tuple[list[AgentMiddleware], 
     return build
 
 
+def _planning(validate: bool) -> Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
+    """Chapter 7: the workspace-provenance build plus TodoListMiddleware on the main
+    agent's list only, as the docs restore it; with VALIDATE, the plan validator
+    middleware after it (its one prompt sentence included)."""
+    provenance = _provenance(quarantine=False)
+
+    def build(
+        model: BaseChatModel, backend: Any = None
+    ) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
+        from inquest.plan import PlanValidatorMiddleware, todo_list
+
+        main, sub = provenance(model, backend)
+        plan: list[AgentMiddleware] = [todo_list()]
+        if validate:
+            plan.append(PlanValidatorMiddleware())
+        return [*main, *plan], sub
+
+    return build
+
+
 def _log_findings() -> dict[str, dict[str, Any]]:
     from inquest.provenance import LogFindings
 
@@ -413,6 +433,14 @@ ARMS: dict[str, Arm] = {
     "quarantine": Arm(
         "quarantine", context=_provenance(quarantine=True),
         routes="backend_routes.yml", subagents=_log_findings,
+    ),
+    # Chapter 7: the docs' one-line restore of planning, on the main agent only.
+    "todo-list": Arm(
+        "todo-list", context=_planning(validate=False), routes="backend_routes.yml",
+    ),
+    # Chapter 7, chained on todo-list: the plan validator middleware after it.
+    "plan-validator": Arm(
+        "plan-validator", context=_planning(validate=True), routes="backend_routes.yml",
     ),
 }
 

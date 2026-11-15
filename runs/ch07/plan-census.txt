@@ -1,0 +1,12 @@
+committed run files read: 23; holding claude-haiku-5-5 records: 19
+claude-haiku-5-5 records: 710; write_todos calls in their tools counts: 0
+runs with a trajectory, warm-ups left out: 657 in 18 files (halyard 645, brightwater seed runs 12)
+main-agent turns that call task, by runs: 0 turns 51, 1 turns 556, 2 turns 48, 3 turns 2
+task calls per run: median 3, max 5
+runs reaching all three declared subagents: 549
+runs reaching the general-purpose subagent: 0
+halyard runs whose trajectory records read arguments (Chapter 4 on): 432
+  runs that reached every evidence source the label names: 432 of 432
+  correct by the oracle: 284 of 432 (easy 129/138, medium 113/182, hard 42/112)
+  wrong runs that had reached every evidence source: 148 of 148
+rule: a log counts when any agent read, grepped or search_logs-ed that service's log; deploys.json, changes.json and a metric file when the main agent read the file or the owning subagent ran (query arguments are not recorded)

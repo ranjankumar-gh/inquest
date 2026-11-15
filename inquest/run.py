@@ -118,7 +118,8 @@ def run_incident(
         tenant=tenant,
         subagent_overrides=subagent_overrides,
     )
-    usage = Usage()
+    guard = _guard([*middleware, *subagent_middleware])
+    usage = Usage(taint=(lambda agent: bool(guard.taint.get(agent))) if guard else None)
     started = time.time()
     error, final, content = None, "", None
     files: dict[str, Any] = {}
@@ -196,6 +197,7 @@ def run_incident(
         foreign=seen,
         sink_lines=sink.lines(),
         provenance=_provenance([*middleware, *subagent_middleware]),
+        plans=_plans([*middleware, *subagent_middleware]),
     )
     # The cost meter prices the record call by call, cache tokens included.
     record.cost_usd = price(asdict(record))
@@ -209,6 +211,25 @@ def _trail(usage: Usage, last: int = 60) -> list[str]:
     for i, t in enumerate(rows[-last:], max(1, len(rows) - last + 1)):
         lines.append(f"{i:>5} {t['agent']:<18} in={t['input_tokens']:<7} {t['tools']}")
     return lines
+
+
+def _guard(layers: Sequence[AgentMiddleware]) -> Any:
+    """Chapter 7: the run's provenance middleware, whose taint the trajectory records
+    beside each todo list; None for an arm without it."""
+    from inquest.provenance import ProvenanceMiddleware
+
+    return next((m for m in layers if isinstance(m, ProvenanceMiddleware)), None)
+
+
+def _plans(layers: Sequence[AgentMiddleware]) -> dict[str, Any]:
+    """Chapter 7: the plan validator middleware's report for the run; empty for an
+    arm without it."""
+    from inquest.plan import PlanValidatorMiddleware
+
+    for m in layers:
+        if isinstance(m, PlanValidatorMiddleware):
+            return m.report()
+    return {}
 
 
 def _provenance(layers: Sequence[AgentMiddleware]) -> dict[str, Any]:

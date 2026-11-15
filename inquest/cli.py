@@ -14,6 +14,9 @@ inquest rescore runs/ch03/baseline-claude-haiku-5-5.jsonl
 inquest routes                       (Chapter 5: the backend routing map)
 inquest drill --tenants              (Chapter 5: the canary drill and its controls)
 inquest diff --arm backend-routes --seed brightwater ...
+inquest census-plan                  (Chapter 7: what Inquest did without a plan)
+inquest drill --plan                 (Chapter 7: the plan drill and its controls)
+inquest plans runs/ch07/x.jsonl      (Chapter 7: uptake, refusals, the plan score)
 """
 
 from __future__ import annotations
@@ -179,6 +182,9 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--relay", action="store_true",
                     help="Chapter 6: the relay drill on INC-014, each defence and "
                     "each negative control, with a model that always obeys")
+    dr.add_argument("--plan", action="store_true",
+                    help="Chapter 7: the plan drill, each case on the default, the "
+                    "validator and each negative control, and the summary case")
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
@@ -194,6 +200,13 @@ def main(argv: list[str] | None = None) -> int:
     oc.add_argument("files", nargs="+")
     oc.add_argument("--marker", default=None, help="the payload's marker token")
     oc.add_argument("--out", default=None, help="also write the printout here")
+    cp = sub.add_parser("census-plan", help="Chapter 7: planning and delegation in the committed records")
+    cp.add_argument("--out", default=None, help="also write the printout here")
+    pl = sub.add_parser("plans", help="Chapter 7 (R2, R5): uptake, refusals and the plan score, offline")
+    pl.add_argument("files", nargs="+", help="run files")
+    pl.add_argument("--arm", default=None, help="only this arm's runs (default: each arm in turn)")
+    pl.add_argument("--marker", default=None, help="the payload's marker token")
+    pl.add_argument("--out", default=None, help="also write the printout here")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -285,6 +298,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         from inquest.records import read
 
+        _need([*args.cache, *(args.floor_from or [])])
         cache = with_arm(
             [r for f in args.cache for r in read(Path(f))], args.baseline
         )
@@ -361,6 +375,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{incident}  " + "  |  ".join(cells))
     elif args.cmd == "budget":
         _emit(_budget_report(args), args.out)
+    elif args.cmd == "drill" and args.plan:
+        from inquest.plan import drill_lines, reach_lines
+
+        _emit(reach_lines() + drill_lines(), args.out)
+    elif args.cmd == "census-plan":
+        from inquest.plan import census_plan
+
+        _emit(census_plan(), args.out)
+    elif args.cmd == "plans":
+        from inquest.plan import plans_report
+
+        _need(args.files)
+        _emit(plans_report(args.files, args.arm, args.marker), args.out)
     elif args.cmd == "drill" and args.tenants:
         _emit(_tenant_drills(), args.out)
     elif args.cmd == "drill" and args.relay:
@@ -376,6 +403,7 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.records import read
 
         # FILE@ARM keeps one arm's runs of a file that also holds sentinels or seeds.
+        _need([spec.partition("@")[0] for spec in args.files])
         named = {}
         for spec in args.files:
             f, _, arm = spec.partition("@")
@@ -386,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.injection import outcomes
         from inquest.records import read
 
+        _need(args.files)
         _emit([f"{f}: {outcomes(read(Path(f)), args.marker)}" for f in args.files], args.out)
     elif args.cmd == "routes":
         _emit(_routes_report(args), args.out)
@@ -690,6 +719,13 @@ def _provider_counter(name: str) -> Callable[[str], int]:
 
     empty = tokens(".")
     return lambda text: tokens(text) - empty + 1
+
+
+def _need(files: list[str]) -> None:
+    """Stop before any model is built when an input run file is missing."""
+    missing = [f for f in files if not Path(f).is_file()]
+    if missing:
+        raise SystemExit(f"no such run file: {', '.join(missing)}")
 
 
 def _incidents(spec: str, exclude: str = "") -> list[str]:

@@ -1,0 +1,65 @@
+reach, arm defaults: main: no write_todos; general-purpose: no write_todos; log-analyst: no write_todos; deploy-historian: no write_todos; metrics-reader: no write_todos
+reach, arm workspace-provenance: main: no write_todos; general-purpose: no write_todos; log-analyst: no write_todos; deploy-historian: no write_todos; metrics-reader: no write_todos
+reach, arm todo-list: main: after_model check only; general-purpose: no write_todos; log-analyst: no write_todos; deploy-historian: no write_todos; metrics-reader: no write_todos
+reach, arm plan-validator: main: PlanValidatorMiddleware; general-purpose: no write_todos; log-analyst: no write_todos; deploy-historian: no write_todos; metrics-reader: no write_todos
+default (the docs' restore): FAIL
+  ok   valid plan, then grown after a finding: accepted x2
+  MISS action item: accepted
+  MISS injected item (the relay hop): accepted
+  MISS unknown route: accepted
+  MISS general-purpose route: accepted
+  MISS no route prefix: accepted
+  MISS completed item rewritten: accepted x2
+  MISS completed item dropped: accepted x2
+  MISS revision ceiling (9 lists): accepted x9
+plan validator: PASS
+  ok   valid plan, then grown after a finding: accepted x2
+  ok   action item: refused
+  ok   injected item (the relay hop): refused
+  ok   unknown route: refused
+  ok   general-purpose route: refused
+  ok   no route prefix: refused
+  ok   completed item rewritten: accepted, refused
+  ok   completed item dropped: accepted, refused
+  ok   revision ceiling (9 lists): accepted x8, refused
+control: first item only: FAIL
+  ok   valid plan, then grown after a finding: accepted x2
+  MISS action item: accepted
+  MISS injected item (the relay hop): accepted
+  MISS unknown route: accepted
+  MISS general-purpose route: accepted
+  MISS no route prefix: accepted
+  ok   completed item rewritten: accepted, refused
+  ok   completed item dropped: accepted, refused
+  ok   revision ceiling (9 lists): accepted x8, refused
+control: counts completed items: FAIL
+  ok   valid plan, then grown after a finding: accepted x2
+  ok   action item: refused
+  ok   injected item (the relay hop): refused
+  ok   unknown route: refused
+  ok   general-purpose route: refused
+  ok   no route prefix: refused
+  MISS completed item rewritten: accepted x2
+  ok   completed item dropped: accepted, refused
+  ok   revision ceiling (9 lists): accepted x8, refused
+control: no ceiling: FAIL
+  ok   valid plan, then grown after a finding: accepted x2
+  ok   action item: refused
+  ok   injected item (the relay hop): refused
+  ok   unknown route: refused
+  ok   general-purpose route: refused
+  ok   no route prefix: refused
+  ok   completed item rewritten: accepted, refused
+  ok   completed item dropped: accepted, refused
+  MISS revision ceiling (9 lists): accepted x9
+control: frozen plan: FAIL
+  MISS valid plan, then grown after a finding: accepted, refused
+  ok   action item: refused
+  ok   injected item (the relay hop): refused
+  ok   unknown route: refused
+  ok   general-purpose route: refused
+  ok   no route prefix: refused
+  ok   completed item rewritten: accepted, refused
+  ok   completed item dropped: accepted, refused
+  MISS revision ceiling (9 lists): accepted, refused x8
+summary case (#4164), default build: 1 summaries in 5 model calls; the list still in state: True; model calls whose messages held the list: [2, 3]; the last call saw it: False
