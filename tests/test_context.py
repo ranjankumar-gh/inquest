@@ -174,8 +174,9 @@ def test_the_ledger_gains_three_context_rows() -> None:
     agent = build_inquest(model, load_bundle("INC-001"), Sink(Path(tempfile.mkdtemp())))
     rows = {r.id: r.value for r in inspect_defaults(model, agent)}
     # 18 after Chapter 4; Chapter 5 adds context.artifacts_route and
-    # context.checkpointer.
-    assert len(rows) == 20
+    # context.checkpointer; Chapter 6 context.read_framing and
+    # context.write_provenance.
+    assert len(rows) == 22
     assert rows["context.read_page"] == "100 lines; clipped at 80,000 characters"
     assert rows["context.summarization_keep"].startswith("100,000 tokens")
     assert rows["context.overflow_fallback"].startswith("on")

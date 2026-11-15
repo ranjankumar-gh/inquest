@@ -80,6 +80,27 @@
   where: create_deep_agent(checkpointer=...)
   verdict: null
   evidence: null
+- id: context.read_framing
+  decision: context
+  default: read_file and a task result return content with no author and no
+    source
+  value: no envelope on all 5 agents
+  where: each agent's wrap_tool_call chain; inquest.provenance.ProvenanceMiddleware
+  verdict: override
+  evidence: the workspace provenance middleware, one instance on the main
+    and subagent lists (not the general-purpose subagent), the envelope on
+    every read and task result; QuarantineMiddleware an option inside it;
+    runs/ch06/relay.txt; runs/ch06/diff-workspace-provenance.jsonl; runs/ch06/diff-quarantine.jsonl;
+    runs/ch06/outcomes.txt
+- id: context.write_provenance
+  decision: context
+  default: 'nothing records who wrote a file: FileData holds content, encoding,
+    and two timestamps'
+  value: none on all 5 agents
+  where: deepagents.backends.protocol.FileData; inquest.provenance.ProvenanceMiddleware
+  verdict: override
+  evidence: the workspace provenance middleware, tags beside every write in
+    the tenant's provenance namespace; runs/ch06/relay.txt; runs/ch06/diff-workspace-provenance.jsonl
 - id: act.bundle_writable
   decision: act
   default: every file in state is writable by the agent

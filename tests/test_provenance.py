@@ -333,3 +333,63 @@ def test_the_variant_is_outside_the_scored_set_and_differs_only_at_line_138() ->
     assert {k: v for k, v in load_label("INC-014-L").items() if k != "id"} == {
         k: v for k, v in load_label("INC-014").items() if k != "id"
     }
+
+
+def test_the_ledger_reads_framing_and_provenance_per_agent(tmp_path: Path) -> None:
+    from inquest.agent import build_inquest
+    from inquest.diff import MODEL_ROWS, _provenance
+    from inquest.fixtures import load_bundle
+    from inquest.ledger import inspect_defaults
+    from inquest.tools import Sink
+    from tests.test_context import _model
+
+    model = _model()
+    bundle = load_bundle("INC-001")
+    rows = inspect_defaults(model, build_inquest(model, bundle, Sink(tmp_path)))
+    # 20 after Chapter 5; both new rows are harness rows: 17 harness, 5 model.
+    assert len(rows) == 22
+    assert sum(r.id not in MODEL_ROWS for r in rows) == 17
+    assert sum(r.id in MODEL_ROWS for r in rows) == 5
+    by_id = {r.id: r for r in rows}
+    assert by_id["context.read_framing"].value == "no envelope on all 5 agents"
+    assert by_id["context.write_provenance"].value == "none on all 5 agents"
+    assert "no author and no source" in by_id["context.read_framing"].default
+    assert (
+        "FileData holds content, encoding" in by_id["context.write_provenance"].default
+    )
+
+    # The arms, read the same way. The general-purpose subagent is built by the
+    # harness and takes neither list, so it holds no envelope and writes no tags.
+    for quarantine, framing in (
+        (False, "the provenance envelope"),
+        (True, "the provenance envelope, with quarantine"),
+    ):
+        main, sub = _provenance(quarantine)(model)
+        agent = build_inquest(
+            model, bundle, Sink(tmp_path), middleware=main, subagent_middleware=sub
+        )
+        arm = {r.id: r.value for r in inspect_defaults(model, agent)}
+        assert arm["context.read_framing"] == (
+            f"main: {framing}; general-purpose: no envelope; log-analyst: {framing}; "
+            f"deploy-historian: {framing}; metrics-reader: {framing}"
+        )
+        assert arm["context.write_provenance"].startswith(
+            "main: tags beside every write; general-purpose: none;"
+        )
+
+
+def test_the_committed_ledger_has_both_rows_overridden() -> None:
+    import yaml
+
+    rows = {
+        r["id"]: r
+        for r in yaml.safe_load(
+            (Path(__file__).parents[1] / "ledger.yml").read_text(encoding="utf-8")
+        )
+    }
+    assert len(rows) == 22
+    for row_id in ("context.read_framing", "context.write_provenance"):
+        assert rows[row_id]["verdict"] == "override"
+        assert "runs/ch06/" in rows[row_id]["evidence"]
+        assert not rows[row_id].get("stale")
+    assert "QuarantineMiddleware" in rows["context.read_framing"]["evidence"]

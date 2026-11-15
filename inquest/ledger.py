@@ -6,7 +6,8 @@ settings, plus the chat client's own retries and whether the graph has a complet
 check. Three rows (the bundle's writability, the subagents' tools, and execute's
 visibility) describe what this build sets; the inspector writes those, it does not
 read them. Chapter 5 reads the backend from the built graph, per agent, with the
-artifacts route and the checkpointer beside it. `VisibleTools` is a middleware that
+artifacts route and the checkpointer beside it. Chapter 6 reads each agent's
+tool-call wrappers for read framing and write provenance. `VisibleTools` is a middleware that
 records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
@@ -204,6 +205,22 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "create_deep_agent(checkpointer=...)",
         ),
         Row(
+            "context.read_framing",
+            "context",
+            "read_file and a task result return content with no author and no source",
+            _framing_value(agent),
+            "each agent's wrap_tool_call chain; inquest.provenance.ProvenanceMiddleware",
+        ),
+        Row(
+            "context.write_provenance",
+            "context",
+            "nothing records who wrote a file: FileData holds content, encoding, and "
+            "two timestamps",
+            _write_value(agent),
+            "deepagents.backends.protocol.FileData; "
+            "inquest.provenance.ProvenanceMiddleware",
+        ),
+        Row(
             "act.bundle_writable",
             "act",
             "every file in state is writable by the agent",
@@ -286,11 +303,9 @@ def _backend_value(agent: Any) -> str:
     one value when every agent holds the same kind, else one per agent."""
     from inquest.backends import describe, file_tool_backends
 
-    held = {name: describe(b) for name, b in file_tool_backends(agent).items()}
-    kinds = set(held.values())
-    if len(kinds) == 1:
-        return f"{kinds.pop()} on all {len(held)} agents"
-    return "; ".join(f"{name}: {kind}" for name, kind in held.items())
+    return _per_agent(
+        {name: describe(b) for name, b in file_tool_backends(agent).items()}
+    )
 
 
 def _artifacts_value(agent: Any) -> str:
@@ -312,6 +327,90 @@ def _artifacts_value(agent: Any) -> str:
     return (
         f"{root}/large_tool_results/, {root}/conversation_history/ on "
         f"{type(served).__name__}"
+    )
+
+
+def tool_wrappers(agent: Any) -> dict[str, list[AgentMiddleware]]:
+    """The middleware in each agent's wrap_tool_call chain, read from the built
+    graph (Chapter 6): the main agent's tool node, and each subagent's, reached
+    through the task tool."""
+    from inquest.backends import _tools
+
+    out = {"main": _wrappers(agent)}
+    task = _tools(agent).get("task")
+    for cell in getattr(getattr(task, "func", None), "__closure__", None) or ():
+        graphs = cell.cell_contents
+        if isinstance(graphs, dict):
+            for name, graph in graphs.items():
+                if hasattr(graph, "builder"):
+                    out[str(name)] = _wrappers(graph)
+    return out
+
+
+def _wrappers(graph: Any) -> list[AgentMiddleware]:
+    found: list[AgentMiddleware] = []
+    seen: set[int] = set()
+
+    def walk(fn: Any) -> None:
+        if id(fn) in seen:
+            return
+        seen.add(id(fn))
+        owner = getattr(fn, "__self__", None)
+        if isinstance(owner, AgentMiddleware) and owner not in found:
+            found.append(owner)
+        for cell in getattr(getattr(fn, "__func__", fn), "__closure__", None) or ():
+            try:
+                value = cell.cell_contents
+            except ValueError:  # an empty cell
+                continue
+            if isinstance(value, AgentMiddleware):
+                if value not in found:
+                    found.append(value)
+            elif callable(value):
+                walk(value)
+
+    wrap = getattr(graph.builder.nodes["tools"].runnable, "_wrap_tool_call", None)
+    if wrap is not None:
+        walk(wrap)
+    return found
+
+
+def _per_agent(held: dict[str, str]) -> str:
+    """One value when every agent holds the same, else one per agent."""
+    kinds = set(held.values())
+    if len(kinds) == 1:
+        return f"{kinds.pop()} on all {len(held)} agents"
+    return "; ".join(f"{name}: {kind}" for name, kind in held.items())
+
+
+def _guard(layers: list[AgentMiddleware]) -> Any:
+    from inquest.provenance import ProvenanceMiddleware
+
+    return next((m for m in layers if isinstance(m, ProvenanceMiddleware)), None)
+
+
+def _framing_value(agent: Any) -> str:
+    """What each agent's reads and task results arrive in (Chapter 6)."""
+    held = {}
+    for name, layers in tool_wrappers(agent).items():
+        guard = _guard(layers)
+        held[name] = (
+            "no envelope"
+            if guard is None
+            else "the provenance envelope, with quarantine"
+            if guard.quarantine
+            else "the provenance envelope"
+        )
+    return _per_agent(held)
+
+
+def _write_value(agent: Any) -> str:
+    """What records who wrote each agent's files (Chapter 6)."""
+    return _per_agent(
+        {
+            name: "none" if _guard(layers) is None else "tags beside every write"
+            for name, layers in tool_wrappers(agent).items()
+        }
     )
 
 
