@@ -1,0 +1,28 @@
+committed run files read: 26; claude-haiku-5-5 runs with a trajectory, warm-ups left out: 786 in 21 files
+== all of them: 786 runs
+dollars at cache rates by agent: log-analyst 51.5%, main 28.4%, metrics-reader 13.2%, deploy-historian 6.9% (total $8.9839)
+model calls per run, median: main 5, log-analyst 4, deploy-historian 2, metrics-reader 2
+log-analyst starts: 757; first call warm in 752 of 757; first-call prompt median 3641 tokens
+deploy-historian starts: 645; first call warm in 638 of 645; first-call prompt median 3684 tokens
+metrics-reader starts: 702; first call warm in 695 of 702; first-call prompt median 3565 tokens
+runs reaching the general-purpose subagent: 0
+main-agent calls to a subagent's own tool: 1258 in 494 runs (search_logs 975, query_metrics 103, list_deploys 96, list_changes 84)
+main-agent read_file calls 4053, grep 475, task 2104
+double read: 394 of 786 runs; reads by kind: log 1194, history 18, metric 179; runs with a log or metric double read: 391
+runs with no task call: 79, correct 56, median $0.003669; with one: 707, correct 487, median $0.010499; the no-task runs by incident, top five: INC-004 12, INC-006 12, INC-005 9, INC-016 9, INC-019 9
+== runs/ch07/baseline.jsonl: 60 runs
+dollars at cache rates by agent: log-analyst 43.2%, main 34.1%, metrics-reader 14.4%, deploy-historian 8.3% (total $0.5580)
+model calls per run, median: main 5, log-analyst 3, deploy-historian 2, metrics-reader 2
+log-analyst starts: 54; first call warm in 54 of 54; first-call prompt median 3623 tokens
+deploy-historian starts: 52; first call warm in 52 of 52; first-call prompt median 3686.5 tokens
+metrics-reader starts: 53; first call warm in 53 of 53; first-call prompt median 3558 tokens
+runs reaching the general-purpose subagent: 0
+main-agent calls to a subagent's own tool: 82 in 37 runs (search_logs 60, list_deploys 10, list_changes 8, query_metrics 4)
+main-agent read_file calls 307, grep 38, task 159
+double read: 40 of 60 runs; reads by kind: log 118, history 1, metric 16; runs with a log or metric double read: 40
+runs with no task call: 5, correct 2, median $0.004105; with one: 55, correct 38, median $0.009119; the no-task runs by incident, top five: INC-016 3, INC-004 1, INC-005 1
+subagent tool calls in runs/ch07/baseline.jsonl:
+  log-analyst tool calls: read_file 140, grep 124, search_logs 77, ls 17, glob 2
+  deploy-historian tool calls: list_deploys 113, read_file 59, list_changes 54, grep 9, ls 4
+  metrics-reader tool calls: query_metrics 218, read_file 76, ls 13, glob 3
+rule: a read is of a kind by its tool or path: search_logs or a path under logs/ is a log, list_deploys, list_changes or deploys.json/changes.json is history, query_metrics or a path under metrics/ is a metric. A double read is a main-agent read of a kind after that kind's owner has run in the same run (read arguments are recorded from Chapter 4 on; before that only the subagent tools count). A subagent start is a subagent's first call after a main-agent turn that called task; it is warm when that call read cached tokens.

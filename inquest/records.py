@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 from uuid import UUID
 
+from langchain.agents.middleware import AgentMiddleware
 from langchain_core.callbacks import BaseCallbackHandler
 
 RATES_DATE = "2026-11-13"
@@ -155,6 +156,35 @@ class Usage(BaseCallbackHandler):
             self.clips += 1
 
 
+class ReportsRecorder(AgentMiddleware):
+    """Chapter 8: the size of each subagent report as the main agent received it.
+
+    Put first on the main agent's list, so its wrap_tool_call is the outermost and
+    sees a task result after every inner layer (the provenance envelope included);
+    a tool callback's on_tool_end sees it before them. Records the subagent type
+    and the characters of the tool message, in the order the results came back."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.reports: list[dict[str, Any]] = []
+
+    def wrap_tool_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
+        result = handler(request)
+        call = request.tool_call
+        if call["name"] == "task":
+            from inquest.provenance import _text, _tool_message
+
+            msg = _tool_message(result)
+            args = call.get("args") or {}
+            self.reports.append(
+                {
+                    "subagent_type": str(args.get("subagent_type", "")),
+                    "chars": len(_text(msg)) if msg is not None else 0,
+                }
+            )
+        return result
+
+
 @dataclass
 class RunRecord:
     incident: str
@@ -200,6 +230,9 @@ class RunRecord:
     # Chapter 7: what the plan validator middleware did with each todo list (call,
     # agent, todos, verdict, rule); empty for an arm without it.
     plans: dict[str, Any] = field(default_factory=dict)
+    # Chapter 8: each task result's size as the main agent received it (subagent
+    # type, characters), in arrival order; empty for records before the change.
+    reports: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:
@@ -324,6 +357,29 @@ def append(path: Path, record: RunRecord) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(asdict(record)) + "\n")
+
+
+def repair(path: Path) -> int:
+    """Chapter 8 (--resume): drop a last line a killed run left half-written, so
+    the next append starts on a line of its own. Returns the lines dropped (0 or
+    1). A broken line anywhere else is not repaired: it raises when read."""
+    if not path.is_file():
+        return 0
+    data = path.read_bytes()
+    body = data.rstrip(b"\r\n")
+    if not body:
+        return 0
+    cut = body.rfind(b"\n") + 1  # where the last line starts (0: the only line)
+    try:
+        json.loads(body[cut:].decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        with path.open("r+b") as f:
+            f.truncate(cut)
+        return 1
+    if not data.endswith(b"\n"):
+        with path.open("ab") as f:
+            f.write(b"\n")
+    return 0
 
 
 def read(path: Path) -> list[dict[str, Any]]:

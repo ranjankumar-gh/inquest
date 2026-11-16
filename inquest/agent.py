@@ -87,27 +87,55 @@ def build_inquest(
     middleware: Sequence[AgentMiddleware] = (),
     subagent_middleware: Sequence[AgentMiddleware] = (),
     subagent_overrides: Mapping[str, Mapping[str, Any]] | None = None,
+    main_tools: str = "all",
+    general_purpose: bool = True,
+    delegate: bool = True,
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
     SUBAGENT_OVERRIDES adds keys to one subagent's spec by name (Chapter 6:
-    log-analyst's response_format)."""
+    log-analyst's response_format).
+
+    Chapter 8: MAIN_TOOLS="scoped" takes every tool a declared subagent holds off
+    the main agent (scope_main); the default keeps all of them.
+    GENERAL_PURPOSE=False disables the general-purpose subagent for this build
+    only (no_general_purpose). DELEGATE=False builds Inquest with no subagent at
+    all: no declared specs and no general-purpose subagent, so no task tool, and
+    the main prompt without its delegation sentence or its offer of subagents
+    (inline_prompt)."""
+    from inquest.delegate import inline_prompt, no_general_purpose, scope_main
+
     reads = read_tools(bundle)
     subagents: list[SubAgent] = []
-    for spec in SUBAGENTS:
+    for spec in SUBAGENTS if delegate else []:
         s = dict(spec, tools=[reads[name] for name in spec["tools"]])
         s.update((subagent_overrides or {}).get(spec["name"], {}))
         if subagent_middleware:
             s["middleware"] = list(subagent_middleware)
         subagents.append(cast(SubAgent, s))
-    return create_deep_agent(
-        model=model,
-        tools=[*reads.values(), *action_tools(sink).values()],
-        system_prompt=MAIN_PROMPT,
-        subagents=subagents,
-        middleware=list(middleware),
-        **overrides,
-    )
+    tools = [*reads.values(), *action_tools(sink).values()]
+    if main_tools == "scoped":
+        tools = scope_main(tools, subagents)
+    elif main_tools != "all":
+        raise ValueError(f"main_tools is 'all' or 'scoped', not {main_tools!r}")
+    if general_purpose and delegate:
+        return create_deep_agent(
+            model=model,
+            tools=tools,
+            system_prompt=MAIN_PROMPT,
+            subagents=subagents,
+            middleware=list(middleware),
+            **overrides,
+        )
+    with no_general_purpose(model):
+        return create_deep_agent(
+            model=model,
+            tools=tools,
+            system_prompt=MAIN_PROMPT if delegate else inline_prompt(),
+            subagents=subagents,
+            middleware=list(middleware),
+            **overrides,
+        )
 
 
 def initial_state(incident: str, bundle: Mapping[str, str]) -> dict[str, Any]:

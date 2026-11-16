@@ -448,6 +448,19 @@ ARMS: dict[str, Arm] = {
     "plan-validator": Arm(
         "plan-validator", context=_planning(validate=True), routes="backend_routes.yml",
     ),
+    # Chapter 8, on workspace-provenance: the main agent without the tools its
+    # declared subagents hold (deepagents issue #146's fix). The general-purpose
+    # subagent inherits the main list, so it loses them too.
+    "scoped-main": Arm(
+        "scoped-main", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides={"main_tools": "scoped"},
+    ),
+    # Chapter 8, on workspace-provenance: no subagent at all, so no task tool; the
+    # main prompt loses its delegation sentence and its offer of subagents.
+    "inline": Arm(
+        "inline", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides={"delegate": False},
+    ),
 }
 
 
@@ -482,6 +495,38 @@ def check_ceiling(
     return estimate
 
 
+RunKey = tuple[str, int, str, str, str]
+
+
+def run_key(record: Mapping[str, Any]) -> RunKey:
+    """What identifies one planned run in an output file: incident, repeat, label,
+    the configuration it measured, and its tenant."""
+    return (
+        str(record["incident"]),
+        int(record["repeat"]),
+        str(record["arm"]),
+        str((record.get("fingerprint") or {}).get("arm", "")),
+        str(record.get("tenant", "halyard")),
+    )
+
+
+def recorded(out: Path) -> dict[RunKey, list[dict[str, Any]]]:
+    """Chapter 8 (--resume): the runs already in OUT, by run_key, in file order."""
+    from inquest.records import read
+
+    done: dict[RunKey, list[dict[str, Any]]] = {}
+    if out.is_file():
+        for r in read(out):
+            done.setdefault(run_key(r), []).append(r)
+    return done
+
+
+def finished(prior: Sequence[Mapping[str, Any]]) -> bool:
+    """A planned run is finished once it has a record without an error, or two
+    failed attempts (a failed run is rerun once, never more)."""
+    return any(not r.get("error") for r in prior) or len(prior) >= 2
+
+
 def run_arm(
     make_model: Callable[[], BaseChatModel],
     model_name: str,
@@ -494,19 +539,34 @@ def run_arm(
     budget_path: Path | None = budget.BUDGET,
     tenant: str = "halyard",
     stores: Any = None,
+    resume: bool = False,
 ) -> list[dict[str, Any]]:
     """Run ARM over INCIDENTS for each repeat number in REPEATS, appending each run
     to OUT. A failed run is kept, excluded from scores, and rerun once. An arm with
-    a routing map runs every incident over STORES (Chapter 5)."""
+    a routing map runs every incident over STORES (Chapter 5).
+
+    Chapter 8: with RESUME, a run already finished in OUT (same incident, repeat,
+    label, configuration and tenant) is not run again, and its records are
+    returned as if it had just run; a run with one failed attempt gets its one
+    rerun. So a resumed command ends with the same set of runs as one that was
+    never stopped."""
     from dataclasses import asdict
 
     from inquest.records import append
     from inquest.run import run_incident
 
-    records = []
+    done = recorded(out) if resume else {}
+    records: list[dict[str, Any]] = []
     for incident in incidents:
         for repeat in repeats:
-            for attempt in (1, 2):
+            key = (incident, repeat, label or arm.name, arm.name, tenant)
+            prior = done.get(key, [])
+            records += prior
+            if finished(prior):
+                print(f"{incident} {label or arm.name} r{repeat}: already in "
+                      f"{out.name}, not rerun (--resume)", flush=True)
+                continue
+            for attempt in range(len(prior) + 1, 3):
                 record = run_incident(
                     make_model,
                     model_name,
@@ -607,6 +667,7 @@ def run_diff(
     ceiling: float = CEILING_USD,
     budget_path: Path | None = budget.BUDGET,
     stores: Any = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Run ARM against a cached BASELINE on the same model, and compare.
 
@@ -623,8 +684,13 @@ def run_diff(
     provider moved under the same model tag). Incidents inside the
     floor after REPEATS get one more repeat when THIRD_INSIDE. The result's
     `sentinel` key holds the calibration and the count.
+
+    Chapter 8: with RESUME, the same command picks up where a stopped one left
+    off. A half-written last line is dropped, the warm-up runs again (it writes the
+    cache the stop let expire), and every sentinel and arm run already finished in
+    OUT is kept, not rerun. The result's `resumed` key counts what was kept.
     """
-    from inquest.records import WARMUP, scored
+    from inquest.records import WARMUP, repair, scored
 
     base = scored([r for r in baseline if r["model"] == model_name])
     base_arm = ARMS[_config(base, "baseline")["arm"]]
@@ -633,10 +699,17 @@ def run_diff(
         for i in incidents
     }
     per_run = statistics.median(per_incident.values()) if per_incident else 0.0
-    planned = (
+    repaired = repair(out) if resume else 0
+    kept = {
+        key for key, rs in (recorded(out) if resume else {}).items()
+        if key[2] in ("sentinel", arm.name) and finished(rs)
+    }
+    planned = max(
         len(incidents) * (repeats + (1 if third_inside else 0))
         + len(sentinels)
         + (1 if warmup else 0)
+        - len(kept),
+        1 if warmup else 0,
     )
     check_ceiling(planned, per_run, spent, ceiling)
     if budget_path is not None:
@@ -664,7 +737,7 @@ def run_diff(
     if sentinels:
         sentinel = run_arm(
             make_model, model_name, base_arm, out, sentinels, [1],
-            label="sentinel", budget_path=budget_path,
+            label="sentinel", budget_path=budget_path, resume=resume,
         )
         check = compare(base, sentinel, floor)
         moved = [r["incident"] for r in check["rows"] if not r["inside"]]
@@ -689,17 +762,19 @@ def run_diff(
             )
     records = run_arm(
         make_model, model_name, arm, out, incidents, range(1, repeats + 1),
-        budget_path=budget_path, stores=stores,
+        budget_path=budget_path, stores=stores, resume=resume,
     )
     result = compare(base, records, floor)
     if third_inside:
         inside = [r["incident"] for r in result["rows"] if r.get("inside")]
         records += run_arm(
             make_model, model_name, arm, out, inside, [repeats + 1],
-            budget_path=budget_path, stores=stores,
+            budget_path=budget_path, stores=stores, resume=resume,
         )
         result = compare(base, records, floor)
     result["sentinel"] = gate
+    if resume:
+        result["resumed"] = {"kept": len(kept), "repaired": repaired}
     return result
 
 

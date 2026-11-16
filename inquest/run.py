@@ -20,7 +20,7 @@ from inquest.diff import READER, fingerprint
 from inquest.measure import retry
 from inquest.fixtures import load_bundle, load_label
 from inquest.oracle import parse_report, score
-from inquest.records import RunRecord, Usage, price
+from inquest.records import ReportsRecorder, RunRecord, Usage, price
 from inquest.tools import Sink
 from inquest.watchdog import LIMITS, Watchdog, guarded
 
@@ -96,11 +96,15 @@ def run_incident(
         # Chapter 5: and the run's backend, which the harness does not rebind.
         main, sub = context(model, backend)
         middleware, subagent_middleware = [*middleware, *main], [*subagent_middleware, *sub]
+    # Chapter 8: the report recorder, outermost on the main agent's list. Like the
+    # retry it is the measurement harness's, not the arm's, so it is not in the
+    # fingerprint, and it reads what a task result is without changing it.
+    reports = ReportsRecorder()
     agent = build_inquest(
         model,
         bundle,
         sink,
-        middleware=[*harness, *middleware],
+        middleware=[*harness, reports, *middleware],
         subagent_middleware=[*harness, *subagent_middleware],
         subagent_overrides=subagent_overrides,
         **overrides,
@@ -198,6 +202,7 @@ def run_incident(
         sink_lines=sink.lines(),
         provenance=_provenance([*middleware, *subagent_middleware]),
         plans=_plans([*middleware, *subagent_middleware]),
+        reports=list(reports.reports),
     )
     # The cost meter prices the record call by call, cache tokens included.
     record.cost_usd = price(asdict(record))

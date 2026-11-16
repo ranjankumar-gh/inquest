@@ -17,6 +17,10 @@ inquest diff --arm backend-routes --seed brightwater ...
 inquest census-plan                  (Chapter 7: what Inquest did without a plan)
 inquest drill --plan                 (Chapter 7: the plan drill and its controls)
 inquest plans runs/ch07/x.jsonl      (Chapter 7: uptake, refusals, the plan score)
+inquest census-delegate              (Chapter 8: delegation in the committed records)
+inquest drill --delegate             (Chapter 8: the delegation drill and its controls)
+inquest cost-sheet runs/ch08/x.jsonl (Chapter 8: the subagent cost sheet)
+inquest batch|diff ... --resume      (Chapter 8: pick up a stopped command)
 """
 
 from __future__ import annotations
@@ -37,6 +41,10 @@ DEFAULT_MODEL = "claude-haiku-5-5"
 # What --incidents all leaves out unless --exclude says otherwise (Chapter 4's).
 EXCLUDE = "INC-013"
 EXCLUDE_HELP = "comma-separated IDs to leave out; '' keeps all 20"
+RESUME_HELP = (
+    "Chapter 8: pick up a stopped command with the same --out: runs already "
+    "finished there are kept, not rerun; the warm-up runs again"
+)
 
 
 KEY_VAR = "INQUEST_ANTHROPIC_API_KEY"
@@ -126,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--per-run", type=float, default=None)
     ba.add_argument("--warmup", default=None,
                     help="one unscored warm-up run on this incident first")
+    ba.add_argument("--resume", action="store_true", help=RESUME_HELP)
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -156,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--seed-repeats", type=int, default=2)
     d.add_argument("--tenants-out", default=None,
                    help="Chapter 5: the live drill and the census, as text")
+    d.add_argument("--resume", action="store_true", help=RESUME_HELP)
     sc = sub.add_parser("scorecard")
     sc.add_argument("files", nargs="+")
     sc.add_argument("--json", action="store_true", help="the full card as JSON")
@@ -185,6 +195,9 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--plan", action="store_true",
                     help="Chapter 7: the plan drill, each case on the default, the "
                     "validator and each negative control, and the summary case")
+    dr.add_argument("--delegate", action="store_true",
+                    help="Chapter 8: the delegation drill, each override and each "
+                    "negative control, and the per-spec model= key")
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
@@ -207,6 +220,11 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("--arm", default=None, help="only this arm's runs (default: each arm in turn)")
     pl.add_argument("--marker", default=None, help="the payload's marker token")
     pl.add_argument("--out", default=None, help="also write the printout here")
+    cd = sub.add_parser("census-delegate", help="Chapter 8: delegation in the committed records")
+    cd.add_argument("--out", default=None, help="also write the printout here")
+    cs = sub.add_parser("cost-sheet", help="Chapter 8: the subagent cost sheet, offline")
+    cs.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm's runs")
+    cs.add_argument("--out", default=None, help="also write the printout here")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -263,27 +281,46 @@ def main(argv: list[str] | None = None) -> int:
         for name, sheet in write_worksheets(Path(args.out)).items():
             print(f"{name}: {sheet['outcome']}")
     elif args.cmd == "batch":
-        from inquest.diff import ARMS, chapter_spent, check_ceiling, run_arm
+        from inquest.diff import (
+            ARMS,
+            chapter_spent,
+            check_ceiling,
+            finished,
+            recorded,
+            run_arm,
+        )
+        from inquest.records import repair
 
         incidents = _incidents(args.incidents, args.exclude)
         per_run = args.per_run if args.per_run is not None else _per_run(args.model)
-        planned = len(incidents) * args.repeats
+        out, label = Path(args.out), args.label or args.arm
+        repaired = repair(out) if args.resume else 0
+        kept = sum(
+            1 for key, rs in (recorded(out) if args.resume else {}).items()
+            if key[0] in incidents and key[2] == label and key[3] == args.arm
+            and 1 <= key[1] <= args.repeats and finished(rs)
+        )
+        planned = len(incidents) * args.repeats - kept
         spent = chapter_spent(Path(args.chapter_dir))
         estimate = check_ceiling(planned, per_run, spent, args.ceiling)
         print(f"{planned} runs, estimate ${estimate:.2f}, chapter spent ${spent:.2f}")
+        if args.resume:
+            print(f"resumed: {kept} runs already in {out} kept; "
+                  f"{repaired} half-written line dropped")
         if args.warmup:
             from inquest.records import WARMUP
 
             run_arm(model_factory(args.model), args.model, ARMS[args.arm],
-                    Path(args.out), [args.warmup], [0], label=WARMUP)
+                    out, [args.warmup], [0], label=WARMUP)
         run_arm(
             model_factory(args.model),
             args.model,
             ARMS[args.arm],
-            Path(args.out),
+            out,
             incidents,
             range(1, args.repeats + 1),
             label=args.label,
+            resume=args.resume,
         )
     elif args.cmd == "diff":
         from inquest.diff import (
@@ -307,6 +344,8 @@ def main(argv: list[str] | None = None) -> int:
         aa = [r for f in args.floor_from for r in read(Path(f))] if args.floor_from else cache
         aa = [r for r in aa if r["model"] == args.model]
         out = Path(args.out or Path(args.chapter_dir) / f"{args.arm}.jsonl")
+        if args.resume and args.seed:
+            raise SystemExit("--resume does not resume a seeded diff: its stores live in memory")
         stores = _seed_tenant(args, out) if args.seed else None
         try:
             result = run_diff(
@@ -323,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
                 spent=chapter_spent(Path(args.chapter_dir)),
                 ceiling=args.ceiling,
                 stores=stores,
+                resume=args.resume,
             )
         except StaleBaseline as stale:
             _emit(_sentinel_lines(stale.check) + [f"{type(stale).__name__}: {stale}"],
@@ -330,6 +370,11 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         arm_runs = [r for r in read(out) if r["arm"] == args.arm]
         lines = _sentinel_lines(result.get("sentinel") or {})
+        if "resumed" in result:
+            lines.append(
+                f"resumed: {result['resumed']['kept']} runs already in {out} kept; "
+                f"{result['resumed']['repaired']} half-written line dropped"
+            )
         lines += _diff_table(result).splitlines()
         lines += _grade_lines(grade_compare(result, cache, arm_runs, aa))
         _emit(lines, args.table_out)
@@ -379,6 +424,24 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.plan import drill_lines, reach_lines
 
         _emit(reach_lines() + drill_lines(), args.out)
+    elif args.cmd == "drill" and args.delegate:
+        from inquest.delegate import drill_lines as delegate_lines
+
+        _emit(delegate_lines(), args.out)
+    elif args.cmd == "census-delegate":
+        from inquest.cost import census_delegate
+
+        _emit(census_delegate(), args.out)
+    elif args.cmd == "cost-sheet":
+        from inquest.cost import sheet_lines
+        from inquest.records import read
+
+        _need([spec.partition("@")[0] for spec in args.files])
+        lines = []
+        for spec in args.files:
+            f, _, arm = spec.partition("@")
+            lines += sheet_lines(spec, [r for r in read(Path(f)) if not arm or r["arm"] == arm])
+        _emit(lines, args.out)
     elif args.cmd == "census-plan":
         from inquest.plan import census_plan
 
