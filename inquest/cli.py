@@ -177,9 +177,17 @@ def main(argv: list[str] | None = None) -> int:
     rs = sub.add_parser("rescore")
     rs.add_argument("file")
     bu = sub.add_parser("budget", help="the context budget profile (Chapter 4)")
-    bu.add_argument("files", nargs="*", help="run records to profile")
+    bu.add_argument(
+        "files", nargs="*", help="run records to profile; FILE@ARM keeps one arm's runs"
+    )
     bu.add_argument("--model", default=DEFAULT_MODEL)
     bu.add_argument("--declared", default=None, help="a context_budget.yml to show")
+    bu.add_argument(
+        "--against",
+        default=None,
+        help="measure against this context_budget.yml, per agent group, in place "
+        "of the default budget (the profile the runs' arm loaded)",
+    )
     bu.add_argument(
         "--count-tokens",
         default="",
@@ -693,6 +701,7 @@ def _budget_report(args: Any) -> list[str]:
         default_budget,
         fired,
         load_budget,
+        profile_against,
         profile_runs,
     )
     from inquest.records import read, scored
@@ -719,12 +728,26 @@ def _budget_report(args: Any) -> list[str]:
         lines.append(f"declared budget ({args.declared}):")
         for b in load_budget(model, args.model, Path(args.declared)).values():
             lines += show(b)
-    records = [r for f in args.files for r in read(Path(f)) if r["model"] == args.model]
+    records = []
+    for spec in args.files:
+        f, _, arm = spec.partition("@")
+        records += [
+            r for r in read(Path(f))
+            if r["model"] == args.model and (not arm or r["arm"] == arm)
+        ]
+    if args.against:
+        lines.append(f"measured against ({args.against}):")
+        for b in load_budget(model, args.model, Path(args.against)).values():
+            lines += show(b)
     if records:
-        lines.append(
-            f"measured, {len(scored(records))} scored runs, against the default budget:"
+        against = f"the budget in {args.against}" if args.against else "the default budget"
+        lines.append(f"measured, {len(scored(records))} scored runs, against {against}:")
+        profiles = (
+            profile_against(records, load_budget(model, args.model, Path(args.against)))
+            if args.against
+            else profile_runs(records, base)
         )
-        for a in profile_runs(records, base).values():
+        for a in profiles.values():
             lines.append(
                 f"  {a.agent:<17} calls {a.calls:>5}  largest {a.largest_prompt:>7,}  "
                 f"to billed window {a.to_billed_window:>8,}  to trigger "

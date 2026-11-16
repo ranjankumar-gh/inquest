@@ -220,6 +220,20 @@ def profile_runs(
     return out
 
 
+def profile_against(
+    records: Iterable[dict[str, Any]], budgets: Mapping[str, ContextBudget]
+) -> dict[str, AgentProfile]:
+    """profile_runs against a declared budget per agent group: `main` for the main
+    agent and the general-purpose subagent, which inherits its list, and
+    `subagents` for every declared subagent."""
+    rs = list(records)
+    main = profile_runs(rs, budgets["main"])
+    sub = profile_runs(rs, budgets["subagents"])
+    return {
+        a: (main if a in ("main", "general-purpose") else sub)[a] for a in sorted(main)
+    }
+
+
 def fired(records: Iterable[dict[str, Any]]) -> dict[str, int]:
     """How often the context layer acted across RECORDS."""
     from inquest.records import scored

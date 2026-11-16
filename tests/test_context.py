@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from inquest.context import (
     chars_per_token,
     default_budget,
     load_budget,
+    profile_against,
     profile_runs,
 )
 from inquest.fixtures import load_bundle
@@ -165,6 +167,21 @@ def test_profile_and_ratio_read_records_and_counts() -> None:
     assert p["main"].largest_prompt == 7_000 and p["main"].growth_median == 2_000
     assert p["log-analyst"].to_billed_window == 91_000
     assert chars_per_token({"a": "x" * 200}, lambda t: 100) == {"a": 2.0}
+
+
+def test_runs_are_measured_against_the_budget_their_arm_loaded() -> None:
+    budgets = load_budget(_model(), "claude-haiku-5-5", BUDGET_FILE)
+    budgets["subagents"] = replace(budgets["subagents"], trigger=("tokens", 50_000))
+    records = [{"arm": "a", "trajectory": [
+        {"agent": "main", "input_tokens": 69_282},
+        {"agent": "general-purpose", "input_tokens": 1_000},
+        {"agent": "log-analyst", "input_tokens": 9_000},
+    ]}]
+    p = profile_against(records, budgets)
+    # main and the general-purpose subagent against `main`, 70,000 in the file;
+    # a declared subagent against `subagents`.
+    assert p["main"].to_trigger == 718 and p["general-purpose"].to_trigger == 69_000
+    assert p["log-analyst"].to_trigger == 41_000
 
 
 def test_the_ledger_gains_three_context_rows() -> None:
