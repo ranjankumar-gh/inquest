@@ -1,0 +1,11 @@
+default budget:
+[every agent] window 1,000,000; billed window 100,000
+  read_file page 100 lines; clipped at 80,000 chars
+  offload over 20,000 tokens by len(text) / 4 (80,000 chars)
+  summarize at 850,000, keep 100,000 (fraction/fraction), by count_tokens_approximately (3.3 chars a token, usage-scaled)
+measured, 60 scored runs, against the default budget:
+  deploy-historian  calls   116  largest  25,929  to billed window   74,071  to trigger  824,071  over billed window 0  growth median 515 p95 2,828
+  log-analyst       calls   200  largest  56,545  to billed window   43,455  to trigger  793,455  over billed window 0  growth median 5,042 p95 25,509
+  main              calls   296  largest  62,118  to billed window   37,882  to trigger  787,882  over billed window 0  growth median 1,240 p95 7,099
+  metrics-reader    calls   147  largest  11,713  to billed window   88,287  to trigger  838,287  over billed window 0  growth median 2,176 p95 5,675
+  fired: 0 offloads, 0 summaries, 0 clipped reads, in 0 of 60 runs

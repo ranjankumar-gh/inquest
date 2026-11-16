@@ -209,7 +209,7 @@ def model_of(graph: Any) -> BaseChatModel | None:
     return found if isinstance(found, BaseChatModel) else None
 
 
-# ---- the ledger values (read per agent; the rows are added after the last run) --
+# ---- the ledger values, read per agent by inquest.ledger.inspect_defaults --------
 
 
 def _per_agent(held: dict[str, str]) -> str:

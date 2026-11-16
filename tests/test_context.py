@@ -175,8 +175,9 @@ def test_the_ledger_gains_three_context_rows() -> None:
     rows = {r.id: r.value for r in inspect_defaults(model, agent)}
     # 18 after Chapter 4; Chapter 5 adds context.artifacts_route and
     # context.checkpointer; Chapter 6 context.read_framing and
-    # context.write_provenance; Chapter 7 plan.todo_validation.
-    assert len(rows) == 23
+    # context.write_provenance; Chapter 7 plan.todo_validation; Chapter 8
+    # delegate.main_tools and delegate.subagent_model.
+    assert len(rows) == 25
     assert rows["context.read_page"] == "100 lines; clipped at 80,000 characters"
     assert rows["context.summarization_keep"].startswith("100,000 tokens")
     assert rows["context.overflow_fallback"].startswith("on")

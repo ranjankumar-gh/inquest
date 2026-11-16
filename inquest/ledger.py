@@ -3,12 +3,13 @@
 Two halves. `inspect_defaults` reads what is fixed before a run: the model's profile,
 the compiled agent's config and registered tools, and deepagents' own default
 settings, plus the chat client's own retries and whether the graph has a completion
-check. Three rows (the bundle's writability, the subagents' tools, and execute's
-visibility) describe what this build sets; the inspector writes those, it does not
-read them. Chapter 5 reads the backend from the built graph, per agent, with the
-artifacts route and the checkpointer beside it. Chapter 6 reads each agent's
-tool-call wrappers for read framing and write provenance, and Chapter 7 what
-checks a todo list on each agent. `VisibleTools` is a middleware that
+check. Two rows (the bundle's writability and execute's visibility) describe what
+this build sets; the inspector writes those, it does not read them. Chapter 5 reads
+the backend from the built graph, per agent, with the artifacts route and the
+checkpointer beside it. Chapter 6 reads each agent's tool-call wrappers for read
+framing and write provenance, Chapter 7 what checks a todo list on each agent, and
+Chapter 8 each agent's tools and model (inquest.delegate). `VisibleTools` is a
+middleware that
 records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
@@ -102,6 +103,13 @@ def client_retries(model: BaseChatModel) -> str:
 def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
     """The defaults this build depends on, with their values for this model and this
     build."""
+    from inquest.delegate import (
+        general_purpose_value,
+        main_tools_value,
+        subagent_model_value,
+        subagent_tools_value,
+    )
+
     profile = model.profile if isinstance(model.profile, dict) else {}
     window = profile.get("max_input_tokens")
     summ = compute_summarization_defaults(model)
@@ -246,15 +254,31 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "delegate.general_purpose_subagent",
             "delegate",
             "a general-purpose subagent is added automatically",
-            "present" if "general-purpose" in _task_description(agent) else "absent",
-            "SubAgentMiddleware",
+            general_purpose_value(agent),
+            "SubAgentMiddleware; GeneralPurposeSubagentProfile(enabled=...)",
         ),
         Row(
             "delegate.subagent_tools",
             "delegate",
             "every subagent also receives the filesystem tools",
-            "filesystem tools added to every subagent",
+            subagent_tools_value(agent),
             "create_deep_agent subagent default middleware",
+        ),
+        # Chapter 8: who holds the delegated tools, and which model each subagent runs.
+        Row(
+            "delegate.main_tools",
+            "delegate",
+            "the main agent holds every tool passed in tools=, its subagents' tools "
+            "included",
+            main_tools_value(agent),
+            "create_deep_agent(tools=...); inquest.delegate.scope_main",
+        ),
+        Row(
+            "delegate.subagent_model",
+            "delegate",
+            "every subagent runs the main agent's model unless its spec names one",
+            subagent_model_value(agent),
+            "SubAgent spec model=; create_deep_agent(model=...)",
         ),
         Row(
             "act.registered_tools",

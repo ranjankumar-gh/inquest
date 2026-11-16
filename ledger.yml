@@ -132,17 +132,46 @@
 - id: delegate.general_purpose_subagent
   decision: delegate
   default: a general-purpose subagent is added automatically
-  value: present
-  where: SubAgentMiddleware
-  verdict: null
-  evidence: null
+  value: present, 15 tools
+  where: SubAgentMiddleware; GeneralPurposeSubagentProfile(enabled=...)
+  verdict: override
+  evidence: 'absent: GeneralPurposeSubagentProfile(enabled=False) registered
+    around the build (no_general_purpose), on any build with declared subagents;
+    reached in 0 of 786 committed runs and 0 of the fresh baseline''s 60;
+    runs/ch08/delegate-drill.txt; runs/ch08/delegate-census.txt; runs/ch08/baseline.jsonl;
+    not run live'
 - id: delegate.subagent_tools
   decision: delegate
   default: every subagent also receives the filesystem tools
-  value: filesystem tools added to every subagent
+  value: 'general-purpose: filesystem tools + 7 more; log-analyst: filesystem
+    tools + 1 more; deploy-historian: filesystem tools + 2 more; metrics-reader:
+    filesystem tools + 1 more'
   where: create_deep_agent subagent default middleware
-  verdict: null
-  evidence: null
+  verdict: keep
+  evidence: the subagents do most of their reading with the filesystem tools
+    (log-analyst read_file 140, grep 124, search_logs 77 on Chapter 7's baseline);
+    runs/ch08/delegate-census.txt; no arm run
+- id: delegate.main_tools
+  decision: delegate
+  default: the main agent holds every tool passed in tools=, its subagents'
+    tools included
+  value: main holds list_changes, list_deploys, query_metrics, search_logs
+  where: create_deep_agent(tools=...); inquest.delegate.scope_main
+  verdict: override
+  evidence: 'scope_main (build_inquest main_tools="scoped"): the main agent
+    keeps the file tools, task and the actions; no flip, medium and hard inside
+    the resolvable effect; 16% more at cache rates; runs/ch08/baseline.jsonl;
+    runs/ch08/diff-scoped-main.jsonl; runs/ch08/cost-sheet.txt'
+- id: delegate.subagent_model
+  decision: delegate
+  default: every subagent runs the main agent's model unless its spec names
+    one
+  value: main's model on all 4 agents
+  where: SubAgent spec model=; create_deep_agent(model=...)
+  verdict: keep
+  evidence: no cheaper model in this book to measure against; the model= case
+    in runs/ch08/delegate-drill.txt shows the override brings that model's
+    harness profile; not run live
 - id: act.registered_tools
   decision: act
   default: file tools and execute on every agent; task on the main agent only

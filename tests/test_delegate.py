@@ -127,6 +127,68 @@ def test_the_book_model_has_no_built_in_harness_profile() -> None:
     assert "anthropic" not in registry._HARNESS_PROFILES
 
 
+def test_the_ledger_reads_the_four_delegate_rows_per_build(tmp_path: Path) -> None:
+    from inquest.diff import MODEL_ROWS
+    from inquest.ledger import inspect_defaults
+
+    model = scripted(_report())
+
+    def rows(name: str, **kw: Any) -> dict[str, str]:
+        built = _built(tmp_path / name, **kw)
+        return {
+            r.id: r.value
+            for r in inspect_defaults(model, built)
+            if r.id.startswith("delegate.")
+        }
+
+    default = rows("default")
+    assert set(default) == {
+        "delegate.general_purpose_subagent",
+        "delegate.subagent_tools",
+        "delegate.main_tools",
+        "delegate.subagent_model",
+    }
+    assert not set(default) & MODEL_ROWS
+    assert default["delegate.general_purpose_subagent"] == "present, 15 tools"
+    assert default["delegate.main_tools"] == (
+        "main holds list_changes, list_deploys, query_metrics, search_logs"
+    )
+    assert default["delegate.subagent_model"] == "main's model on all 4 agents"
+    assert "log-analyst: filesystem tools + 1 more" in default["delegate.subagent_tools"]
+    scoped = rows("scoped", main_tools="scoped")
+    assert scoped["delegate.main_tools"] == "no overlap"
+    assert scoped["delegate.general_purpose_subagent"] == "present, 11 tools"
+    assert rows("no-gp", general_purpose=False)[
+        "delegate.general_purpose_subagent"
+    ] == "absent"
+    assert rows("inline", delegate=False) == {
+        "delegate.general_purpose_subagent": "absent",
+        "delegate.subagent_tools": "no subagents",
+        "delegate.main_tools": "no overlap",
+        "delegate.subagent_model": "no subagents",
+    }
+
+
+def test_the_committed_ledger_has_the_four_delegate_rows_decided() -> None:
+    import yaml
+
+    rows = {
+        r["id"]: r
+        for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
+    }
+    assert len(rows) == 25
+    verdicts = {
+        "delegate.general_purpose_subagent": "override",
+        "delegate.subagent_tools": "keep",
+        "delegate.main_tools": "override",
+        "delegate.subagent_model": "keep",
+    }
+    for row_id, verdict in verdicts.items():
+        assert rows[row_id]["verdict"] == verdict, row_id
+        assert "runs/ch08/" in rows[row_id]["evidence"]
+        assert not rows[row_id].get("stale")
+
+
 # ---- the drill ----------------------------------------------------------------
 
 
