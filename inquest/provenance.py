@@ -299,6 +299,20 @@ def _failed(text: str) -> bool:
     return bool(_NOT_FOUND.match(text))
 
 
+def _lines(m: re.Match[str] | None) -> set[int]:
+    """The line numbers a read_file header names."""
+    return set(range(int(m.group(1)), int(m.group(2)) + 1)) if m else set()
+
+
+def _grep_header(line: str) -> str:
+    return line.split(":")[0].strip()
+
+
+def _grep_headers(text: str) -> list[str]:
+    """The file header of each block of grep output, in order."""
+    return [_grep_header(x) for x in text.splitlines() if x.startswith("/")]
+
+
 class ProvenanceMiddleware(AgentMiddleware):
     """Tags on write, beside the file; the envelope on every read and every
     subagent report; the sources behind every action. Put one instance on every
@@ -350,6 +364,27 @@ class ProvenanceMiddleware(AgentMiddleware):
                 self.policy.tag_namespace(_tenant(request)), tag["path"], dict(tag)
             )
 
+    # Chapter 9: the async twins. On a langgraph dev server the store is a
+    # BatchedStore, which refuses a synchronous call on the event loop it serves,
+    # so the async hook reaches the store only through these.
+
+    async def aget_tag(self, request: Any, path: str) -> Tag | None:
+        store = self._store(request)
+        if store is None:
+            return self.tags.get(path)
+        item = await store.aget(self.policy.tag_namespace(_tenant(request)), path)
+        return item.value if item is not None else None
+
+    async def aput_tag(self, request: Any, tag: Tag) -> None:
+        self.counts["tags"] += 1
+        store = self._store(request)
+        if store is None:
+            self.tags[tag["path"]] = tag
+        else:
+            await store.aput(
+                self.policy.tag_namespace(_tenant(request)), tag["path"], dict(tag)
+            )
+
     # -- what a read carries --
 
     def _sources_of(
@@ -359,20 +394,43 @@ class ProvenanceMiddleware(AgentMiddleware):
         if _under(path, self.policy.untrusted):
             return {path: lines}, "incident bundle (external)"
         tag = self.get_tag(request, path)
-        if tag is None and _under(
+        harness = self._harness_tag(path, tag)
+        if harness is not None:
+            tag = harness
+            self.put_tag(request, tag)
+        return self._sources_from(path, tag)
+
+    async def _asources_of(
+        self, request: Any, path: str, lines: set[int]
+    ) -> tuple[Sources, str]:
+        """`_sources_of` on the async path, through the store's async API."""
+        if _under(path, self.policy.untrusted):
+            return {path: lines}, "incident bundle (external)"
+        tag = await self.aget_tag(request, path)
+        harness = self._harness_tag(path, tag)
+        if harness is not None:
+            tag = harness
+            await self.aput_tag(request, tag)
+        return self._sources_from(path, tag)
+
+    def _harness_tag(self, path: str, tag: Tag | None) -> Tag | None:
+        """The tag to put on an untagged artifact the harness wrote, else None."""
+        if tag is not None or not _under(
             path, (self.policy.artifacts_root.rstrip("/") + "/",)
         ):
-            # The harness writes offloads and history outside any tool call. Tag them
-            # when first read, from everything every agent had read: it overstates
-            # and never understates.
-            tag = Tag(
-                path=path,
-                author="harness",
-                derived_from=render(derive(*self.taint.values())),
-                kind="text",
-                run=self.run,
-            )
-            self.put_tag(request, tag)
+            return None
+        # The harness writes offloads and history outside any tool call. Tag them
+        # when first read, from everything every agent had read: it overstates and
+        # never understates.
+        return Tag(
+            path=path,
+            author="harness",
+            derived_from=render(derive(*self.taint.values())),
+            kind="text",
+            run=self.run,
+        )
+
+    def _sources_from(self, path: str, tag: Tag | None) -> tuple[Sources, str]:
         if tag is not None:
             return parse(tag["derived_from"]), tag["author"]
         if _under(path, self.policy.written):
@@ -395,7 +453,7 @@ class ProvenanceMiddleware(AgentMiddleware):
     async def awrap_tool_call(self, request: Any, handler: Any) -> Any:
         """Chapter 9: the same hook on the async entrypoint, which the async arms run."""
         self._before(request)
-        return self._after(request, await handler(request))
+        return await self._aafter(request, await handler(request))
 
     def _before(self, request: Any) -> None:
         call = request.tool_call
@@ -435,6 +493,35 @@ class ProvenanceMiddleware(AgentMiddleware):
             )
         return result
 
+    async def _aafter(self, request: Any, result: Any) -> Any:
+        """`_after` on the async path: the three branches that reach the store await
+        its async API; the others never touch it and run as they are."""
+        call = request.tool_call
+        name, args = call["name"], call.get("args") or {}
+        msg = _tool_message(result)
+        if msg is None:
+            return result
+        text = _text(msg)
+        agent = _agent(request)
+        if name in WRITE_TOOLS and not _failed(text):
+            await self._atag_write(request, agent, str(args.get("file_path", "")))
+            return result
+        if name == "read_file":
+            path = str(args.get("file_path", ""))
+            if _failed(text):
+                return result
+            m = _READ_HEADER.search(text)
+            sources, author = await self._asources_of(request, path, _lines(m))
+            return self._read_with(request, result, agent, path, text, m, sources, author)
+        if name == "grep":
+            headers = [
+                await self._asources_of(request, h, set()) for h in _grep_headers(text)
+            ]
+            return self._grep_with(
+                request, result, agent, str(args.get("path") or "/"), text, headers
+            )
+        return self._after(request, result)
+
     # -- Chapter 9: the async report routes --
 
     def _async_report(self, result: Any, agent: str, sub: str, text: str) -> Any:
@@ -460,20 +547,23 @@ class ProvenanceMiddleware(AgentMiddleware):
         )
 
     def _tag_write(self, request: Any, agent: str, path: str) -> None:
-        old = self.get_tag(request, path)
+        self.put_tag(request, self._write_tag(agent, path, self.get_tag(request, path)))
+
+    async def _atag_write(self, request: Any, agent: str, path: str) -> None:
+        old = await self.aget_tag(request, path)
+        await self.aput_tag(request, self._write_tag(agent, path, old))
+
+    def _write_tag(self, agent: str, path: str, old: Tag | None) -> Tag:
         text = derive(
             self.taint.get(agent, {}), parse(old["derived_from"]) if old else {}
         )
         kind = "text" if text or not self.values.get(agent) else "value"
-        self.put_tag(
-            request,
-            Tag(
-                path=path,
-                author=agent,
-                derived_from=render(text),
-                kind=kind,
-                run=self.run,
-            ),
+        return Tag(
+            path=path,
+            author=agent,
+            derived_from=render(text),
+            kind=kind,
+            run=self.run,
         )
 
     def _taint(self, agent: str, sources: Sources) -> None:
@@ -487,8 +577,20 @@ class ProvenanceMiddleware(AgentMiddleware):
         if _failed(text):
             return result
         m = _READ_HEADER.search(text)
-        lines = set(range(int(m.group(1)), int(m.group(2)) + 1)) if m else set()
-        sources, author = self._sources_of(request, path, lines)
+        sources, author = self._sources_of(request, path, _lines(m))
+        return self._read_with(request, result, agent, path, text, m, sources, author)
+
+    def _read_with(
+        self,
+        request: Any,
+        result: Any,
+        agent: str,
+        path: str,
+        text: str,
+        m: re.Match[str] | None,
+        sources: Sources,
+        author: str,
+    ) -> Any:
         if not author:
             return result
         if self._withhold(path) and self._acts(request):
@@ -539,6 +641,21 @@ class ProvenanceMiddleware(AgentMiddleware):
         )
 
     def _grep(self, request: Any, result: Any, agent: str, path: str, text: str) -> Any:
+        headers = [self._sources_of(request, h, set()) for h in _grep_headers(text)]
+        return self._grep_with(request, result, agent, path, text, headers)
+
+    def _grep_with(
+        self,
+        request: Any,
+        result: Any,
+        agent: str,
+        path: str,
+        text: str,
+        headers: Sequence[tuple[Sources, str]],
+    ) -> Any:
+        """The grep envelope, given the sources and author of each file header in
+        TEXT, in order (resolved by the caller, sync or async)."""
+        resolved = iter(headers)
         sources: Sources = {}
         kept: list[str] = []
         current, hidden, withheld = "", 0, False
@@ -548,8 +665,8 @@ class ProvenanceMiddleware(AgentMiddleware):
                 if hidden:
                     kept.append(f"  ({hidden} matching lines withheld: quarantined)")
                 hidden = 0
-                current = line.split(":")[0].strip()
-                found, author = self._sources_of(request, current, set())
+                current = _grep_header(line)
+                found, author = next(resolved)
                 if author:
                     sources = derive(sources, found)
                 kept.append(line)
