@@ -325,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
                 stores=stores,
             )
         except StaleBaseline as stale:
-            _emit(_sentinel_lines(stale.check) + [f"StaleBaseline: {stale}"],
+            _emit(_sentinel_lines(stale.check) + [f"{type(stale).__name__}: {stale}"],
                   args.table_out)
             return 1
         arm_runs = [r for r in read(out) if r["arm"] == args.arm]
@@ -826,7 +826,7 @@ def _sentinel_lines(gate: dict[str, Any]) -> list[str]:
         return ["sentinels: none run"]
     p = "  ".join(f"{i} p={v:.3f}" for i, v in gate["p"].items())
     lines = [
-        f"sentinel calibration (leave-one-out on the A/A): {p}",
+        f"sentinel calibration (leave-one-out on the baseline, against the A/A floor): {p}",
         f"threshold m={gate['m']}: the fewest outside that spread alone gives with "
         f"chance <= {gate['rate']:.0%}",
     ]
@@ -836,6 +836,9 @@ def _sentinel_lines(gate: dict[str, Any]) -> list[str]:
             f"({row['judged']['model_calls']}), input {row['input_tokens']:+.2f} "
             f"({row['judged']['input_tokens']})"
         )
+    if gate["m"] is None:
+        lines.append("sentinels: not run (the rule has no threshold)")
+        return lines
     lines.append(
         f"sentinels outside: {len(gate['outside'])} of {len(gate['rows'])}"
         + (f" ({', '.join(gate['outside'])})" if gate["outside"] else "")

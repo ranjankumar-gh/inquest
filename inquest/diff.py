@@ -83,6 +83,12 @@ class StaleBaseline(RuntimeError):
         self.check = dict(check)
 
 
+class SentinelOff(StaleBaseline):
+    """The sentinel rule has no threshold: even every sentinel outside the floor
+    is not rare by spread alone, so the alarm could never fire. Raised before any
+    run; pass no sentinels (`--no-sentinel`) to run a diff without the alarm."""
+
+
 def _hash(*parts: Any) -> str:
     blob = json.dumps(parts, sort_keys=True, default=str)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
@@ -536,30 +542,31 @@ def run_arm(
 
 
 def sentinel_rates(
-    aa: list[dict[str, Any]], incidents: Sequence[str]
+    base: list[dict[str, Any]],
+    incidents: Sequence[str],
+    floor: Mapping[str, Mapping[str, float]],
 ) -> dict[str, float]:
-    """Per incident, how often one A/A run lands outside a floor built from the
-    others (leave one out), on any judged field: the chance that a sentinel on an
-    unmoved provider trips by spread alone."""
-    from inquest.aa import noise_floor
+    """Per incident, the chance that a sentinel on an unmoved provider trips by
+    spread alone, measured the way the live check judges one: each baseline run
+    left out against the median of the others, outside FLOOR (the A/A floor the
+    check uses) on any judged field. Smoothed to (hits + 1) / (runs + 2), so a
+    few runs never claim a chance of 0 (or 1)."""
+    from inquest.records import scored
 
-    ok = _ok(aa)
+    ok = _ok(scored(base))
     out = {}
     for incident in incidents:
         rs = [r for r in ok if r["incident"] == incident]
-        if len(rs) < 3:
-            out[incident] = 0.0
-            continue
         hits = 0
         for j, one in enumerate(rs):
             rest = rs[:j] + rs[j + 1:]
             for name in JUDGED:
-                med = _median(rest, name)
+                med = _median(rest, name) if rest else 0.0
                 delta = round((one[name] - med) / med, 2) if med else 0.0
-                if abs(delta) > noise_floor(rest, name)[incident]:
+                if abs(delta) > floor.get(name, {}).get(incident, 0.0):
                     hits += 1
                     break
-        out[incident] = round(hits / len(rs), 3)
+        out[incident] = round((hits + 1) / (len(rs) + 2), 3)
     return out
 
 
@@ -608,10 +615,12 @@ def run_diff(
     unscored warm-up run on WARMUP under the baseline's arm, labelled `warmup`, so
     no scored run pays the cache write. Reruns SENTINELS with the baseline's
     configuration first. One sentinel can land outside the floor by spread alone,
-    so the rule is calibrated on the A/A: each sentinel's leave-one-out outside
-    rate p, and the threshold m, the fewest outside that spread alone would give
-    with chance at most SENTINEL_RATE. StaleBaseline fires when m or more are
-    outside (the provider moved under the same model tag). Incidents inside the
+    so the rule is calibrated before any run: each sentinel's rate p (a baseline
+    run left out against the others' median, outside the same FLOOR the check
+    uses, smoothed), and the threshold m, the fewest outside that spread alone
+    would give with chance at most SENTINEL_RATE. SentinelOff fires, before any
+    run, when no m exists. StaleBaseline fires when m or more are outside (the
+    provider moved under the same model tag). Incidents inside the
     floor after REPEATS get one more repeat when THIRD_INSIDE. The result's
     `sentinel` key holds the calibration and the count.
     """
@@ -634,15 +643,25 @@ def run_diff(
         capped = budget.load(budget_path)["capped_model"]
         if model_name == capped and budget.remaining(budget_path) < planned:
             raise budget.BudgetExceeded(f"the diff needs up to {planned} runs")
+    gate: dict[str, Any] = {}
+    if sentinels:
+        # Calibrated before any run, so a rule that could never fire costs nothing.
+        rates = sentinel_rates(base, sentinels, floor)
+        m = sentinel_threshold(list(rates.values()), SENTINEL_RATE)
+        if m is None:
+            raise SentinelOff(
+                "no sentinel threshold: even all "
+                f"{len(sentinels)} outside is not rare by spread alone "
+                f"(chance > {SENTINEL_RATE:.0%}); add baseline repeats, choose "
+                "quieter sentinels, or run with no sentinels",
+                {"p": rates, "m": None, "rate": SENTINEL_RATE, "outside": [], "rows": {}},
+            )
     if warmup:
         run_arm(
             make_model, model_name, base_arm, out, [warmup], [0],
             label=WARMUP, budget_path=budget_path,
         )
-    gate: dict[str, Any] = {}
     if sentinels:
-        rates = sentinel_rates(base, sentinels)
-        m = sentinel_threshold(list(rates.values()), SENTINEL_RATE)
         sentinel = run_arm(
             make_model, model_name, base_arm, out, sentinels, [1],
             label="sentinel", budget_path=budget_path,
@@ -661,7 +680,8 @@ def run_diff(
                 if r["runs"][1]
             },
         }
-        if m is not None and len(moved) >= m:
+        assert m is not None  # SentinelOff was raised above otherwise
+        if len(moved) >= m:
             raise StaleBaseline(
                 f"{len(moved)} sentinels outside the floor ({', '.join(moved)}), "
                 f"threshold {m}: rerun the baseline",

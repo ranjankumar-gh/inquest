@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -315,7 +316,9 @@ def test_run_diff_runs_the_arm_and_a_third_repeat_inside_the_floor(
         asdict(
             run_incident(script, "scripted", "INC-001", arm=a, budget_path=None)
         )
-        for a in ("A", "A2", "A", "A2", "A", "A2")
+        # Eight runs: one sentinel is calibrated at (0 + 1) / (8 + 2) = 0.10, so the
+        # rule has a threshold (m = 1); six would leave it at 0.125 and refuse.
+        for a in ("A", "A2") * 4
     ]
     out = tmp_path / "diff.jsonl"
     result = run_diff(
@@ -333,7 +336,7 @@ def test_run_diff_runs_the_arm_and_a_third_repeat_inside_the_floor(
     assert set(result["differing"]) == {"arm", "middleware", "ledger_harness"}
     row = result["rows"][0]
     # One call each way: inside the floor, so the arm got its third repeat.
-    assert row["inside"] and row["runs"] == [6, 3]
+    assert row["inside"] and row["runs"] == [8, 3]
     # The warm-up, the sentinel, two repeats and the third.
     arms = [json.loads(line)["arm"] for line in out.read_text("utf-8").splitlines()]
     assert arms == ["warmup", "sentinel", *["completion-check"] * 3]
@@ -500,8 +503,10 @@ def test_the_sentinel_threshold_is_calibrated_on_the_aa(tmp_path: Path) -> None:
     from inquest.diff import at_least, sentinel_rates, sentinel_threshold
 
     base = _sentinel_baseline()
-    p = sentinel_rates(base, SENTINEL_SET)
-    assert p == {i: 0.167 for i in SENTINEL_SET}
+    # Judged against the floor the live check uses (0.5 here, from the 3-call
+    # run), no left-out run is outside: 0 of 6, smoothed to (0 + 1) / (6 + 2).
+    p = sentinel_rates(base, SENTINEL_SET, floors(base))
+    assert p == {i: 0.125 for i in SENTINEL_SET}
     # P(>= 1 of 3) = 1 - (5/6)^3 = 0.42; P(>= 2) = 0.074, under 10%.
     assert round(at_least([1 / 6] * 3, 1), 3) == 0.421
     assert round(at_least([1 / 6] * 3, 2), 3) == 0.074
@@ -514,6 +519,52 @@ def test_the_sentinel_threshold_is_calibrated_on_the_aa(tmp_path: Path) -> None:
     gate = result["sentinel"]
     assert gate["m"] == 2 and gate["outside"] == ["INC-001"]
     assert result["rows"][0]["runs"] == [6, 1]
+
+
+def test_sentinel_rates_judge_against_the_floor_the_check_uses() -> None:
+    from inquest.diff import sentinel_rates
+
+    base = _sentinel_baseline()
+    # A floor of 0: only the 3-call run is outside the others' median, 1 of 6,
+    # smoothed to (1 + 1) / (6 + 2). Three runs never claim a chance of 0.
+    zero = {n: {i: 0.0 for i in SENTINEL_SET} for n in ("model_calls", "input_tokens")}
+    assert sentinel_rates(base, SENTINEL_SET, zero) == {i: 0.25 for i in SENTINEL_SET}
+    assert sentinel_rates(base[:3], SENTINEL_SET[:1], zero) == {SENTINEL_SET[0]: 0.2}
+
+
+def test_a_sentinel_rule_that_cannot_fire_refuses_before_any_run(
+    tmp_path: Path,
+) -> None:
+    from inquest.diff import SentinelOff
+
+    # Every left-out run differs from the others' median against a floor of 0:
+    # 6 of 6, smoothed 0.875, so even three outside is likely: no threshold.
+    noisy = [
+        asdict(
+            run_incident(
+                partial(_calls, n, i), "scripted", i, arm="A", budget_path=None
+            )
+        )
+        for i in SENTINEL_SET
+        for n in (2, 3, 4, 5, 6, 7)
+    ]
+    zero = {n: {i: 0.0 for i in [*SENTINEL_SET, "INC-001"]} for n in ("model_calls", "input_tokens")}
+    with pytest.raises(SentinelOff) as off:
+        run_diff(
+            lambda: pytest.fail("no model may be built"),
+            "scripted",
+            ARMS["completion-check"],
+            tmp_path / "diff.jsonl",
+            noisy,
+            zero,
+            incidents=["INC-001"],
+            repeats=1,
+            third_inside=False,
+            sentinels=SENTINEL_SET,
+            budget_path=None,
+        )
+    assert off.value.check["m"] is None
+    assert not (tmp_path / "diff.jsonl").exists()
 
 
 def test_the_calibrated_sentinel_fires_at_its_threshold(tmp_path: Path) -> None:
@@ -536,7 +587,8 @@ def test_the_diff_printout_states_the_calibration_and_each_grade(
     base = _sentinel_baseline()
     result = _diff_with_sentinels(tmp_path, base, (4, 2, 2))
     lines = _sentinel_lines(result["sentinel"])
-    assert "INC-001 p=0.167" in lines[0] and "threshold m=2" in lines[1]
+    assert "INC-001 p=0.125" in lines[0] and "threshold m=2" in lines[1]
+    assert "leave-one-out on the baseline, against the A/A floor" in lines[0]
     assert lines[-1] == "sentinels outside: 1 of 3 (INC-001)"
     arm = [r for r in map(json.loads, (tmp_path / "diff.jsonl").read_text(
         "utf-8").splitlines()) if r["arm"] == "completion-check"]
