@@ -1,0 +1,2 @@
+== runs/ch07/diff-todo-list.jsonl arm todo-list: 60 runs, 0 with an error left out
+uptake: 0 of 60 runs wrote at least one todo list (R2 threshold 10 of 60: not met)
