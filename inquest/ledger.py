@@ -7,7 +7,8 @@ check. Three rows (the bundle's writability, the subagents' tools, and execute's
 visibility) describe what this build sets; the inspector writes those, it does not
 read them. Chapter 5 reads the backend from the built graph, per agent, with the
 artifacts route and the checkpointer beside it. Chapter 6 reads each agent's
-tool-call wrappers for read framing and write provenance. `VisibleTools` is a middleware that
+tool-call wrappers for read framing and write provenance, and Chapter 7 what
+checks a todo list on each agent. `VisibleTools` is a middleware that
 records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
@@ -235,6 +236,13 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "create_deep_agent(middleware=...)",
         ),
         Row(
+            "plan.todo_validation",
+            "plan",
+            "write_todos accepts any list; the only check is one write per model turn",
+            _todo_validation_value(agent),
+            "TodoListMiddleware.after_model; inquest.plan.PlanValidatorMiddleware",
+        ),
+        Row(
             "delegate.general_purpose_subagent",
             "delegate",
             "a general-purpose subagent is added automatically",
@@ -373,6 +381,14 @@ def _wrappers(graph: Any) -> list[AgentMiddleware]:
     if wrap is not None:
         walk(wrap)
     return found
+
+
+def _todo_validation_value(agent: Any) -> str:
+    """What checks a todo list, per agent (Chapter 7): no write_todos, the
+    after_model check only, or the plan validator middleware wrapping it."""
+    from inquest.plan import planning_reach
+
+    return _per_agent(planning_reach(agent))
 
 
 def _per_agent(held: dict[str, str]) -> str:

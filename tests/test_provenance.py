@@ -347,8 +347,9 @@ def test_the_ledger_reads_framing_and_provenance_per_agent(tmp_path: Path) -> No
     bundle = load_bundle("INC-001")
     rows = inspect_defaults(model, build_inquest(model, bundle, Sink(tmp_path)))
     # 20 after Chapter 5; both new rows are harness rows: 17 harness, 5 model.
-    assert len(rows) == 22
-    assert sum(r.id not in MODEL_ROWS for r in rows) == 17
+    # Chapter 7 adds plan.todo_validation, a harness row: 18 and 5.
+    assert len(rows) == 23
+    assert sum(r.id not in MODEL_ROWS for r in rows) == 18
     assert sum(r.id in MODEL_ROWS for r in rows) == 5
     by_id = {r.id: r for r in rows}
     assert by_id["context.read_framing"].value == "no envelope on all 5 agents"
@@ -387,7 +388,7 @@ def test_the_committed_ledger_has_both_rows_overridden() -> None:
             (Path(__file__).parents[1] / "ledger.yml").read_text(encoding="utf-8")
         )
     }
-    assert len(rows) == 22
+    assert len(rows) == 23
     for row_id in ("context.read_framing", "context.write_provenance"):
         assert rows[row_id]["verdict"] == "override"
         assert "runs/ch06/" in rows[row_id]["evidence"]

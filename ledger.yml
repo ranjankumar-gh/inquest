@@ -114,8 +114,21 @@
     0.7)
   value: 'off'
   where: create_deep_agent(middleware=...)
-  verdict: null
-  evidence: null
+  verdict: keep
+  evidence: off; the restore on the main agent wrote a list in 0 of 60 runs,
+    with no flip and inside the resolvable effect wherever a grade resolves
+    one; runs/ch07/baseline.jsonl; runs/ch07/diff-todo-list.jsonl; runs/ch07/plans-todo-list.txt
+- id: plan.todo_validation
+  decision: plan
+  default: write_todos accepts any list; the only check is one write per model
+    turn
+  value: no write_todos on all 5 agents
+  where: TodoListMiddleware.after_model; inquest.plan.PlanValidatorMiddleware
+  verdict: override
+  evidence: the plan validator middleware after TodoListMiddleware on any
+    build that turns planning on; routes from the plan route table, completed
+    items kept, at most 8 lists; runs/ch07/plan-drill.txt; not run live (0
+    of 60 runs wrote a list)
 - id: delegate.general_purpose_subagent
   decision: delegate
   default: a general-purpose subagent is added automatically

@@ -460,3 +460,45 @@ def test_a_planning_arm_differs_from_its_baseline_in_arm_fields_only(tmp_path: P
         # The prompt sentence is the validator's, so the prompts hash holds.
         assert prints[a]["prompts"] == prints[b]["prompts"]
     assert prints["workspace-provenance"]["ledger_harness"] != prints["todo-list"]["ledger_harness"]
+
+
+def test_the_ledger_reads_what_checks_a_todo_list_per_agent(tmp_path: Path) -> None:
+    from inquest.diff import MODEL_ROWS
+    from inquest.ledger import inspect_defaults
+
+    model = scripted(_report())
+    rows = {r.id: r for r in inspect_defaults(model, _built(tmp_path))}
+    assert len(rows) == 23 and "plan.todo_validation" not in MODEL_ROWS
+    row = rows["plan.todo_validation"]
+    assert row.value == "no write_todos on all 5 agents"
+    assert row.default == (
+        "write_todos accepts any list; the only check is one write per model turn"
+    )
+    # Each arm, read the same way from its built graph.
+    for name, main in (
+        ("todo-list", "after_model check only"),
+        ("plan-validator", "PlanValidatorMiddleware"),
+    ):
+        arm = {r.id: r.value for r in inspect_defaults(model, _arm_build(name, tmp_path / name))}
+        assert arm["plan.todo_validation"] == (
+            f"main: {main}; general-purpose: no write_todos; log-analyst: no write_todos; "
+            "deploy-historian: no write_todos; metrics-reader: no write_todos"
+        )
+        assert arm["plan.todo_list"] == "on"
+
+
+def test_the_committed_ledger_has_both_plan_rows_decided() -> None:
+    import yaml
+
+    rows = {
+        r["id"]: r
+        for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
+    }
+    assert len(rows) == 23
+    assert rows["plan.todo_list"]["value"] == "off"
+    assert rows["plan.todo_list"]["verdict"] == "keep"
+    assert rows["plan.todo_validation"]["value"] == "no write_todos on all 5 agents"
+    assert rows["plan.todo_validation"]["verdict"] == "override"
+    for row_id in ("plan.todo_list", "plan.todo_validation"):
+        assert "runs/ch07/" in rows[row_id]["evidence"]
+        assert not rows[row_id].get("stale")
