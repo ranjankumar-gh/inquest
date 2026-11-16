@@ -447,7 +447,13 @@ def sheet_lines(
         total = sum(ln.own for ln in sheet.values()) + sum(
             ln.dispatch + (ln.carry or 0.0) + ln.double for ln in sheet.values()
         )
-        out.append(f"[{label}] {len(rs)} runs, ${total:.4f} at cache rates")
+        # Chapter 9: an async arm's subagents ran on the server; their spend is in
+        # the record's tasks, not its trajectory.
+        server = server_total(rs)
+        out.append(
+            f"[{label}] {len(rs)} runs, ${total + server:.4f} at cache rates"
+            + (f" (${server:.4f} of it on the server)" if server else "")
+        )
         for a in sorted(sheet, key=lambda k: (k != MAIN, k)):
             ln = sheet[a]
             pre = (
@@ -468,4 +474,18 @@ def sheet_lines(
                 f"carry {carry}; double read ${ln.double:.4f} ({ln.double_reads} reads); "
                 f"landed ${ln.landed:.4f}, per run ${ln.landed / max(ln.runs, 1):.5f}"
             )
+        out += async_line(rs)
     return out
+
+
+def server_total(records: Sequence[Mapping[str, Any]]) -> float:
+    """Chapter 9: what RECORDS' async tasks spent on the server."""
+    from inquest.tail import server_usd
+
+    return round(sum(server_usd(r) for r in records), 6)
+
+
+def async_line(records: Sequence[Mapping[str, Any]]) -> list[str]:
+    from inquest.tail import async_line as lines
+
+    return lines(records)

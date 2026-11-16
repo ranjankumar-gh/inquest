@@ -339,6 +339,8 @@ class Arm:
     routes: str | None = None
     # Chapter 6: keys added to one subagent's spec, by name (a response_format).
     subagents: Callable[[], dict[str, dict[str, Any]]] = field(default=lambda: {})
+    # Chapter 9: the entrypoint the run uses; the async arms need `ainvoke`.
+    entrypoint: str = "invoke"
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -369,18 +371,29 @@ def _budget(path: str) -> Callable[..., tuple[list[AgentMiddleware], list[AgentM
     return build
 
 
-def _provenance(quarantine: bool) -> Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
+def _provenance(
+    quarantine: bool, async_reach: bool = False
+) -> Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
     """Chapter 6: the backend-routes build plus one provenance middleware, the same
-    instance on every agent's list, after the context budget profile's layers."""
+    instance on every agent's list, after the context budget profile's layers.
+    Chapter 9: ASYNC_REACH carries the envelope to the async report routes."""
     budget_layers = _budget("context_budget.yml")
 
     def build(
         model: BaseChatModel, backend: Any = None
     ) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
-        from inquest.provenance import ProvenanceMiddleware, QuarantineMiddleware
+        from inquest.provenance import (
+            AsyncProvenance,
+            ProvenanceMiddleware,
+            QuarantineMiddleware,
+        )
 
         main, sub = budget_layers(model, backend)
-        guard = QuarantineMiddleware() if quarantine else ProvenanceMiddleware()
+        guard = (
+            QuarantineMiddleware()
+            if quarantine
+            else AsyncProvenance() if async_reach else ProvenanceMiddleware()
+        )
         return [*main, guard], [*sub, guard]
 
     return build
@@ -404,6 +417,17 @@ def _planning(validate: bool) -> Callable[..., tuple[list[AgentMiddleware], list
         return [*main, *plan], sub
 
     return build
+
+
+def _supervisor() -> list[AgentMiddleware]:
+    from inquest.supervise import AsyncSupervisor, Policy
+
+    return [AsyncSupervisor(Policy.load())]
+
+
+# Chapter 9: Chapter 8's verdicts as one build: the main agent scoped, the
+# general-purpose subagent removed (workspace-provenance, planning off).
+VERDICTS: dict[str, Any] = {"main_tools": "scoped", "general_purpose": False}
 
 
 def _log_findings() -> dict[str, dict[str, Any]]:
@@ -461,7 +485,29 @@ ARMS: dict[str, Arm] = {
         "inline", context=_provenance(quarantine=False),
         routes="backend_routes.yml", overrides={"delegate": False},
     ),
+    # Chapter 9's baseline: Chapter 8's verdicts on workspace-provenance.
+    "delegate-verdicts": Arm(
+        "delegate-verdicts", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides=VERDICTS,
+    ),
+    # Chapter 9, on delegate-verdicts: the three specialists as async subagents on
+    # the local Agent Server, on the entrypoint the harness's status delivery needs,
+    # with the envelope on the async report routes. The harness's defaults.
+    "async": Arm(
+        "async", context=_provenance(quarantine=False, async_reach=True),
+        routes="backend_routes.yml", overrides={**VERDICTS, "delegate": "async"},
+        entrypoint="ainvoke",
+    ),
+    # Chapter 9, on async: the async supervision policy (async_policy.yml).
+    "async-supervised": Arm(
+        "async-supervised", middleware=_supervisor,
+        context=_provenance(quarantine=False, async_reach=True),
+        routes="backend_routes.yml", overrides={**VERDICTS, "delegate": "async"},
+        entrypoint="ainvoke",
+    ),
 }
+# The arms whose runs need the local Agent Server.
+ASYNC_ARMS = ("async", "async-supervised")
 
 
 def arm_routes(arm: Arm) -> Any:
@@ -582,6 +628,7 @@ def run_arm(
                     routes=arm_routes(arm),
                     stores=stores,
                     subagent_overrides=arm.subagents(),
+                    entrypoint=arm.entrypoint,
                     **arm.overrides,
                 )
                 append(out, record)
@@ -593,6 +640,11 @@ def run_arm(
                     f"${record.cost_usd} {record.seconds}s "
                     f"offloads={record.offloads} summaries={record.summaries} "
                     f"clips={record.clips} foreign={sum(record.foreign.values())}"
+                    + (
+                        f" tasks={len(record.async_tasks)} meter=${record.meter_cost_usd}"
+                        f" tail=${sum(t['after_usd'] for t in record.async_tasks):.6f}"
+                        if record.meter_cost_usd is not None else ""
+                    )
                     + (f" ERROR {record.error}" if record.error else ""),
                     flush=True,
                 )

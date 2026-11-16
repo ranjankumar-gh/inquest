@@ -89,7 +89,8 @@ def build_inquest(
     subagent_overrides: Mapping[str, Mapping[str, Any]] | None = None,
     main_tools: str = "all",
     general_purpose: bool = True,
-    delegate: bool = True,
+    delegate: bool | str = True,
+    async_url: str | None = None,
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
@@ -102,9 +103,17 @@ def build_inquest(
     only (no_general_purpose). DELEGATE=False builds Inquest with no subagent at
     all: no declared specs and no general-purpose subagent, so no task tool, and
     the main prompt without its delegation sentence or its offer of subagents
-    (inline_prompt)."""
+    (inline_prompt).
+
+    Chapter 9: DELEGATE="async" reaches the same three specialists as async
+    subagents on the Agent Server at ASYNC_URL (inquest.async_server.ASYNC.url if
+    not given): no declared sync spec and no general-purpose subagent, so no task
+    tool; MAIN_PROMPT unchanged; MAIN_TOOLS="scoped" takes the specialists' tools
+    off the main agent as it does for the sync build."""
     from inquest.delegate import inline_prompt, no_general_purpose, scope_main
 
+    if delegate not in (True, False, "async"):
+        raise ValueError(f"delegate is True, False or 'async', not {delegate!r}")
     reads = read_tools(bundle)
     subagents: list[SubAgent] = []
     for spec in SUBAGENTS if delegate else []:
@@ -118,6 +127,21 @@ def build_inquest(
         tools = scope_main(tools, subagents)
     elif main_tools != "all":
         raise ValueError(f"main_tools is 'all' or 'scoped', not {main_tools!r}")
+    if delegate == "async":
+        from inquest.async_server import ASYNC, async_specs
+
+        url = async_url or ASYNC.url
+        if not url:
+            raise ValueError("an async build needs the Agent Server's url")
+        with no_general_purpose(model):
+            return create_deep_agent(
+                model=model,
+                tools=tools,
+                system_prompt=MAIN_PROMPT,
+                subagents=async_specs(url),
+                middleware=list(middleware),
+                **overrides,
+            )
     if general_purpose and delegate:
         return create_deep_agent(
             model=model,

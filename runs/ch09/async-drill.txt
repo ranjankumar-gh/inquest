@@ -1,0 +1,74 @@
+async drill: a local Agent Server, a scripted main model, the no-model drill-worker graph
+default: the early answer: PASS
+  ok   the answer is written while every task runs
+  ok   every task finishes after the answer
+  ok   no result reaches the model
+  ok   the meter in this process sees none of the server's spend
+  tasks 3, unfinished at the answer 3, unread 3; server calls 6, 6 after the answer; meter $0.000920, server $0.002760, tail $0.002760 (scripted usage at the run model's rates)
+default: status delivery: PASS
+  ok   the launch tool says the model will be told
+  ok   invoke: no update reaches the model
+  ok   ainvoke: the update reaches the model before its next call
+  ok   url spec: the task carries no parent assistant to wake
+  ok   url spec: the parent has no thread on the server to wake
+  notifications the model read: invoke 0, ainvoke 1; task metadata keys: assistant_id, graph_id, parent_thread_id, subagent_name
+default: no cap on launches: PASS
+  ok   twelve launches, none refused
+  ok   the worker pool queues the excess as pending
+  ok   every queued task still runs and is billed
+  launched 12, pending at the answer 2, peak in flight 12 (jobs per worker 10)
+default: a cancel is a request: PASS
+  ok   mid-run: the cancel tool reports a cancel
+  ok   mid-run: the server stops the run
+  ok   mid-run: the call the task made first is billed
+  ok   after the finish: the server refuses the cancel
+  mid-run: server interrupted, calls billed 1; the parent's list: status cancelled
+  after the finish: cancel says 'Failed to cancel run: No matching runs to cancel. Please v'; server success; the parent's list: status success
+default: update interrupts: PASS
+  ok   the first run is stopped by the update
+  ok   the follow-up runs on the same thread
+  ok   the stopped run's call is billed
+  runs ['interrupted', 'success'], calls 3, $0.001380
+override: the server graph (bundle seeded): PASS
+  ok   the server graph holds no task tool
+  ok   it holds its own tool
+  ok   it sees the incident bundle
+  tools: delete, edit_file, execute, glob, grep, ls, read_file, search_logs, write_file
+control: the server graph without the parent's thread: FAIL
+  ok   the server graph holds no task tool
+  ok   it holds its own tool
+  MISS it sees the incident bundle
+override: the envelope on the async routes: PASS
+  ok   a notification reaches the model in the envelope
+  ok   a check result reaches the model in the envelope
+control: Chapter 6's envelope: FAIL
+  MISS a notification reaches the model in the envelope
+  MISS a check result reaches the model in the envelope
+override: the async supervision policy: PASS
+  ok   the cap refuses a fourth running task
+  ok   the budget refuses a seventh launch
+  ok   the deadline cancels a task that outlives it
+  ok   the join holds the answer for the tasks
+  launched 6; refused by cap 1, by budget 1; deadline cancels 3; joins 1; tail $0.000000
+control: a call limit as the policy: FAIL
+  MISS the cap refuses a fourth running task
+  MISS the budget refuses a seventh launch
+  MISS the deadline cancels a task that outlives it
+  MISS the join holds the answer for the tasks
+  8 launch calls, 4 launched, peak in flight 4
+override: the reap against the server's registry: PASS
+  ok   list_async_tasks reports no task
+  ok   the server lists the task
+  ok   a reap against the parent's list cancels nothing
+  ok   the reap against the server's registry cancels it
+  server threads under the run 1; list_async_tasks said: 'No async subagent tasks tracked.'; policy reaps 1, left running 0
+control: no reap: FAIL
+  ok   list_async_tasks reports no task
+  ok   the server lists the task
+  ok   a reap against the parent's list cancels nothing
+  MISS the reap against the server's registry cancels it
+  server threads under the run 1; list_async_tasks said: 'No async subagent tasks tracked.'; policy reaps 0, left running 1
+log-analyst as a declared subagent: FilesystemMiddleware, _DeepAgentsSummarizationMiddleware, PatchToolCallsMiddleware, ProvenanceMiddleware, _LazyAnthropicPromptCachingMiddleware, ModelRefusalMiddleware, UnsupportedContentMiddleware
+log-analyst as a server graph: FilesystemMiddleware, _ParentNotifierMiddleware, _DeepAgentsSummarizationMiddleware, PatchToolCallsMiddleware, Stamp, ModelRetryMiddleware, ModelCallLimitMiddleware, AsyncProvenance, SeedBundle, _LazyAnthropicPromptCachingMiddleware, UnsupportedContentMiddleware, ModelRefusalMiddleware
+  only on the server graph: _ParentNotifierMiddleware, Stamp, ModelRetryMiddleware, ModelCallLimitMiddleware, AsyncProvenance, SeedBundle
+  only as a declared subagent: ProvenanceMiddleware

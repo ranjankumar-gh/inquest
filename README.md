@@ -46,6 +46,25 @@ Every live run of the book's default model is counted in `runs/budget.yml`, whic
 past its cap. Its count starts with the runs that produced the book's printed numbers. Those run
 records are committed under `runs/`, so every number can be checked without running anything.
 
+## Async subagents (Chapter 9)
+
+Chapter 9 runs the three specialists as async subagents on a local Agent Server
+(`langgraph dev`). The server is an optional dependency group; a plain `uv sync` does not install
+it:
+
+```
+uv sync --group async
+uv run inquest drill --async           # the async drill: a local server, no model, no key
+uv run inquest serve                   # a local server until Ctrl+C
+uv run inquest batch --arm async ... --async-server auto   # a server started per command
+```
+
+`--async-server auto` starts the server on a free port in a fresh folder, with tracing off and no
+LangSmith key, and stops it when the command ends. The group pulls in `langgraph-api` and
+`langgraph-runtime-inmem`, which are under the Elastic License 2.0; this repository uses them
+locally and redistributes neither. Tests that need the server are marked `server` and skipped
+without the group.
+
 ## Hooks
 
 After cloning, turn on the repository's hooks once:

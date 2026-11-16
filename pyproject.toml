@@ -25,6 +25,9 @@ packages = ["inquest"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "server: needs the local Agent Server (uv sync --group async); skipped without it",
+]
 
 [tool.mypy]
 python_version = "3.11"
@@ -37,4 +40,11 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "types-pyyaml>=6.0.12.20261111",
+]
+# Chapter 9: the local Agent Server that async subagents run on (`uv sync --group
+# async`). Not installed by a plain `uv sync`. langgraph-api and
+# langgraph-runtime-inmem, which it pulls in, are under the Elastic License 2.0.
+async = [
+    "langgraph-cli[inmem]==0.4.43",
+    "colorama>=0.4.6; sys_platform == 'win32'",
 ]

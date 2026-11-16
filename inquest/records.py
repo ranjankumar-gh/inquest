@@ -169,7 +169,13 @@ class ReportsRecorder(AgentMiddleware):
         self.reports: list[dict[str, Any]] = []
 
     def wrap_tool_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
-        result = handler(request)
+        return self._record(request, handler(request))
+
+    async def awrap_tool_call(self, request: Any, handler: Any) -> Any:
+        """Chapter 9: the same hook on the async entrypoint."""
+        return self._record(request, await handler(request))
+
+    def _record(self, request: Any, result: Any) -> Any:
         call = request.tool_call
         if call["name"] == "task":
             from inquest.provenance import _text, _tool_message
@@ -233,6 +239,15 @@ class RunRecord:
     # Chapter 8: each task result's size as the main agent received it (subagent
     # type, characters), in arrival order; empty for records before the change.
     reports: list[dict[str, Any]] = field(default_factory=list)
+    # Chapter 9: on an async arm, each task the server ran under the run's thread
+    # (inquest.async_server.read_back), its model calls dated against the answer;
+    # the run's token counts and cost_usd include them, and meter_cost_usd is what
+    # the in-process meter alone saw. supervision is AsyncSupervisor's report; the
+    # entrypoint the run used. Empty or None for every other record.
+    async_tasks: list[dict[str, Any]] = field(default_factory=list)
+    meter_cost_usd: float | None = None
+    supervision: dict[str, Any] = field(default_factory=dict)
+    entrypoint: str = "invoke"
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:
@@ -270,7 +285,10 @@ def price(record: dict[str, Any], rates: dict[str, Rate] | None = None) -> float
     by call when it has a trajectory, so a cached record is re-priced without a
     rerun."""
     rate = (rates or RATES).get(record["model"], Rate(0.0, 0.0))
-    calls = record.get("trajectory") or []
+    calls = list(record.get("trajectory") or [])
+    # Chapter 9: an async arm's subagents call the model in the server's process;
+    # their calls are read back into the record and priced with the run's.
+    server = [c for t in record.get("async_tasks") or [] for c in t.get("calls") or []]
     if not calls:
         if rate.long_above is not None and record["largest_prompt"] > rate.long_above:
             raise ValueError(
@@ -294,10 +312,15 @@ def price(record: dict[str, Any], rates: dict[str, Rate] | None = None) -> float
                 c.get("cache_read", 0),
                 c.get("cache_write", 0),
             )
-            for c in calls
+            for c in [*calls, *server]
         ),
         6,
     )
+
+
+def meter_price(record: dict[str, Any], rates: dict[str, Rate] | None = None) -> float:
+    """Chapter 9: what the in-process meter alone prices, the server's calls left out."""
+    return price({**record, "async_tasks": []}, rates)
 
 
 def plain_rates(rates: dict[str, Rate] | None = None) -> dict[str, Rate]:

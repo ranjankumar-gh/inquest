@@ -1,0 +1,14 @@
+# Chapter 9: the async supervision policy (inquest/supervise.py), fixed before any
+# live run from Chapter 8's records.
+# Three specialists, one fan-out turn in Chapter 8's census: three at a time.
+max_concurrent: 3
+# Two launches per specialist in one run.
+max_launches: 6
+# About twice the slowest Chapter 8 baseline run, from each task's launch.
+deadline_seconds: 120
+# A final answer written while tasks run waits for them, then the model gets one
+# more turn with their outcomes.
+join: true
+# At the run's end, cancel every unfinished run the server lists under the run's
+# thread, whether or not the parent's own list holds it.
+reap: server

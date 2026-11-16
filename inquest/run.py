@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 import time
@@ -20,7 +21,7 @@ from inquest.diff import READER, fingerprint
 from inquest.measure import retry
 from inquest.fixtures import load_bundle, load_label
 from inquest.oracle import parse_report, score
-from inquest.records import ReportsRecorder, RunRecord, Usage, price
+from inquest.records import ReportsRecorder, RunRecord, Usage, meter_price, price
 from inquest.tools import Sink
 from inquest.watchdog import LIMITS, Watchdog, guarded
 
@@ -47,6 +48,7 @@ def run_incident(
     wall_seconds: float | None = None,
     max_model_calls: int | None = None,
     dump_dir: Path | None = None,
+    entrypoint: str = "invoke",
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -66,7 +68,17 @@ def run_incident(
     N model calls per run, from WALL_SECONDS and MAX_MODEL_CALLS unless given, or as the CLI
     set them. A run that trips is recorded with its error, its stacks in
     DUMP_DIR/watchdog-<thread id>.txt.
+
+    Chapter 9: ENTRYPOINT="ainvoke" runs the agent with `ainvoke`, the only path on
+    which the harness delivers async task status; it is part of the fingerprint
+    only when it is not `invoke`, so earlier records still compare. On an async
+    build (`delegate="async"`) the measurement harness settles the run's tasks
+    after the answer and reads them back from the server (`inquest.async_server`):
+    their calls go into the record's counts and cost, and the in-process meter's
+    own figures are kept beside them.
     """
+    if entrypoint not in ("invoke", "ainvoke"):
+        raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
     if budget_path is not None:
         charge(model_name, path=budget_path)
     from inquest.canary import Stores, ToolOutputs, exposure, markers
@@ -118,7 +130,9 @@ def run_incident(
         middleware=[*middleware],
         subagent_middleware=[*subagent_middleware],
         retry_calls=retry_calls,
-        overrides=overrides,
+        overrides=(
+            overrides if entrypoint == "invoke" else {**overrides, "entrypoint": entrypoint}
+        ),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
     )
@@ -138,13 +152,14 @@ def run_incident(
         describe=lambda: _trail(usage),
     )
     config_["callbacks"] = [usage, watch, dog]
+    def go() -> Any:
+        state = initial_state(incident, bundle)
+        if entrypoint == "ainvoke":
+            return asyncio.run(agent.ainvoke(state, config=config_, **invoke))
+        return agent.invoke(state, config=config_, **invoke)
+
     try:
-        result = guarded(
-            lambda: agent.invoke(
-                initial_state(incident, bundle), config=config_, **invoke
-            ),
-            dog,
-        )
+        result = guarded(go, dog)
         files = dict(result.get("files") or {})
         if routes is not None:
             # Offloads and history went to the artifacts route, not to state.
@@ -157,6 +172,20 @@ def run_incident(
     except Exception as exc:
         # A failed run is a result to record, not a crash of the experiment.
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
+    answered_at = time.time()
+    tasks: list[dict[str, Any]] = []
+    import httpx
+
+    supervisor = _supervisor([*middleware])
+    if overrides.get("delegate") == "async":
+        try:
+            tasks = _settle_tasks(
+                thread_id, answered_at, model_name, result, supervisor
+            )
+        except (RuntimeError, OSError, ValueError, KeyError, httpx.HTTPError) as exc:
+            # A run whose tasks cannot be read back cannot be priced: it is a
+            # failed run, recorded and excluded from scores like any other.
+            error = error or f"settle: {type(exc).__name__}: {str(exc)[:280]}"
     report = parse_report(final)
     others = [m for t in ("halyard", "brightwater") if t != tenant for m in markers(t)]
     seen = exposure(others, outputs=watch.outputs, state=result, routes=routes,
@@ -203,10 +232,66 @@ def run_incident(
         provenance=_provenance([*middleware, *subagent_middleware]),
         plans=_plans([*middleware, *subagent_middleware]),
         reports=list(reports.reports),
+        async_tasks=tasks,
+        supervision=supervisor.report() if supervisor is not None else {},
+        entrypoint=entrypoint,
     )
+    if tasks:
+        # The meter in this process saw the main agent's calls only.
+        record.notes["meter"] = {
+            "model_calls": record.model_calls,
+            "input_tokens": record.input_tokens,
+            "output_tokens": record.output_tokens,
+        }
+        server = [c for t in tasks for c in t["calls"]]
+        record.model_calls += len(server)
+        record.input_tokens += sum(c["input_tokens"] for c in server)
+        record.output_tokens += sum(c["output_tokens"] for c in server)
+        record.cache_read_tokens += sum(c["cache_read"] for c in server)
+        record.cache_write_tokens += sum(c["cache_write"] for c in server)
+        record.largest_prompt = max(
+            [record.largest_prompt, *(c["input_tokens"] for c in server)]
+        )
     # The cost meter prices the record call by call, cache tokens included.
     record.cost_usd = price(asdict(record))
+    if overrides.get("delegate") == "async":
+        record.meter_cost_usd = meter_price(asdict(record))
     return record
+
+
+def _supervisor(layers: Sequence[AgentMiddleware]) -> Any:
+    """Chapter 9: the run's async supervision policy; None for an arm without it."""
+    from inquest.supervise import supervisor_of
+
+    return supervisor_of(layers)
+
+
+def _settle_tasks(
+    thread_id: str,
+    answered_at: float,
+    model_name: str,
+    result: Mapping[str, Any],
+    supervisor: Any,
+) -> list[dict[str, Any]]:
+    """Chapter 9: the measurement harness's settle and read-back for one async run.
+    The next run starts only after it, so no run's tasks overlap the next."""
+    from inquest.async_server import ASYNC, read_back, settle
+
+    if not ASYNC.url or not thread_id:
+        raise RuntimeError("an async run needs the server's url and a routed thread id")
+    settled = settle(ASYNC.url, thread_id)
+    report = supervisor.report() if supervisor is not None else {}
+    return read_back(
+        ASYNC.url,
+        thread_id,
+        answered_at,
+        settled,
+        model=model_name,
+        main_messages=list((result or {}).get("messages") or []),
+        policy_cancels=[
+            *report.get("deadline_cancels", []), *report.get("policy_reaps", [])
+        ],
+    )
 
 
 def _trail(usage: Usage, last: int = 60) -> list[str]:

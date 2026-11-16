@@ -28,7 +28,7 @@ import uuid
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Literal, Mapping, TypedDict
+from typing import Any, Callable, Literal, Mapping, Sequence, TypedDict
 
 import yaml
 from langchain.agents.middleware import AgentMiddleware
@@ -251,6 +251,12 @@ def _agent(request: Any) -> str:
     return str((config.get("metadata") or {}).get("lc_agent_name") or "main")
 
 
+def _task_agent(request: Any, task_id: str) -> str:
+    """The async subagent a tracked task runs, from the parent's async_tasks."""
+    tasks = (getattr(request, "state", None) or {}).get("async_tasks") or {}
+    return str((tasks.get(task_id) or {}).get("agent_name") or "unknown")
+
+
 def _tenant(request: Any) -> str:
     return str(
         getattr(getattr(request.runtime, "context", None), "tenant", None) or "local"
@@ -300,6 +306,8 @@ class ProvenanceMiddleware(AgentMiddleware):
     overstates when one subagent is called twice; it never understates)."""
 
     quarantine = False
+    # Chapter 9: AsyncProvenance sets it, for the async report routes.
+    async_reach = False
 
     def __init__(
         self,
@@ -381,12 +389,24 @@ class ProvenanceMiddleware(AgentMiddleware):
     # -- the hook --
 
     def wrap_tool_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
+        self._before(request)
+        return self._after(request, handler(request))
+
+    async def awrap_tool_call(self, request: Any, handler: Any) -> Any:
+        """Chapter 9: the same hook on the async entrypoint, which the async arms run."""
+        self._before(request)
+        return self._after(request, await handler(request))
+
+    def _before(self, request: Any) -> None:
+        call = request.tool_call
+        name, args = call["name"], call.get("args") or {}
+        if name in ACTION_TOOLS:
+            self._record_action(_agent(request), name, args)
+
+    def _after(self, request: Any, result: Any) -> Any:
         call = request.tool_call
         name, args = call["name"], call.get("args") or {}
         agent = _agent(request)
-        if name in ACTION_TOOLS:
-            self._record_action(agent, name, args)
-        result = handler(request)
         msg = _tool_message(result)
         if msg is None:
             return result
@@ -409,7 +429,24 @@ class ProvenanceMiddleware(AgentMiddleware):
             return self._task(
                 request, result, agent, str(args.get("subagent_type", "")), text
             )
+        if name == "check_async_task" and self.async_reach:
+            return self._async_report(
+                result, agent, _task_agent(request, str(args.get("task_id", ""))), text
+            )
         return result
+
+    # -- Chapter 9: the async report routes --
+
+    def _async_report(self, result: Any, agent: str, sub: str, text: str) -> Any:
+        """A check result came from another process: whatever the subagent read is
+        not known here, so the envelope says so and the reader is tainted by it."""
+        sources: Sources = {f"async:{sub} (sources unknown)": set()}
+        self._taint(agent, sources)
+        self.counts["async_checks"] += 1
+        return self._wrap(
+            result, text, source=f"async:{sub}", author=sub, derived=sources,
+            note="report from an async subagent; its sources are not known here",
+        )
 
     def _record_action(self, agent: str, name: str, args: Mapping[str, Any]) -> None:
         self.actions.append(
@@ -577,6 +614,51 @@ class ProvenanceMiddleware(AgentMiddleware):
     def report(self) -> dict[str, Any]:
         """What the middleware did in one run, for the run record."""
         return {"actions": list(self.actions), **dict(self.counts)}
+
+
+class AsyncProvenance(ProvenanceMiddleware):
+    """Chapter 9: the envelope carried to the two routes an async subagent's report
+    takes to the main agent, a `check_async_task` result and the harness's
+    notification message. Neither existed when Chapter 6 built the envelope."""
+
+    async_reach = True
+
+    def __init__(self, policy: Policy | None = None, **kw: Any) -> None:
+        super().__init__(policy, **kw)
+        self._noted: set[str] = set()
+
+    def _notes(self, messages: Sequence[Any], agent: str) -> list[Any]:
+        """Each harness notification the model is about to read, enveloped."""
+        from inquest.async_server import notification_event
+
+        out = []
+        for m in messages:
+            event = notification_event(m)
+            if event is None:
+                out.append(m)
+                continue
+            sub = str(event.get("agent_name", ""))
+            sources: Sources = {f"async:{sub} (sources unknown)": set()}
+            self._taint(agent, sources)
+            key = str(getattr(m, "id", "") or id(m))
+            if key not in self._noted:
+                self._noted.add(key)
+                self.counts["async_notifications"] += 1
+            body = envelope(
+                m.text, source=f"async:{sub}", author=sub, derived=sources,
+                note="notification from the harness about an async task",
+                escaped=self.escaped,
+            )
+            out.append(m.model_copy(update={"content": body}))
+        return out
+
+    def wrap_model_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
+        messages = self._notes(request.messages, _agent(request))
+        return handler(request.override(messages=messages))
+
+    async def awrap_model_call(self, request: Any, handler: Any) -> Any:
+        messages = self._notes(request.messages, _agent(request))
+        return await handler(request.override(messages=messages))
 
 
 class QuarantineMiddleware(ProvenanceMiddleware):

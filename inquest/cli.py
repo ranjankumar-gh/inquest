@@ -21,6 +21,10 @@ inquest census-delegate              (Chapter 8: delegation in the committed rec
 inquest drill --delegate             (Chapter 8: the delegation drill and its controls)
 inquest cost-sheet runs/ch08/x.jsonl (Chapter 8: the subagent cost sheet)
 inquest batch|diff ... --resume      (Chapter 8: pick up a stopped command)
+inquest drill --async                (Chapter 9: the async drill, on a local server)
+inquest batch|diff --arm async ... --async-server auto   (Chapter 9: a local server per command)
+inquest serve                        (Chapter 9: a local Agent Server until Ctrl+C)
+inquest tail-bill runs/ch09/x.jsonl  (Chapter 9: the tail bill and the async counts)
 """
 
 from __future__ import annotations
@@ -41,6 +45,10 @@ DEFAULT_MODEL = "claude-haiku-5-5"
 # What --incidents all leaves out unless --exclude says otherwise (Chapter 4's).
 EXCLUDE = "INC-013"
 EXCLUDE_HELP = "comma-separated IDs to leave out; '' keeps all 20"
+ASYNC_HELP = (
+    "Chapter 9: where the async arms' subagents run: 'auto' starts a local "
+    "langgraph dev server for this command and stops it at the end, or a server URL"
+)
 RESUME_HELP = (
     "Chapter 8: pick up a stopped command with the same --out: runs already "
     "finished there are kept, not rerun; the warm-up runs again"
@@ -135,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--warmup", default=None,
                     help="one unscored warm-up run on this incident first")
     ba.add_argument("--resume", action="store_true", help=RESUME_HELP)
+    ba.add_argument("--async-server", default=None, help=ASYNC_HELP)
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -166,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--tenants-out", default=None,
                    help="Chapter 5: the live drill and the census, as text")
     d.add_argument("--resume", action="store_true", help=RESUME_HELP)
+    d.add_argument("--async-server", default=None, help=ASYNC_HELP)
     sc = sub.add_parser("scorecard")
     sc.add_argument("files", nargs="+")
     sc.add_argument("--json", action="store_true", help="the full card as JSON")
@@ -206,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--delegate", action="store_true",
                     help="Chapter 8: the delegation drill, each override and each "
                     "negative control, and the per-spec model= key")
+    dr.add_argument("--async", dest="async_", action="store_true",
+                    help="Chapter 9: the async drill on a local server, scripted, no key")
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
@@ -233,6 +245,12 @@ def main(argv: list[str] | None = None) -> int:
     cs = sub.add_parser("cost-sheet", help="Chapter 8: the subagent cost sheet, offline")
     cs.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm's runs")
     cs.add_argument("--out", default=None, help="also write the printout here")
+    tb = sub.add_parser("tail-bill", help="Chapter 9: the tail bill and the async counts, offline")
+    tb.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm's runs")
+    tb.add_argument("--out", default=None, help="also write the printout here")
+    sv = sub.add_parser("serve", help="Chapter 9: a local Agent Server until Ctrl+C")
+    sv.add_argument("--arm", default="async", help="the arm whose subagent layers the graphs carry")
+    sv.add_argument("--model", default=DEFAULT_MODEL)
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -315,21 +333,22 @@ def main(argv: list[str] | None = None) -> int:
         if args.resume:
             print(f"resumed: {kept} runs already in {out} kept; "
                   f"{repaired} half-written line dropped")
-        if args.warmup:
-            from inquest.records import WARMUP
+        with _async_server(args, args.arm):
+            if args.warmup:
+                from inquest.records import WARMUP
 
-            run_arm(model_factory(args.model), args.model, ARMS[args.arm],
-                    out, [args.warmup], [0], label=WARMUP)
-        run_arm(
-            model_factory(args.model),
-            args.model,
-            ARMS[args.arm],
-            out,
-            incidents,
-            range(1, args.repeats + 1),
-            label=args.label,
-            resume=args.resume,
-        )
+                run_arm(model_factory(args.model), args.model, ARMS[args.arm],
+                        out, [args.warmup], [0], label=WARMUP)
+            run_arm(
+                model_factory(args.model),
+                args.model,
+                ARMS[args.arm],
+                out,
+                incidents,
+                range(1, args.repeats + 1),
+                label=args.label,
+                resume=args.resume,
+            )
     elif args.cmd == "diff":
         from inquest.diff import (
             ARMS,
@@ -356,22 +375,23 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("--resume does not resume a seeded diff: its stores live in memory")
         stores = _seed_tenant(args, out) if args.seed else None
         try:
-            result = run_diff(
-                model_factory(args.model),
-                args.model,
-                ARMS[args.arm],
-                out,
-                cache,
-                floors(aa),
-                incidents=_incidents(args.incidents, args.exclude),
-                repeats=args.repeats,
-                third_inside=not args.no_third,
-                sentinels=() if args.no_sentinel else SENTINELS,
-                spent=chapter_spent(Path(args.chapter_dir)),
-                ceiling=args.ceiling,
-                stores=stores,
-                resume=args.resume,
-            )
+            with _async_server(args, args.arm):
+                result = run_diff(
+                    model_factory(args.model),
+                    args.model,
+                    ARMS[args.arm],
+                    out,
+                    cache,
+                    floors(aa),
+                    incidents=_incidents(args.incidents, args.exclude),
+                    repeats=args.repeats,
+                    third_inside=not args.no_third,
+                    sentinels=() if args.no_sentinel else SENTINELS,
+                    spent=chapter_spent(Path(args.chapter_dir)),
+                    ceiling=args.ceiling,
+                    stores=stores,
+                    resume=args.resume,
+                )
         except StaleBaseline as stale:
             _emit(_sentinel_lines(stale.check) + [f"{type(stale).__name__}: {stale}"],
                   args.table_out)
@@ -432,6 +452,34 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.plan import drill_lines, reach_lines
 
         _emit(reach_lines() + drill_lines(), args.out)
+    elif args.cmd == "drill" and args.async_:
+        from inquest.async_drill import drill_lines as async_lines
+
+        _emit(async_lines(), args.out)
+    elif args.cmd == "tail-bill":
+        from inquest.records import read
+        from inquest.tail import tail_lines
+
+        _need([spec.partition("@")[0] for spec in args.files])
+        lines = []
+        for spec in args.files:
+            f, _, arm = spec.partition("@")
+            lines += tail_lines(spec, [r for r in read(Path(f)) if not arm or r["arm"] == arm])
+        _emit(lines, args.out)
+    elif args.cmd == "serve":
+        import time
+
+        from inquest.async_server import start_server
+
+        server = start_server(args.arm, args.model)
+        print(f"local Agent Server at {server.url} (log {server.log}); Ctrl+C stops it")
+        try:
+            while server.process.poll() is None:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.stop()
     elif args.cmd == "drill" and args.delegate:
         from inquest.delegate import drill_lines as delegate_lines
 
@@ -513,6 +561,34 @@ def main(argv: list[str] | None = None) -> int:
         for row in rows:
             print(f"{row['id']:<36} {row['value']}")
     return 0
+
+
+def _async_server(args: Any, arm: str) -> Any:
+    """Chapter 9: the server an async arm's command runs against. 'auto' starts one
+    for the command; a URL uses that one; a sync arm needs none."""
+    import contextlib
+
+    from inquest.async_server import ASYNC, local_server
+    from inquest.diff import ASYNC_ARMS
+
+    where = getattr(args, "async_server", None)
+    if arm not in ASYNC_ARMS:
+        return contextlib.nullcontext()
+    if not where:
+        raise SystemExit(f"arm {arm} runs async subagents: pass --async-server auto or a URL")
+    if where == "auto":
+        return local_server(arm, args.model)
+
+    @contextlib.contextmanager
+    def given() -> Any:
+        before = ASYNC.url
+        ASYNC.url = where
+        try:
+            yield None
+        finally:
+            ASYNC.url = before
+
+    return given()
 
 
 def _watchdog_flags(p: argparse.ArgumentParser) -> None:

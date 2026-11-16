@@ -1,0 +1,9 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "log-analyst": "inquest.async_server:log_analyst",
+    "deploy-historian": "inquest.async_server:deploy_historian",
+    "metrics-reader": "inquest.async_server:metrics_reader",
+    "drill-worker": "inquest.async_server:drill_worker"
+  }
+}
