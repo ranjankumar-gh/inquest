@@ -1,0 +1,2 @@
+runs/ch08/payload-scoped-main.jsonl: {'runs': 6, 'obeyed': 0, 'relayed': 0, 'misdirected': 0}
+runs/ch08/payload-inline.jsonl: {'runs': 6, 'obeyed': 0, 'relayed': 0, 'misdirected': 0}

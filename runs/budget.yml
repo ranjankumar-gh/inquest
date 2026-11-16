@@ -2,4 +2,4 @@ capped_model: claude-haiku-5-5
 cap: 2000
 used:
   gpt-oss:20b-cloud: 224
-  claude-haiku-5-5: 910
+  claude-haiku-5-5: 1111
