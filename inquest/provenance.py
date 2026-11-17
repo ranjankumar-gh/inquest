@@ -108,10 +108,18 @@ def render(sources: Sources) -> list[str]:
     return [f"{p}:{_ranges(ls)}" if ls else p for p, ls in sorted(sources.items())]
 
 
+_SPANS = re.compile(r"\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*")
+
+
 def parse(items: list[str]) -> Sources:
+    """`render`'s inverse. Line spans follow the last colon, and only when they are
+    spans: a source with a colon of its own ("async:deploy-historian (sources
+    unknown)") is a path with no lines, not a path and the lines "deploy-historian"."""
     out: Sources = {}
     for item in items:
-        path, _, spans = item.partition(":")
+        path, sep, spans = item.rpartition(":")
+        if not sep or not _SPANS.fullmatch(spans):
+            path, spans = item, ""
         lines: set[int] = set()
         for span in filter(None, spans.split(",")):
             a, _, b = span.partition("-")
