@@ -91,6 +91,7 @@ def build_inquest(
     general_purpose: bool = True,
     delegate: bool | str = True,
     async_url: str | None = None,
+    skills: Any = None,
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
@@ -109,8 +110,20 @@ def build_inquest(
     subagents on the Agent Server at ASYNC_URL (inquest.async_server.ASYNC.url if
     not given): no declared sync spec and no general-purpose subagent, so no task
     tool; MAIN_PROMPT unchanged; MAIN_TOOLS="scoped" takes the specialists' tools
-    off the main agent as it does for the sync build."""
+    off the main agent as it does for the sync build.
+
+    Chapter 10: SKILLS (an `inquest.skills.Installed`) gives the main agent the
+    harness's SkillsMiddleware over /skills/, the one source, with its default
+    template; the run seeds the installed files there. A list of source paths is
+    passed to the harness as it is (the drill's unlocked defaults). Declared
+    subagents get no skills: none of their specs names any."""
     from inquest.delegate import inline_prompt, no_general_purpose, scope_main
+    from inquest.skills import MOUNT, Installed
+
+    if isinstance(skills, Installed):
+        overrides = {**overrides, "skills": [MOUNT]}
+    elif skills is not None:
+        overrides = {**overrides, "skills": list(skills)}
 
     if delegate not in (True, False, "async"):
         raise ValueError(f"delegate is True, False or 'async', not {delegate!r}")
@@ -162,9 +175,12 @@ def build_inquest(
         )
 
 
-def initial_state(incident: str, bundle: Mapping[str, str]) -> dict[str, Any]:
+def initial_state(
+    incident: str, bundle: Mapping[str, str], skills: Mapping[str, str] | None = None
+) -> dict[str, Any]:
     """The first message, and the bundle seeded into the default backend's in-state
-    filesystem."""
+    filesystem. Chapter 10: SKILLS, the installed files by their /skills/ path, seeded
+    beside it."""
     return {
         "messages": [
             {
@@ -173,6 +189,10 @@ def initial_state(incident: str, bundle: Mapping[str, str]) -> dict[str, Any]:
             }
         ],
         "files": {
-            f"/incident/{path}": create_file_data(text) for path, text in bundle.items()
+            **{
+                f"/incident/{path}": create_file_data(text)
+                for path, text in bundle.items()
+            },
+            **{path: create_file_data(t) for path, t in (skills or {}).items()},
         },
     }

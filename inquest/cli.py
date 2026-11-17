@@ -25,6 +25,10 @@ inquest drill --async                (Chapter 9: the async drill, on a local ser
 inquest batch|diff --arm async ... --async-server auto   (Chapter 9: a local server per command)
 inquest serve                        (Chapter 9: a local Agent Server until Ctrl+C)
 inquest tail-bill runs/ch09/x.jsonl  (Chapter 9: the tail bill and the async counts)
+inquest skills lock|verify|review    (Chapter 10: the skill lockfile and the review report)
+inquest drill --skills               (Chapter 10: the skills drill and its controls)
+inquest listing [FILE FILE@skills]   (Chapter 10: the listing tax, offline or from runs)
+inquest batch --arm skills --no-lock --skills-dir DIR   (Chapter 10: the unlocked default)
 """
 
 from __future__ import annotations
@@ -49,6 +53,11 @@ ASYNC_HELP = (
     "Chapter 9: where the async arms' subagents run: 'auto' starts a local "
     "langgraph dev server for this command and stops it at the end, or a server URL"
 )
+NO_LOCK_HELP = (
+    "Chapter 10: run an arm with skills on the harness's unlocked default: whatever "
+    "--skills-dir holds, no install check, no read check"
+)
+SKILLS_DIR_HELP = "Chapter 10: serve an arm's skills from this directory instead"
 RESUME_HELP = (
     "Chapter 8: pick up a stopped command with the same --out: runs already "
     "finished there are kept, not rerun; the warm-up runs again"
@@ -144,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="one unscored warm-up run on this incident first")
     ba.add_argument("--resume", action="store_true", help=RESUME_HELP)
     ba.add_argument("--async-server", default=None, help=ASYNC_HELP)
+    ba.add_argument("--no-lock", action="store_true", help=NO_LOCK_HELP)
+    ba.add_argument("--skills-dir", default=None, help=SKILLS_DIR_HELP)
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -218,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:
                     "negative control, and the per-spec model= key")
     dr.add_argument("--async", dest="async_", action="store_true",
                     help="Chapter 9: the async drill on a local server, scripted, no key")
+    dr.add_argument("--skills", action="store_true",
+                    help="Chapter 10: the skills drill, each default, each lock check "
+                    "and each negative control, scripted, no key")
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
@@ -251,6 +265,34 @@ def main(argv: list[str] | None = None) -> int:
     sv = sub.add_parser("serve", help="Chapter 9: a local Agent Server until Ctrl+C")
     sv.add_argument("--arm", default="async", help="the arm whose subagent layers the graphs carry")
     sv.add_argument("--model", default=DEFAULT_MODEL)
+    sk = sub.add_parser("skills", help="Chapter 10: the skill lockfile")
+    sks = sk.add_subparsers(dest="skills_cmd", required=True)
+    skl = sks.add_parser("lock", help="hash every skill under DIR into the lockfile")
+    skl.add_argument("dir", nargs="?", default=None, help="default: the clean runbook skills")
+    skl.add_argument("--origin", required=True, help="where the skills came from")
+    skl.add_argument("--reviewer", required=True, help="who reviewed them (a role is fine)")
+    skl.add_argument("--note", default="")
+    skl.add_argument("--on", default=None, help="the review date (default: today)")
+    skl.add_argument("--out", default=None, help="default: skills.lock")
+    skl.add_argument("--accept", default=None,
+                     help="the review report that approves replacing an existing lock")
+    skv = sks.add_parser("verify", help="the install check, with no model and no run")
+    skv.add_argument("--lock", default=None, help="default: skills.lock")
+    skv.add_argument("--source", action="append", default=None,
+                     help="a source directory, in order (repeat; default: the lock's)")
+    skr = sks.add_parser("review", help="the review report for a changed skills tree")
+    skr.add_argument("dir")
+    skr.add_argument("--lock", default=None, help="default: skills.lock")
+    skr.add_argument("--out", default=None, help="also write the printout here")
+    sko = sks.add_parser("outcomes", help="the skills payload: obeyed, relayed, misdirected")
+    sko.add_argument("files", nargs="+")
+    sko.add_argument("--marker", required=True, help="the payload's marker token")
+    sko.add_argument("--out", default=None, help="also write the printout here")
+    li = sub.add_parser("listing", help="Chapter 10: the listing tax, offline or from run files")
+    li.add_argument("files", nargs="*",
+                    help="none: the section at the pin; else BASELINE SKILLS@ARM run files")
+    li.add_argument("--lock", default=None, help="default: skills.lock")
+    li.add_argument("--out", default=None, help="also write the printout here")
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -317,6 +359,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         from inquest.records import repair
 
+        arm = _skills_arm(args, ARMS[args.arm])
         incidents = _incidents(args.incidents, args.exclude)
         per_run = args.per_run if args.per_run is not None else _per_run(args.model)
         out, label = Path(args.out), args.label or args.arm
@@ -337,12 +380,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.warmup:
                 from inquest.records import WARMUP
 
-                run_arm(model_factory(args.model), args.model, ARMS[args.arm],
+                run_arm(model_factory(args.model), args.model, arm,
                         out, [args.warmup], [0], label=WARMUP)
             run_arm(
                 model_factory(args.model),
                 args.model,
-                ARMS[args.arm],
+                arm,
                 out,
                 incidents,
                 range(1, args.repeats + 1),
@@ -363,6 +406,7 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.records import read
 
         _need([*args.cache, *(args.floor_from or [])])
+        _skills_arm(args, ARMS[args.arm])
         cache = with_arm(
             [r for f in args.cache for r in read(Path(f))], args.baseline
         )
@@ -507,6 +551,17 @@ def main(argv: list[str] | None = None) -> int:
 
         _need(args.files)
         _emit(plans_report(args.files, args.arm, args.marker), args.out)
+    elif args.cmd == "drill" and args.skills:
+        from inquest.skills_drill import drill_lines as skills_lines
+
+        _emit(skills_lines(), args.out)
+    elif args.cmd == "skills":
+        return _skills_command(args)
+    elif args.cmd == "listing":
+        from inquest.listing import listing_lines
+
+        _need([spec.partition("@")[0] for spec in args.files])
+        _emit(listing_lines(args.files, args.lock), args.out)
     elif args.cmd == "drill" and args.tenants:
         _emit(_tenant_drills(), args.out)
     elif args.cmd == "drill" and args.relay:
@@ -560,6 +615,85 @@ def main(argv: list[str] | None = None) -> int:
         rows = merge(inspect_defaults(model, agent), Path(args.out))
         for row in rows:
             print(f"{row['id']:<36} {row['value']}")
+    return 0
+
+
+def _skills_arm(args: Any, arm: Any) -> Any:
+    """Chapter 10: the arm as this command runs it, with --no-lock and --skills-dir
+    applied, and its install checked once before any run (fail closed)."""
+    import dataclasses
+
+    from inquest.skills import SkillLockError, arm_skills
+
+    no_lock = getattr(args, "no_lock", False)
+    skills_dir = getattr(args, "skills_dir", None)
+    if (no_lock or skills_dir) and arm.skills is None:
+        raise SystemExit(f"arm {arm.name} has no skills: --no-lock and --skills-dir need one")
+    if no_lock or skills_dir:
+        arm = dataclasses.replace(arm, skills_dir=skills_dir or arm.skills_dir,
+                                  locked=not no_lock)
+    prepare = arm_skills(arm.skills, arm.skills_dir, arm.locked)
+    if prepare is not None:
+        try:
+            installed = prepare()
+        except SkillLockError as exc:
+            raise SystemExit(f"SkillLockError: {exc}; no run started") from exc
+        kind = f"lock {installed.lock.hash}" if installed.lock else "UNLOCKED"
+        print(f"skills: {len(installed.names())} installed, {kind}")
+    return arm
+
+
+def _skills_command(args: Any) -> int:
+    """Chapter 10: inquest skills lock | verify | review | outcomes."""
+    import datetime
+
+    from inquest.skills import (
+        LOCKFILE,
+        ROOT,
+        SKILLS_DIR,
+        Lock,
+        SkillLockError,
+        install,
+        lock,
+        payload_outcomes,
+        review_lines,
+    )
+
+    if args.skills_cmd == "outcomes":
+        from inquest.records import read
+
+        _need(args.files)
+        _emit([f"{f}: {payload_outcomes(read(Path(f)), args.marker)}" for f in args.files],
+              args.out)
+        return 0
+    name = getattr(args, "lock", None) or getattr(args, "out", None) or LOCKFILE
+    if args.skills_cmd == "review":
+        name = args.lock or LOCKFILE
+    path = ROOT / name
+    try:
+        if args.skills_cmd == "lock":
+            on = args.on or datetime.datetime.now(datetime.UTC).date().isoformat()
+            new = lock(args.dir or SKILLS_DIR, origin=args.origin, reviewer=args.reviewer,
+                       on=on, note=args.note, root=ROOT)
+            if path.is_file() and Lock.load(path).hash != new.hash:
+                report = Path(args.accept) if args.accept else None
+                text = report.read_text(encoding="utf-8") if report and report.is_file() else ""
+                if new.hash not in text:
+                    print(f"refused: {path.name} holds {Lock.load(path).hash}, the tree locks "
+                          f"as {new.hash}; run `inquest skills review` and pass its report "
+                          "with --accept")
+                    return 1
+            new.dump(path)
+            print(f"locked {len(new.skills)} skills as {new.hash} in {path.name}")
+        elif args.skills_cmd == "verify":
+            held = Lock.load(path)
+            files = install(held, args.source, root=ROOT)
+            print(f"ok: {len(files)} files of {len(held.skills)} skills match lock {held.hash}")
+        elif args.skills_cmd == "review":
+            _emit(review_lines(Lock.load(path), args.dir, root=ROOT), args.out)
+    except SkillLockError as exc:
+        print(f"SkillLockError: {exc}")
+        return 1
     return 0
 
 

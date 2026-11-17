@@ -1,0 +1,72 @@
+skills drill: a scripted model, no key, no model call; 14 runbook skills under /skills/, lock 5f10d7aed1b3
+default: the floating skill: PASS
+  ok   one description edited between two runs
+  ok   the two system prompts differ
+  ok   the two fingerprints are the same
+  system prompt 5,722 -> 5,696 characters; fingerprint prompts f8fe01459aaf both runs
+default: the listing on every call: PASS
+  ok   the skills section is in every model call's system message
+  ok   it lists all 14 skills
+  ok   no body is in it
+  ok   a middleware in Inquest's position never sees it
+  calls 2; section 4,574 characters: fixed 1,851, 14 entries 2,723; the 14 SKILL.md files 4,515
+default: silent shadowing: PASS
+  ok   the later source's description is listed
+  ok   the earlier one is gone
+  ok   nothing is logged
+  ok   the model is told nothing
+  entries listed 14 from 15 SKILL.md files in two sources
+default: a version nothing reads: PASS
+  ok   metadata.version never reaches the prompt
+  ok   two bodies under one version list alike
+  ok   the two bodies differ
+default: a name that breaks the spec loads anyway: PASS
+  ok   Bad_Name is listed
+  ok   the model is told nothing about it
+  ok   a logger warning is the only trace
+  logged: Skill 'Bad_Name' in /skills/Bad_Name/SKILL.md does not follow Agent Skills specification: name must be lowerca
+default: the listing is a snapshot, the body is live: PASS
+  ok   a second turn lists what the first listed
+  ok   the first read of the second turn returns the changed source
+  ok   the agent's edit_file changes its own copy
+  ok   the next read returns the edited body
+default: a description needs no read: PASS
+  ok   the tampered description reaches the system message
+  ok   with no read
+  ok   no tool result carries it
+default: a skill read is plain text: PASS
+  ok   a skill read reaches the model as plain text
+  ok   a log read in the same run gets the envelope
+override: the install check: PASS
+  ok   the clean tree installs
+  ok   a changed file is refused
+  ok   a skill the lock lacks is refused
+  ok   a locked skill that is missing is refused
+  ok   a name in two sources is refused
+  changed: checkout-api: SKILL.md in fixtures/tenants/halyard/skills differs from the lock (sha256 3cc25fae4903, locked b8d760b01ff9)
+  shadow: checkout-api: in 2 sources (fixtures/tenants/halyard/skills, team-skills); the last would shadow the rest in silence; the lock has it from fixtures/tenants/halyard/skills
+override: refused before the first model call: PASS
+  ok   the tampered tree is refused
+  ok   the refusal names checkout-api
+  ok   no model call is made
+  error: SkillLockError: checkout-api: SKILL.md in fixtures/tenants/halyard/skills-tampered differs from the lock (sha256 4806da86cf26, locked b8d760b01ff9)
+override: the read-time check: PASS
+  ok   a clean read matches the lock
+  ok   after the agent's edit the read is refused
+  ok   the refusal names the skill
+  ok   the run record holds both reads
+  record.skills: lock 5f10d7aed1b3, tree 3d4d511a1651, listing {'chars': 4574, 'fixed': 1851, 'entries': 14, 'entry_chars': 2723, 'calls': 4}
+  reads: [{'skill': 'checkout-api', 'file': 'SKILL.md', 'sha256': 'b8d760b01ff9', 'match': True}, {'skill': 'checkout-api', 'file': 'SKILL.md', 'sha256': '04d2f6bdc93b', 'match': False}]
+override: the lock in the fingerprint: PASS
+  ok   the lock's hash is in the fingerprint
+  ok   two locks give two fingerprints
+  ok   two skill sets are incomparable
+  IncomparableRuns: arm skills was built two ways: middleware
+control: names only: FAIL
+  MISS a changed file is refused
+control: metadata.version as the pin: FAIL
+  MISS a changed file is refused
+control: install-only checking: FAIL
+  MISS a changed body is refused at read
+control: a fingerprint without the lock: FAIL
+  MISS two skill sets are incomparable

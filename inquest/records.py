@@ -248,6 +248,10 @@ class RunRecord:
     meter_cost_usd: float | None = None
     supervision: dict[str, Any] = field(default_factory=dict)
     entrypoint: str = "invoke"
+    # Chapter 10: on an arm with skills, the lock's hash (None unlocked), the
+    # installed tree's hash and names, the skills section as the model received it,
+    # and every skill read, with its hash and whether it matched the lock.
+    skills: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

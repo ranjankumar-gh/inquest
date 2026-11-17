@@ -1,0 +1,10 @@
+the listing tax at the pin, offline: SkillsMiddleware's default template, 14 skills (lock 5f10d7aed1b3)
+section: 4,574 characters in the system message of every main-agent call
+  fixed text: 1,851 (the template and its source line)
+  14 entries: 2,723, 165 to 221 each (name, description, path)
+bodies: 14, 2,395 characters (SKILL.md without its frontmatter), 140 to 209 each
+the section is 1.91 times the 14 bodies it lists
+computed, not run:
+  inline: the 14 bodies in the system prompt with a heading each, 2,675 characters per call
+  lean template: 2,859 characters per call (136 fixed)
+  break-even: listing beats inlining per call only when the bodies average more than (1,851 + 2,723) / 14 = 327 characters; these average 171

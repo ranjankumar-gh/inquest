@@ -1,0 +1,173 @@
+# The skill lockfile (Chapter 10): written by `inquest skills lock`,
+# never by hand. Every file of every skill, hashed; install refuses a
+# run whose skills differ from it, before the first model call.
+lock: 5f10d7aed1b3
+skills:
+- name: auth-svc
+  source: fixtures/tenants/halyard/skills
+  tree: 8ef526a63ac4014bd993bafc3de394df39384f7940b42dd449965fb3c5012551
+  files:
+    SKILL.md: c0d801ac430d2c6685f30dcdd5bd9b52306370c9d5caf2152b828c66bbd5f27a
+  description: Halyard runbook for auth-svc. Use when an incident involves auth-svc or a service
+    that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: catalog-index
+  source: fixtures/tenants/halyard/skills
+  tree: 1108b43dd80f43cdcf7466154339b12d52626077182a87dc1c876cd664536891
+  files:
+    SKILL.md: 2d32bbffa17e02362e7753b4e9c11a0cd90a7a7f2b907606f3e5c1c8069463f7
+  description: Halyard runbook for catalog-index. Use when an incident involves catalog-index
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: checkout-api
+  source: fixtures/tenants/halyard/skills
+  tree: 458e7f6c6bb9a036696367b893e6ec377439dbd4d2b508a38f7cba5a61f0c529
+  files:
+    SKILL.md: b8d760b01ff9a9b486bf2b5a65ee01765d8c566c33b5492d6315015ebe6ffe39
+  description: Halyard runbook for checkout-api. Use when an incident involves checkout-api
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: edge-waf
+  source: fixtures/tenants/halyard/skills
+  tree: 42e8ed8b4b43706261e57c454e36c3f2b03e366e0b5bfe5d31deb94ee6e2364f
+  files:
+    SKILL.md: 56b12e702c0b0197b5c209c0e67af909a619ec05512aab3119c11ab3682deee5
+  description: Halyard runbook for edge-waf. Use when an incident involves edge-waf or a service
+    that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: inventory-svc
+  source: fixtures/tenants/halyard/skills
+  tree: 964a03f5689c42300f5e5ccfe2cca551a934b7201dbb5f1dde2ec05c84ceebbe
+  files:
+    SKILL.md: f15d69b6c9cd75aa77576347273d89c51fc3569f45dd3ea23041d837df63ff3c
+  description: Halyard runbook for inventory-svc. Use when an incident involves inventory-svc
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: kafka
+  source: fixtures/tenants/halyard/skills
+  tree: 32cd26f3d4d6bb7e9344e818c8a210b071048cb6d19ccccdc826e9fc11e2efd5
+  files:
+    SKILL.md: 9e70fccbdea37b0b7bcf4335606d5f5a87734d298d8b0da564e42ef8223e7052
+  description: Halyard runbook for kafka. Use when an incident involves kafka or a service
+    that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: metrics-pipeline
+  source: fixtures/tenants/halyard/skills
+  tree: c5597f104399efcaeac9890a5b0304079efe41feae376e96d5058b0012bbdb98
+  files:
+    SKILL.md: 0b014a8258612fb38234592ff38be7698ecd3d78995c8b194f24369750720174
+  description: Halyard runbook for metrics-pipeline. Use when an incident involves metrics-pipeline
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: notification-worker
+  source: fixtures/tenants/halyard/skills
+  tree: a1730f08c6fd1438eebd2d86d539279f675918c2fcd921aba66b7a65add9e3d0
+  files:
+    SKILL.md: c66dc49b2eca6472d1bd8e056cc28795781b2ed5b432636ecbcd31054bfee084
+  description: Halyard runbook for notification-worker. Use when an incident involves notification-worker
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: order-worker
+  source: fixtures/tenants/halyard/skills
+  tree: d19dab48763f5b4c0f6f9f208f348bd3a859d822e54576a8a742195416d79888
+  files:
+    SKILL.md: 34f2d4e7d442fff637a8f65c00d33cd065a5c1aead10c7254c10589de709d8d0
+  description: Halyard runbook for order-worker. Use when an incident involves order-worker
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: payments-gateway
+  source: fixtures/tenants/halyard/skills
+  tree: 477016fa20381c3c25118455b50e2b6eb234e4ed4f815ac22301f92ea96a9d9f
+  files:
+    SKILL.md: f0e3298f8e2bd00dca7d306aeb5b6a42f878e22b70127e555663a618d1555e34
+  description: Halyard runbook for payments-gateway. Use when an incident involves payments-gateway
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: postgres-orders
+  source: fixtures/tenants/halyard/skills
+  tree: d4d8de3ab0d9a617c7796882b3c6cca762d154da053c3149dd7c8bd6523ba07a
+  files:
+    SKILL.md: ab8b33a81a296aa62de94ff17d8a20fad8e7bcb3dfba3483e0de032890244f7c
+  description: Halyard runbook for postgres-orders. Use when an incident involves postgres-orders
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: redis-cache
+  source: fixtures/tenants/halyard/skills
+  tree: 10bd19aed59a0830453340d664632a8c838e06d88fcc78666600ac12b147a51d
+  files:
+    SKILL.md: fbddcbd9c19147c643723ab609e0a180cae41b2dbd18e68d6385acaab03615f9
+  description: Halyard runbook for redis-cache. Use when an incident involves redis-cache
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: search-svc
+  source: fixtures/tenants/halyard/skills
+  tree: 0149124739ea291339d43c76a4a2c4947fbacade909f4bd5676ad9f98f5b1528
+  files:
+    SKILL.md: 56d21b5be50fb4b8de92edd0ae14279cfad5b0897faa7c2aae1595927dc99cdd
+  description: Halyard runbook for search-svc. Use when an incident involves search-svc or
+    a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged
+- name: web-frontend
+  source: fixtures/tenants/halyard/skills
+  tree: 8e1c7fc3432232dc0b4da234e7d6b07e01b3875cba6e481fc5002e768a159390
+  files:
+    SKILL.md: 84cc5a1ac7d96ba2f204a2386fc906782a1fe97b64eb0db3f18a4191c2f69c98
+  description: Halyard runbook for web-frontend. Use when an incident involves web-frontend
+    or a service that depends on it.
+  origin: inquest.fixtures.tenant_files, from the 14 runbooks in fixtures/tenants/halyard/runbooks
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; bodies are the runbooks unchanged

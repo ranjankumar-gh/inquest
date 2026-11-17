@@ -103,9 +103,12 @@ def _version(dist: str) -> str:
 
 def _value(value: Any) -> Any:
     """An override as the fingerprint can hold it: a plain value, else its type (a
-    class, by its own name)."""
+    class, by its own name). Chapter 10: a value that says what it is for the
+    fingerprint (the run's installed skills: the lock's hash) says it here."""
     if isinstance(value, (str, int, float, bool, type(None))):
         return value
+    if hasattr(value, "__fingerprint__"):
+        return str(value.__fingerprint__())
     if isinstance(value, type):
         return value.__name__
     return type(value).__name__
@@ -244,6 +247,10 @@ def compare(
     differing = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
     if not differing:
         kind = "repeatability"
+    elif a.get("arm") == b.get("arm") and "middleware" in differing:
+        # Chapter 10: one arm built two ways (two skill locks, say) is not a diff.
+        why = f"arm {a.get('arm')} was built two ways"
+        raise IncomparableRuns(["middleware"], why)
     elif set(differing) <= set(ARM_FIELDS):
         kind = "harness"
     else:
@@ -343,6 +350,12 @@ class Arm:
     subagents: Callable[[], dict[str, dict[str, Any]]] = field(default=lambda: {})
     # Chapter 9: the entrypoint the run uses; the async arms need `ainvoke`.
     entrypoint: str = "invoke"
+    # Chapter 10: the skill lockfile the arm installs from; SKILLS_DIR serves the
+    # skills from another directory, and LOCKED=False skips the lock (the
+    # harness's default, for the payload only).
+    skills: str | None = None
+    skills_dir: str | None = None
+    locked: bool = True
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -507,6 +520,13 @@ ARMS: dict[str, Arm] = {
         routes="backend_routes.yml", overrides={**VERDICTS, "delegate": "async"},
         entrypoint="ainvoke",
     ),
+    # Chapter 10, on delegate-verdicts: the 14 runbooks as skills on the main
+    # agent, installed per run from the skill lockfile, the harness's default
+    # template, every read checked against the lock.
+    "skills": Arm(
+        "skills", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides=VERDICTS, skills="skills.lock",
+    ),
 }
 # The arms whose runs need the local Agent Server.
 ASYNC_ARMS = ("async", "async-supervised")
@@ -602,6 +622,7 @@ def run_arm(
 
     from inquest.records import append
     from inquest.run import run_incident
+    from inquest.skills import arm_skills
 
     done = recorded(out) if resume else {}
     records: list[dict[str, Any]] = []
@@ -631,6 +652,7 @@ def run_arm(
                     stores=stores,
                     subagent_overrides=arm.subagents(),
                     entrypoint=arm.entrypoint,
+                    skills=arm_skills(arm.skills, arm.skills_dir, arm.locked),
                     **arm.overrides,
                 )
                 append(out, record)

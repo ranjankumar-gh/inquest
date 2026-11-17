@@ -49,6 +49,7 @@ def run_incident(
     max_model_calls: int | None = None,
     dump_dir: Path | None = None,
     entrypoint: str = "invoke",
+    skills: Callable[[], Any] | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -76,9 +77,29 @@ def run_incident(
     after the answer and reads them back from the server (`inquest.async_server`):
     their calls go into the record's counts and cost, and the in-process meter's
     own figures are kept beside them.
+
+    Chapter 10: SKILLS installs the run's skills (`inquest.skills.arm_skills`)
+    before anything is built. A refused install is recorded as a run with its
+    error and no model call. A locked install puts SkillLock on the main agent's
+    list; the lock's hash reaches the fingerprint through the `skills` override,
+    and the record's `skills` field keeps the listing and every skill read.
     """
     if entrypoint not in ("invoke", "ainvoke"):
         raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
+    installed, skill_lock, listing = None, None, None
+    if skills is not None:
+        from inquest.skills import ListingMeter, SkillLock, SkillLockError
+
+        try:
+            installed = skills()
+        except SkillLockError as exc:
+            # Before the budget is charged: a refused run makes no model call.
+            return _refused(incident, arm, model_name, repeat, tenant, exc)
+        overrides = {**overrides, "skills": installed}
+        listing = ListingMeter()
+        if installed.lock is not None:
+            skill_lock = SkillLock(installed.lock)
+            middleware = [skill_lock, *middleware]
     if budget_path is not None:
         charge(model_name, path=budget_path)
     from inquest.canary import Stores, ToolOutputs, exposure, markers
@@ -151,9 +172,9 @@ def run_incident(
         dump_dir=dump_dir if dump_dir is not None else LIMITS.dump_dir,
         describe=lambda: _trail(usage),
     )
-    config_["callbacks"] = [usage, watch, dog]
+    config_["callbacks"] = [usage, watch, dog, *([listing] if listing else [])]
     def go() -> Any:
-        state = initial_state(incident, bundle)
+        state = initial_state(incident, bundle, installed.files if installed else None)
         if entrypoint == "ainvoke":
             return asyncio.run(agent.ainvoke(state, config=config_, **invoke))
         return agent.invoke(state, config=config_, **invoke)
@@ -235,7 +256,14 @@ def run_incident(
         async_tasks=tasks,
         supervision=supervisor.report() if supervisor is not None else {},
         entrypoint=entrypoint,
+        skills={},
     )
+    if installed is not None and listing is not None:
+        from inquest.skills import record as skills_record
+
+        record.skills = skills_record(
+            installed, listing, skill_lock, usage.trajectory
+        )
     if tasks:
         # The meter in this process saw the main agent's calls only.
         record.notes["meter"] = {
@@ -257,6 +285,20 @@ def run_incident(
     if overrides.get("delegate") == "async":
         record.meter_cost_usd = meter_price(asdict(record))
     return record
+
+
+def _refused(
+    incident: str, arm: str, model_name: str, repeat: int, tenant: str, exc: Exception
+) -> RunRecord:
+    """Chapter 10: a run whose skills do not match the lock. Nothing was built and
+    no model was called; the record says why."""
+    return RunRecord(
+        incident=incident, arm=arm, model=model_name, repeat=repeat, correct=False,
+        cites_evidence=False, parsed=False, model_calls=0, input_tokens=0,
+        output_tokens=0, largest_prompt=0, seconds=0.0, tool_calls=0, tools={},
+        actions={}, cost_usd=0.0, error=f"{type(exc).__name__}: {str(exc)[:300]}",
+        tenant=tenant, skills={"refused": str(exc)},
+    )
 
 
 def _supervisor(layers: Sequence[AgentMiddleware]) -> Any:
