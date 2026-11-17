@@ -211,12 +211,14 @@ def case_delivery() -> tuple[dict[str, bool], list[str]]:
         tid = _task_ids(state["messages"])[0]
         meta = dict(_client().threads.get(tid).get("metadata") or {})
         parent = config["configurable"]["thread_id"]
-    from langgraph_sdk.errors import NotFoundError
+    from langgraph_sdk.errors import NotFoundError, UnprocessableEntityError
 
+    # The parent's thread id is the harness's own ("tenant:incident:run"), not a UUID, so the
+    # server answers 422 (it cannot hold such a thread) or 404; both mean no thread to wake.
     try:
         _client().threads.get(parent)
         parent_on_server = True
-    except NotFoundError:
+    except (NotFoundError, UnprocessableEntityError):
         parent_on_server = False
     checks = {
         "the launch tool says the model will be told": told in ASYNC_TASK_TOOL_DESCRIPTION,
