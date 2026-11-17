@@ -333,6 +333,54 @@ def test_the_ledger_readers() -> None:
     assert skills_integrity_value(locked).startswith(f"the skill lockfile {held.hash}")
 
 
+def test_the_ledger_reads_the_two_remember_rows_per_build() -> None:
+    from inquest.diff import MODEL_ROWS
+    from inquest.ledger import inspect_defaults
+    from inquest.skills import SkillLock, skills_integrity_value, skills_loading_value
+    from inquest.skills_drill import _files, _model, _plain
+
+    held = Lock.load(ROOT / LOCKFILE)
+    locked, _ = _plain(_model(), _files(), middleware=(SkillLock(held),))
+    rows = {r.id: r for r in inspect_defaults(_model(), locked)}
+    assert len(rows) == 29
+    assert sum(i not in MODEL_ROWS for i in rows) == 24
+    for row_id in ("remember.skills_loading", "remember.skills_integrity"):
+        assert rows[row_id].decision == "remember" and row_id not in MODEL_ROWS
+    assert rows["remember.skills_loading"].value == skills_loading_value(locked)
+    assert rows["remember.skills_integrity"].value == skills_integrity_value(locked)
+    assert rows["remember.skills_integrity"].value.startswith(
+        f"the skill lockfile {held.hash}"
+    )
+
+
+def test_the_committed_ledger_has_the_two_remember_rows_decided() -> None:
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+
+    rows = {
+        r["id"]: r
+        for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
+    }
+    assert len(rows) == 29
+    assert sum(i not in MODEL_ROWS for i in rows) == 24
+    assert sum(i in MODEL_ROWS for i in rows) == 5
+    held = Lock.load(ROOT / LOCKFILE)
+    for row_id, verdict in (
+        ("remember.skills_loading", "keep"),
+        ("remember.skills_integrity", "override"),
+    ):
+        assert rows[row_id]["decision"] == "remember"
+        assert rows[row_id]["verdict"] == verdict, row_id
+        assert rows[row_id]["value"] == "no skills"
+        assert "runs/ch10/" in rows[row_id]["evidence"]
+        assert not rows[row_id].get("stale")
+    loading = rows["remember.skills_loading"]["evidence"]
+    assert "39 of 60" in loading and "1,685" in loading and "10,110" in loading
+    integrity = rows["remember.skills_integrity"]["evidence"]
+    assert held.hash in integrity and integrity.endswith("not run live")
+
+
 def test_a_refused_run_is_not_charged_to_the_run_budget(tmp_path: Path) -> None:
     from inquest.diff import ARMS, arm_routes
     from inquest.run import run_incident

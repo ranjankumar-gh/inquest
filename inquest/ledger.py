@@ -8,9 +8,10 @@ this build sets; the inspector writes those, it does not read them. Chapter 5 re
 the backend from the built graph, per agent, with the artifacts route and the
 checkpointer beside it. Chapter 6 reads each agent's tool-call wrappers for read
 framing and write provenance, Chapter 7 what checks a todo list on each agent,
-Chapter 8 each agent's tools and model (inquest.delegate), and Chapter 9 the async
+Chapter 8 each agent's tools and model (inquest.delegate), Chapter 9 the async
 supervision and where task status reaches the model, on the run's entrypoint
-(inquest.supervise). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+(inquest.supervise), and Chapter 10 where skills are listed and what fixes their
+bytes (inquest.skills). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -111,6 +112,7 @@ def inspect_defaults(
         subagent_model_value,
         subagent_tools_value,
     )
+    from inquest.skills import skills_integrity_value, skills_loading_value
     from inquest.supervise import async_delivery_value, async_supervision_value
 
     profile = model.profile if isinstance(model.profile, dict) else {}
@@ -302,6 +304,27 @@ def inspect_defaults(
             "usually be told",
             async_delivery_value(agent, entrypoint),
             "AsyncSubAgentMiddleware (abefore_model); agent.ainvoke",
+        ),
+        # Chapter 10: where skills are listed, and what fixes their bytes.
+        Row(
+            "remember.skills_loading",
+            "remember",
+            "a skills section in the system message of every model call of an agent "
+            "with skills (the harness's instructions, 1,851 characters at the pin, "
+            "plus one entry per skill); a body enters only when read; the listing "
+            "loaded once per thread; on the main agent, the general-purpose "
+            "subagent, and a fork, a declared subagent only if its spec names skills",
+            skills_loading_value(agent),
+            "SkillsMiddleware; create_deep_agent(skills=...)",
+        ),
+        Row(
+            "remember.skills_integrity",
+            "remember",
+            "no version, hash, source or reviewer recorded or checked; a later "
+            "source shadows an earlier skill of the same name in silence; "
+            "metadata.version is read by nothing",
+            skills_integrity_value(agent),
+            "SkillsMiddleware sources; inquest.skills.SkillLock, skills.lock",
         ),
         Row(
             "act.registered_tools",

@@ -199,6 +199,39 @@
     model is told nothing, on ainvoke it is told before its next call, and
     no task carries a parent to wake (url set on every spec); Inquest''s own
     build has no async subagents; runs/ch09/async-drill.txt; not run live'
+- id: remember.skills_loading
+  decision: remember
+  default: a skills section in the system message of every model call of an
+    agent with skills (the harness's instructions, 1,851 characters at the
+    pin, plus one entry per skill); a body enters only when read; the listing
+    loaded once per thread; on the main agent, the general-purpose subagent,
+    and a fork, a declared subagent only if its spec names skills
+  value: no skills
+  where: SkillsMiddleware; create_deep_agent(skills=...)
+  verdict: keep
+  evidence: 'progressive loading on the default template (SkillsMiddleware,
+    the harness''s template, /skills/ on the main agent, none on the three
+    specialists), by R2: the skills diff 39 of 60 against the fresh baseline''s
+    40, no flip, calls and input tokens inside the floor in every grade; its
+    price, the listing tax, 1,685 input tokens a main-agent call and 10,110
+    a run, with 83 skill reads in 60 runs; runs/ch10/diff-skills.jsonl; runs/ch10/diff-skills.txt;
+    runs/ch10/listing-tax.txt; runs/ch10/r1-ch09-check.txt'
+- id: remember.skills_integrity
+  decision: remember
+  default: no version, hash, source or reviewer recorded or checked; a later
+    source shadows an earlier skill of the same name in silence; metadata.version
+    is read by nothing
+  value: no skills
+  where: SkillsMiddleware sources; inquest.skills.SkillLock, skills.lock
+  verdict: override
+  evidence: 'the skill lockfile (inquest.skills.SkillLock, skills.lock 5f10d7aed1b3:
+    sha256 per file, source, origin, reviewer), checked at install and at
+    every read and failing closed, by R3: the skills drill passes, every default
+    shown, install refusing a changed file, an unlocked, a missing and a shadowed
+    skill before any model call, the read-time check refusing an edited body,
+    two locks incomparable, and each control failing (names only, metadata.version,
+    install-only checking, a fingerprint without the lock); runs/ch10/skills-drill.txt;
+    not run live'
 - id: act.registered_tools
   decision: act
   default: file tools and execute on every agent; task on the main agent only
