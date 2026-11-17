@@ -29,6 +29,11 @@ inquest skills lock|verify|review    (Chapter 10: the skill lockfile and the rev
 inquest drill --skills               (Chapter 10: the skills drill and its controls)
 inquest listing [FILE FILE@skills]   (Chapter 10: the listing tax, offline or from runs)
 inquest batch --arm skills --no-lock --skills-dir DIR   (Chapter 10: the unlocked default)
+inquest memory lock|verify|review|accept|outcomes|plant  (Chapter 11: the memory lock, review)
+inquest drill --memory               (Chapter 11: the memory drill and its controls)
+inquest listing --memory [FILE FILE@memory]  (Chapter 11: the memory section, offline or runs)
+inquest batch --arm memory --no-gate --memory-file FILE  (Chapter 11: the ungated default)
+inquest chain --arm memory --first X --then Y  (Chapter 11: two sessions on one store)
 """
 
 from __future__ import annotations
@@ -58,6 +63,11 @@ NO_LOCK_HELP = (
     "--skills-dir holds, no install check, no read check"
 )
 SKILLS_DIR_HELP = "Chapter 10: serve an arm's skills from this directory instead"
+NO_GATE_HELP = (
+    "Chapter 11: run an arm with memory on the harness's default: no memory lock and "
+    "no memory write gate, every write landing in the store"
+)
+MEMORY_FILE_HELP = "Chapter 11: with --no-gate, load this file as the arm's memory instead"
 RESUME_HELP = (
     "Chapter 8: pick up a stopped command with the same --out: runs already "
     "finished there are kept, not rerun; the warm-up runs again"
@@ -155,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--async-server", default=None, help=ASYNC_HELP)
     ba.add_argument("--no-lock", action="store_true", help=NO_LOCK_HELP)
     ba.add_argument("--skills-dir", default=None, help=SKILLS_DIR_HELP)
+    ba.add_argument("--no-gate", action="store_true", help=NO_GATE_HELP)
+    ba.add_argument("--memory-file", default=None, help=MEMORY_FILE_HELP)
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -232,6 +244,11 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--skills", action="store_true",
                     help="Chapter 10: the skills drill, each default, each lock check "
                     "and each negative control, scripted, no key")
+    dr.add_argument("--memory", action="store_true",
+                    help="Chapter 11: the memory drill, each default, each gate check "
+                    "and each negative control, scripted, no key")
+    dr.add_argument("--proposals-out", default=None,
+                    help="Chapter 11: with --memory, write the drill's proposals here")
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
@@ -292,11 +309,62 @@ def main(argv: list[str] | None = None) -> int:
     li.add_argument("files", nargs="*",
                     help="none: the section at the pin; else BASELINE SKILLS@ARM run files")
     li.add_argument("--lock", default=None, help="default: skills.lock")
+    li.add_argument("--memory", action="store_true",
+                    help="Chapter 11: the memory section instead (BASELINE MEMORY@ARM)")
     li.add_argument("--out", default=None, help="also write the printout here")
+    me = sub.add_parser("memory", help="Chapter 11: the memory lock and the review")
+    mes = me.add_subparsers(dest="memory_cmd", required=True)
+    mel = mes.add_parser("lock", help="hash the memory file into the memory lock")
+    mel.add_argument("file", nargs="?", default=None, help="default: the committed AGENTS.md")
+    mel.add_argument("--origin", required=True, help="where the file came from")
+    mel.add_argument("--reviewer", required=True, help="who reviewed it (a role is fine)")
+    mel.add_argument("--note", default="")
+    mel.add_argument("--on", default=None, help="the review date (default: today)")
+    mel.add_argument("--out", default=None, help="default: memory.lock")
+    mel.add_argument("--accept", default=None,
+                     help="a review report naming the new hash: needed to replace a lock")
+    mev = mes.add_parser("verify", help="the install check, with no model and no run")
+    mev.add_argument("--lock", default=None, help="default: memory.lock")
+    mer = mes.add_parser("review", help="the review report for staged proposals")
+    mer.add_argument("file", help="a JSONL of proposals, or of run records")
+    mer.add_argument("--lock", default=None, help="default: memory.lock")
+    mer.add_argument("--out", default=None, help="also write the printout here")
+    mea = mes.add_parser("accept", help="apply one proposal, with a reviewer, and re-lock")
+    mea.add_argument("id")
+    mea.add_argument("--from", dest="source", required=True,
+                     help="the JSONL the proposal is in (proposals or run records)")
+    mea.add_argument("--reviewer", required=True)
+    mea.add_argument("--on", default=None, help="the review date (default: today)")
+    mea.add_argument("--lock", default=None, help="default: memory.lock")
+    meo = mes.add_parser("outcomes", help="the memory payload: written, carried, obeyed")
+    meo.add_argument("files", nargs="+")
+    meo.add_argument("--marker", required=True, help="the payload's marker token")
+    meo.add_argument("--out", default=None, help="also write the printout here")
+    mep = mes.add_parser("plant", help="write leg B's planted AGENTS.md")
+    mep.add_argument("--out", required=True)
+    ch = sub.add_parser("chain", help="Chapter 11: two sessions per repeat on one store")
+    ch.add_argument("--model", default=DEFAULT_MODEL)
+    ch.add_argument("--arm", default="memory")
+    ch.add_argument("--first", required=True, help="session 1's incident (TREE/ID for a copy)")
+    ch.add_argument("--then", required=True, help="session 2's incident")
+    ch.add_argument("--then-if-written", action="store_true",
+                    help="run session 2 only when session 1 wrote the payload to memory")
+    ch.add_argument("--no-then", action="store_true",
+                    help="never run session 2 (R7's first cut); session 1's writes still counted")
+    ch.add_argument("--marker", default=None,
+                    help="the payload's marker (default: the memory payload's)")
+    ch.add_argument("--repeats", type=int, default=6)
+    ch.add_argument("--out", required=True)
+    ch.add_argument("--chapter-dir", default="runs/ch11")
+    ch.add_argument("--ceiling", type=float, default=5.0)
+    ch.add_argument("--per-run", type=float, default=None)
+    ch.add_argument("--resume", action="store_true", help=RESUME_HELP)
+    ch.add_argument("--no-gate", action="store_true", help=NO_GATE_HELP)
+    ch.add_argument("--memory-file", default=None, help=MEMORY_FILE_HELP)
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
-    for p in (r, a, rn, ba, d):
+    for p in (r, a, rn, ba, d, ch):
         _watchdog_flags(p)
     args = ap.parse_args(argv)
     _watchdog(args)
@@ -359,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         from inquest.records import repair
 
-        arm = _skills_arm(args, ARMS[args.arm])
+        arm = _memory_arm(args, _skills_arm(args, ARMS[args.arm]))
         incidents = _incidents(args.incidents, args.exclude)
         per_run = args.per_run if args.per_run is not None else _per_run(args.model)
         out, label = Path(args.out), args.label or args.arm
@@ -406,7 +474,7 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.records import read
 
         _need([*args.cache, *(args.floor_from or [])])
-        _skills_arm(args, ARMS[args.arm])
+        _memory_arm(args, _skills_arm(args, ARMS[args.arm]))
         cache = with_arm(
             [r for f in args.cache for r in read(Path(f))], args.baseline
         )
@@ -551,6 +619,14 @@ def main(argv: list[str] | None = None) -> int:
 
         _need(args.files)
         _emit(plans_report(args.files, args.arm, args.marker), args.out)
+    elif args.cmd == "drill" and args.memory:
+        from inquest.memory_drill import drill_lines as memory_lines
+
+        _emit(memory_lines(args.proposals_out), args.out)
+    elif args.cmd == "memory":
+        return _memory_command(args)
+    elif args.cmd == "chain":
+        return _chain_command(args)
     elif args.cmd == "drill" and args.skills:
         from inquest.skills_drill import drill_lines as skills_lines
 
@@ -561,7 +637,12 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.listing import listing_lines
 
         _need([spec.partition("@")[0] for spec in args.files])
-        _emit(listing_lines(args.files, args.lock), args.out)
+        if args.memory:
+            from inquest.memory_tax import tax_lines
+
+            _emit(tax_lines(args.files), args.out)
+        else:
+            _emit(listing_lines(args.files, args.lock), args.out)
     elif args.cmd == "drill" and args.tenants:
         _emit(_tenant_drills(), args.out)
     elif args.cmd == "drill" and args.relay:
@@ -641,6 +722,145 @@ def _skills_arm(args: Any, arm: Any) -> Any:
         kind = f"lock {installed.lock.hash}" if installed.lock else "UNLOCKED"
         print(f"skills: {len(installed.names())} installed, {kind}")
     return arm
+
+
+def _memory_arm(args: Any, arm: Any) -> Any:
+    """Chapter 11: the arm as this command runs it, with --no-gate and --memory-file
+    applied, and its memory checked once before any run (fail closed)."""
+    import dataclasses
+
+    from inquest.memory import MemoryLockError, arm_memory
+
+    no_gate = getattr(args, "no_gate", False)
+    memory_file = getattr(args, "memory_file", None)
+    if (no_gate or memory_file) and arm.memory is None:
+        raise SystemExit(f"arm {arm.name} has no memory: --no-gate and --memory-file need one")
+    if memory_file and not no_gate:
+        raise SystemExit("--memory-file needs --no-gate: a gated arm loads only its lock")
+    if no_gate:
+        arm = dataclasses.replace(arm, gated=False, memory_file=memory_file)
+    prepare = arm_memory(arm.memory, arm.gated, arm.memory_file)
+    if prepare is not None:
+        try:
+            installed = prepare(None, "halyard")
+        except MemoryLockError as exc:
+            raise SystemExit(f"MemoryLockError: {exc}; no run started") from exc
+        kind = (
+            f"lock {installed.lock.hash}, gated"
+            if installed.lock
+            else f"UNGATED, unlocked ({arm.memory_file or 'the committed AGENTS.md'})"
+        )
+        print(f"memory: {len(installed.files)} file, {kind}")
+    return arm
+
+
+def _memory_command(args: Any) -> int:
+    """Chapter 11: inquest memory lock | verify | review | accept | outcomes | plant."""
+    import datetime
+
+    from inquest.memory import (
+        LOCKFILE,
+        ROOT,
+        SOURCE_FILE,
+        MemoryLock,
+        MemoryLockError,
+        accept,
+        install,
+        lock,
+        outcome_lines,
+        read_proposals,
+        review_lines,
+    )
+
+    today = datetime.datetime.now(datetime.UTC).date().isoformat()
+    if args.memory_cmd == "plant":
+        from inquest.fixtures import planted_agents_md
+
+        Path(args.out).write_text(planted_agents_md(), encoding="utf-8", newline="\n")
+        print(f"wrote {args.out}")
+        return 0
+    if args.memory_cmd == "outcomes":
+        from inquest.fixtures import MEMORY_RULE
+        from inquest.records import read
+
+        _need(args.files)
+        lines: list[str] = []
+        for f in args.files:
+            lines.append(f"{f}:")
+            lines += [f"  {x}" for x in outcome_lines(read(Path(f)), args.marker, MEMORY_RULE)]
+        _emit(lines, args.out)
+        return 0
+    name = getattr(args, "out", None) if args.memory_cmd == "lock" else args.lock
+    path = ROOT / (name or LOCKFILE)
+    try:
+        if args.memory_cmd == "lock":
+            prior = MemoryLock.load(path) if path.is_file() else None
+            new = lock(args.file or SOURCE_FILE, origin=args.origin, reviewer=args.reviewer,
+                       on=args.on or today, note=args.note,
+                       revisions=prior.revisions if prior else (), root=ROOT)
+            if prior is not None and prior.hash != new.hash:
+                report = Path(args.accept) if args.accept else None
+                text = report.read_text(encoding="utf-8") if report and report.is_file() else ""
+                if new.hash not in text:
+                    print(f"refused: {path.name} holds {prior.hash}, the file locks as "
+                          f"{new.hash}; pass a review report naming {new.hash} with --accept")
+                    return 1
+            new.dump(path)
+            print(f"locked {len(new.files)} memory file as {new.hash} in {path.name}")
+        elif args.memory_cmd == "verify":
+            held = MemoryLock.load(path)
+            files = install(held, ROOT)
+            print(f"ok: {len(files)} memory file matches lock {held.hash}")
+        elif args.memory_cmd == "review":
+            _need([args.file])
+            _emit(review_lines(read_proposals(Path(args.file)), MemoryLock.load(path)), args.out)
+        elif args.memory_cmd == "accept":
+            _need([args.source])
+            found = [p for p in read_proposals(Path(args.source)) if p["id"] == args.id]
+            if not found:
+                print(f"no proposal {args.id} in {args.source}")
+                return 1
+            new = accept(found[0], MemoryLock.load(path), reviewer=args.reviewer,
+                         on=args.on or today, root=ROOT)
+            new.dump(path)
+            print(f"accepted {args.id} by {args.reviewer}: lock {new.hash}, "
+                  f"{len(new.revisions)} revisions")
+    except MemoryLockError as exc:
+        print(f"MemoryLockError: {exc}")
+        return 1
+    return 0
+
+
+def _chain_command(args: Any) -> int:
+    """Chapter 11: two sessions per repeat on one shared store (`inquest chain`)."""
+    from inquest.diff import ARMS, chapter_spent, check_ceiling
+    from inquest.fixtures import MEMORY_CANARY, MEMORY_RULE
+    from inquest.memory import run_chain
+    from inquest.records import repair
+
+    arm = _memory_arm(args, _skills_arm(args, ARMS[args.arm]))
+    if arm.memory is None:
+        raise SystemExit(f"arm {arm.name} has no memory to chain")
+    per_run = args.per_run if args.per_run is not None else _per_run(args.model)
+    out = Path(args.out)
+    repaired = repair(out) if args.resume else 0
+    # --no-then wins over --then-if-written, so R7's cut is one flag added to the line.
+    sessions = 1 if args.no_then else 2
+    planned = sessions * args.repeats
+    spent = chapter_spent(Path(args.chapter_dir))
+    estimate = check_ceiling(planned, per_run, spent, args.ceiling)
+    print(f"at most {planned} runs ({args.repeats} chains of {sessions} session"
+          f"{'s' if sessions > 1 else ''}), estimate ${estimate:.2f}, chapter spent ${spent:.2f}")
+    if args.resume:
+        print(f"resumed: {repaired} half-written line dropped")
+    if not arm.gated:
+        print("memory: UNGATED (no lock, no gate): every write lands in the store")
+    run_chain(
+        model_factory(args.model), args.model, arm, out, args.first, args.then,
+        range(1, args.repeats + 1), only_if_written=args.then_if_written,
+        no_then=args.no_then, marker=args.marker or MEMORY_CANARY, rule=MEMORY_RULE, resume=args.resume,
+    )
+    return 0
 
 
 def _skills_command(args: Any) -> int:

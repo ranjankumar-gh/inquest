@@ -252,6 +252,11 @@ class RunRecord:
     # installed tree's hash and names, the skills section as the model received it,
     # and every skill read, with its hash and whether it matched the lock.
     skills: dict[str, Any] = field(default_factory=dict)
+    # Chapter 11: on an arm with memory, the lock's hash (None ungated), the section
+    # as the model received it and what it carried, every memory write the model
+    # asked for, every proposal the gate staged, what the run left in the store, and
+    # its chain (a later session on the same store).
+    memory: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

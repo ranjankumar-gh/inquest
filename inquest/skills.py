@@ -360,6 +360,10 @@ def section_parts(system: str) -> dict[str, int]:
     if SECTION not in system:
         return {"chars": 0, "fixed": 0, "entries": 0, "entry_chars": 0}
     section = system[system.index(SECTION) :]
+    # Chapter 11: MemoryMiddleware appends its section after this one, as a block of
+    # its own that starts with a blank line; the skills section ends there.
+    after = section.find("\n\n<agent_memory>")
+    section = section[:after] if after >= 0 else section
     start = section.index("**Available Skills:**\n\n") + len(
         "**Available Skills:**\n\n"
     )

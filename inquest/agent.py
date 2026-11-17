@@ -92,6 +92,7 @@ def build_inquest(
     delegate: bool | str = True,
     async_url: str | None = None,
     skills: Any = None,
+    memory: Any = None,
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
@@ -116,14 +117,26 @@ def build_inquest(
     harness's SkillsMiddleware over /skills/, the one source, with its default
     template; the run seeds the installed files there. A list of source paths is
     passed to the harness as it is (the drill's unlocked defaults). Declared
-    subagents get no skills: none of their specs names any."""
+    subagents get no skills: none of their specs names any.
+
+    Chapter 11: MEMORY (an `inquest.memory.Installed`) gives the main agent the
+    harness's MemoryMiddleware over /memories/AGENTS.md, the one source, with its
+    default template; the run seeds the file into the tenant's memory namespace. A
+    list of source paths is passed to the harness as it is (the drill's defaults).
+    The harness gives memory to the main agent only: no declared subagent loads it."""
     from inquest.delegate import inline_prompt, no_general_purpose, scope_main
+    from inquest.memory import MEMORY_PATH
+    from inquest.memory import Installed as Memory
     from inquest.skills import MOUNT, Installed
 
     if isinstance(skills, Installed):
         overrides = {**overrides, "skills": [MOUNT]}
     elif skills is not None:
         overrides = {**overrides, "skills": list(skills)}
+    if isinstance(memory, Memory):
+        overrides = {**overrides, "memory": [MEMORY_PATH]}
+    elif memory is not None:
+        overrides = {**overrides, "memory": list(memory)}
 
     if delegate not in (True, False, "async"):
         raise ValueError(f"delegate is True, False or 'async', not {delegate!r}")

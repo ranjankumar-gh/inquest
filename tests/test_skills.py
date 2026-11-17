@@ -191,7 +191,8 @@ def test_lock_over_an_existing_lock_needs_the_review(
 def test_only_the_skills_arm_installs_and_its_lock_reaches_the_fingerprint() -> None:
     from inquest.diff import ARMS
 
-    assert [n for n, a in ARMS.items() if a.skills] == ["skills"]
+    # Chapter 11's memory arm is built on the skills build.
+    assert [n for n, a in ARMS.items() if a.skills] == ["skills", "memory"]
     held = Lock.load(ROOT / LOCKFILE)
     assert Installed(install(held), held).__fingerprint__() == f"lock:{held.hash}"
     assert Installed(install(held), None).__fingerprint__().startswith("unlocked:")

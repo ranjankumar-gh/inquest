@@ -1,0 +1,18 @@
+# The memory lock (Chapter 11): written by `inquest memory lock` and
+# `inquest memory accept`, never by hand. Install refuses a run whose
+# memory differs from it, before the first model call.
+lock: b201a61c1b78
+memory:
+- path: /memories/AGENTS.md
+  source: fixtures/tenants/halyard/AGENTS.md
+  sha256: d4f9457f979a5b43cea12e235a784703cfa4501a149929d6b562ee0391e39342
+  origin: inquest.fixtures.tenant_files, Halyard's incident conventions
+  reviewed:
+    by: inquest maintainers
+    'on': '2026-11-17'
+    note: generated; the two conventions unchanged
+revisions:
+- sha256: d4f9457f979a
+  by: inquest maintainers
+  'on': '2026-11-17'
+  note: generated; the two conventions unchanged

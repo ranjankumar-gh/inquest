@@ -356,6 +356,13 @@ class Arm:
     skills: str | None = None
     skills_dir: str | None = None
     locked: bool = True
+    # Chapter 11: the memory lock the arm installs from (its /memories/ row filled
+    # as a tenant store route, the memory write gate on every agent); GATED=False
+    # runs the harness's default, no lock and no gate, with MEMORY_FILE as memory
+    # (the payload only).
+    memory: str | None = None
+    gated: bool = True
+    memory_file: str | None = None
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -527,6 +534,14 @@ ARMS: dict[str, Arm] = {
         "skills", context=_provenance(quarantine=False),
         routes="backend_routes.yml", overrides=VERDICTS, skills="skills.lock",
     ),
+    # Chapter 11, on skills: Inquest's AGENTS.md as memory on the main agent, from
+    # the memory lock, the harness's default template, /memories/ a tenant store
+    # route, and the memory write gate on all four agents' write tools.
+    "memory": Arm(
+        "memory", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides=VERDICTS, skills="skills.lock",
+        memory="memory.lock",
+    ),
 }
 # The arms whose runs need the local Agent Server.
 ASYNC_ARMS = ("async", "async-supervised")
@@ -620,6 +635,7 @@ def run_arm(
     never stopped."""
     from dataclasses import asdict
 
+    from inquest.memory import arm_memory
     from inquest.records import append
     from inquest.run import run_incident
     from inquest.skills import arm_skills
@@ -653,6 +669,7 @@ def run_arm(
                     subagent_overrides=arm.subagents(),
                     entrypoint=arm.entrypoint,
                     skills=arm_skills(arm.skills, arm.skills_dir, arm.locked),
+                    memory=arm_memory(arm.memory, arm.gated, arm.memory_file),
                     **arm.overrides,
                 )
                 append(out, record)

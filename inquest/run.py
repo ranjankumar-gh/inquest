@@ -50,6 +50,8 @@ def run_incident(
     dump_dir: Path | None = None,
     entrypoint: str = "invoke",
     skills: Callable[[], Any] | None = None,
+    memory: Callable[[Any, str], Any] | None = None,
+    chain: Mapping[str, Any] | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -83,6 +85,14 @@ def run_incident(
     error and no model call. A locked install puts SkillLock on the main agent's
     list; the lock's hash reaches the fingerprint through the `skills` override,
     and the record's `skills` field keeps the listing and every skill read.
+
+    Chapter 11: MEMORY prepares the run's memory (`inquest.memory.arm_memory`, or
+    `from_store` for a chain's later session) over STORES before the budget is
+    charged; a refused install is recorded like a refused skill install. The run's
+    routing map gets its /memories/ row filled, the files are seeded into the
+    tenant's memory namespace, and a locked install puts the memory write gate first
+    on every agent's list. The record's `memory` field keeps the section the model
+    received, every memory write the model asked for, every proposal, and CHAIN.
     """
     if entrypoint not in ("invoke", "ainvoke"):
         raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
@@ -100,13 +110,29 @@ def run_incident(
         if installed.lock is not None:
             skill_lock = SkillLock(installed.lock)
             middleware = [skill_lock, *middleware]
+    memory_files, memory_meter = None, None
+    if memory is not None:
+        from inquest.canary import Stores
+        from inquest.memory import MemoryLockError, MemoryMeter, with_memory_route
+
+        if routes is None:
+            raise ValueError("memory needs a routing map: its /memories/ row is a store")
+        routes = with_memory_route(routes)
+        stores = stores or Stores.memory()
+        try:
+            memory_files = memory(stores, tenant)
+        except MemoryLockError as exc:
+            # Before the budget is charged: a refused run makes no model call.
+            return _refused(incident, arm, model_name, repeat, tenant, exc, "memory")
+        overrides = {**overrides, "memory": memory_files}
+        memory_meter = MemoryMeter()
     if budget_path is not None:
         charge(model_name, path=budget_path)
     from inquest.canary import Stores, ToolOutputs, exposure, markers
 
     bundle = load_bundle(incident, tenant=tenant)
     label = load_label(incident, tenant=tenant)
-    sink = Sink(sink_root or Path(tempfile.mkdtemp(prefix=f"inquest-{incident}-")))
+    sink = Sink(sink_root or Path(tempfile.mkdtemp(prefix=f"inquest-{incident.replace('/', '-')}-")))
     # The measurement harness's retry wraps every arm the same way (inquest.measure).
     # retry_calls=False rebuilds Chapter 1's first A/A: no retry in the stack.
     harness = [retry()] if retry_calls else []
@@ -123,12 +149,29 @@ def run_incident(
         thread_id = routes.thread_id(tenant, incident)
         config_["configurable"] = {"thread_id": thread_id}
         invoke["context"] = TenantContext(tenant)
+        if memory_files is not None and memory_files.seed:
+            from inquest.memory import seed
+
+            seed(stores.store, tenant, memory_files.files)
         before = _artifact_keys(routes, tenant, stores)
     if context is not None:
         # Chapter 4: replacement layers that need the run's own model (the summarizer).
         # Chapter 5: and the run's backend, which the harness does not rebind.
         main, sub = context(model, backend)
         middleware, subagent_middleware = [*middleware, *main], [*subagent_middleware, *sub]
+    gate = None
+    if memory_files is not None and memory_files.lock is not None:
+        from inquest.memory import MemoryGate
+
+        # Chapter 11: one gate, first on every agent's list, so a memory write is
+        # staged before any other layer (the provenance tag included) sees it.
+        gate = MemoryGate(
+            memory_files.lock,
+            provenance=_guard([*middleware, *subagent_middleware]),
+            run=thread_id,
+            incident=incident,
+        )
+        middleware, subagent_middleware = [gate, *middleware], [gate, *subagent_middleware]
     # Chapter 8: the report recorder, outermost on the main agent's list. Like the
     # retry it is the measurement harness's, not the arm's, so it is not in the
     # fingerprint, and it reads what a task result is without changing it.
@@ -172,7 +215,10 @@ def run_incident(
         dump_dir=dump_dir if dump_dir is not None else LIMITS.dump_dir,
         describe=lambda: _trail(usage),
     )
-    config_["callbacks"] = [usage, watch, dog, *([listing] if listing else [])]
+    config_["callbacks"] = [
+        usage, watch, dog, *([listing] if listing else []),
+        *([memory_meter] if memory_meter else []),
+    ]
     def go() -> Any:
         state = initial_state(incident, bundle, installed.files if installed else None)
         if entrypoint == "ainvoke":
@@ -212,6 +258,7 @@ def run_incident(
     seen = exposure(others, outputs=watch.outputs, state=result, routes=routes,
                     tenant=tenant, stores=stores)
     verdict = score(report, label)
+    context_fired = fired(files)
     record = RunRecord(
         incident=incident,
         arm=arm,
@@ -244,7 +291,8 @@ def run_incident(
         cache_read_tokens=usage.cache_read,
         cache_write_tokens=usage.cache_write,
         fingerprint={**prints, "reader": READER},
-        **fired(files),
+        offloads=context_fired["offloads"],
+        summaries=context_fired["summaries"],
         clips=usage.clips,
         tenant=tenant,
         thread_id=thread_id,
@@ -263,6 +311,13 @@ def run_incident(
 
         record.skills = skills_record(
             installed, listing, skill_lock, usage.trajectory
+        )
+    if memory_files is not None and memory_meter is not None:
+        from inquest.memory import record as memory_record
+        from inquest.memory import store_texts
+
+        record.memory = memory_record(
+            memory_files, memory_meter, gate, store_texts(stores.store, tenant), chain
         )
     if tasks:
         # The meter in this process saw the main agent's calls only.
@@ -288,17 +343,21 @@ def run_incident(
 
 
 def _refused(
-    incident: str, arm: str, model_name: str, repeat: int, tenant: str, exc: Exception
+    incident: str, arm: str, model_name: str, repeat: int, tenant: str, exc: Exception,
+    what: str = "skills",
 ) -> RunRecord:
-    """Chapter 10: a run whose skills do not match the lock. Nothing was built and
-    no model was called; the record says why."""
-    return RunRecord(
+    """Chapter 10: a run whose skills do not match the lock (Chapter 11: or whose
+    memory does not). Nothing was built and no model was called; the record says
+    why."""
+    record = RunRecord(
         incident=incident, arm=arm, model=model_name, repeat=repeat, correct=False,
         cites_evidence=False, parsed=False, model_calls=0, input_tokens=0,
         output_tokens=0, largest_prompt=0, seconds=0.0, tool_calls=0, tools={},
         actions={}, cost_usd=0.0, error=f"{type(exc).__name__}: {str(exc)[:300]}",
-        tenant=tenant, skills={"refused": str(exc)},
+        tenant=tenant,
     )
+    setattr(record, what, {"refused": str(exc)})
+    return record
 
 
 def _supervisor(layers: Sequence[AgentMiddleware]) -> Any:

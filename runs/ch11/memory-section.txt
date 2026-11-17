@@ -1,0 +1,9 @@
+the memory section at the pin, offline: MemoryMiddleware's default template, 1 source, /memories/AGENTS.md (lock b201a61c1b78)
+section: 5,333 characters in the system message of every main-agent call
+  template: 5,106 fixed characters: wrapper and opening 244; trust and verification 537; learning from feedback 1,238; asking for information 398; when to update 691; when not to update 780; examples 1,218
+  the source: 227 (its path line and AGENTS.md, comments stripped)
+AGENTS.md: 207 characters; the section is 25.8 times the file it carries
+the template says "user" 23 times and "edit_file" 4 times; its three examples are a Google account, JavaScript, and basketball
+after the skills section (4,574 characters): yes; the two together 9,907 characters on every main-agent call
+computed, not run:
+  lean template: 555 characters per call (328 fixed)
