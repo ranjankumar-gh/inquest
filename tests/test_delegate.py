@@ -138,7 +138,8 @@ def test_the_ledger_reads_the_four_delegate_rows_per_build(tmp_path: Path) -> No
         return {
             r.id: r.value
             for r in inspect_defaults(model, built)
-            if r.id.startswith("delegate.")
+            # Chapter 8's four; Chapter 9's async rows are read in test_async.
+            if r.id.startswith("delegate.") and not r.id.startswith("delegate.async_")
         }
 
     default = rows("default")
@@ -176,7 +177,7 @@ def test_the_committed_ledger_has_the_four_delegate_rows_decided() -> None:
         r["id"]: r
         for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
     }
-    assert len(rows) == 25
+    assert len(rows) == 27
     verdicts = {
         "delegate.general_purpose_subagent": "override",
         "delegate.subagent_tools": "keep",

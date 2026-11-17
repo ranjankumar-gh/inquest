@@ -7,10 +7,10 @@ check. Two rows (the bundle's writability and execute's visibility) describe wha
 this build sets; the inspector writes those, it does not read them. Chapter 5 reads
 the backend from the built graph, per agent, with the artifacts route and the
 checkpointer beside it. Chapter 6 reads each agent's tool-call wrappers for read
-framing and write provenance, Chapter 7 what checks a todo list on each agent, and
-Chapter 8 each agent's tools and model (inquest.delegate). `VisibleTools` is a
-middleware that
-records, on every model call, the tools and system prompt the model actually
+framing and write provenance, Chapter 7 what checks a todo list on each agent,
+Chapter 8 each agent's tools and model (inquest.delegate), and Chapter 9 the async
+supervision and where task status reaches the model, on the run's entrypoint
+(inquest.supervise). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -100,15 +100,18 @@ def client_retries(model: BaseChatModel) -> str:
     return f"{name} retries {'twice' if n == 2 else f'{n} times'} (max_retries={n})"
 
 
-def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
+def inspect_defaults(
+    model: BaseChatModel, agent: Any, entrypoint: str = "invoke"
+) -> list[Row]:
     """The defaults this build depends on, with their values for this model and this
-    build."""
+    build, run on ENTRYPOINT."""
     from inquest.delegate import (
         general_purpose_value,
         main_tools_value,
         subagent_model_value,
         subagent_tools_value,
     )
+    from inquest.supervise import async_delivery_value, async_supervision_value
 
     profile = model.profile if isinstance(model.profile, dict) else {}
     window = profile.get("max_input_tokens")
@@ -279,6 +282,26 @@ def inspect_defaults(model: BaseChatModel, agent: Any) -> list[Row]:
             "every subagent runs the main agent's model unless its spec names one",
             subagent_model_value(agent),
             "SubAgent spec model=; create_deep_agent(model=...)",
+        ),
+        # Chapter 9: what supervises async subagents, and how their status reaches
+        # the model.
+        Row(
+            "delegate.async_supervision",
+            "delegate",
+            "no cap on concurrent or total launches, no task deadline but the "
+            "server's run timeout, a final answer that neither waits for nor cancels "
+            "running tasks, the task list kept in the parent's state",
+            async_supervision_value(agent),
+            "AsyncSubAgentMiddleware; inquest.supervise.AsyncSupervisor",
+        ),
+        Row(
+            "delegate.async_delivery",
+            "delegate",
+            "task status reaches the model only on the async entrypoint, and wakes "
+            "the parent only on one deployment; the launch tool says it will "
+            "usually be told",
+            async_delivery_value(agent, entrypoint),
+            "AsyncSubAgentMiddleware (abefore_model); agent.ainvoke",
         ),
         Row(
             "act.registered_tools",

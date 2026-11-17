@@ -172,6 +172,33 @@
   evidence: no cheaper model in this book to measure against; the model= case
     in runs/ch08/delegate-drill.txt shows the override brings that model's
     harness profile; not run live
+- id: delegate.async_supervision
+  decision: delegate
+  default: no cap on concurrent or total launches, no task deadline but the
+    server's run timeout, a final answer that neither waits for nor cancels
+    running tasks, the task list kept in the parent's state
+  value: no async subagents
+  where: AsyncSubAgentMiddleware; inquest.supervise.AsyncSupervisor
+  verdict: override
+  evidence: 'the async supervision policy (inquest.supervise.AsyncSupervisor,
+    async_policy.yml: cap 3, budget 6 launches, deadline 120 s, join on answer,
+    reap against the server''s registry) on an async build; the drill passes
+    with each control failing; async-supervised 42 of 60 against async 44,
+    no flip; no early answer and no tail bill under the policy; Inquest''s
+    own build has no async subagents; runs/ch09/async-drill.txt; runs/ch09/r2-policy-check.txt;
+    runs/ch09/diff-async-supervised.jsonl; runs/ch09/tail-bill.txt'
+- id: delegate.async_delivery
+  decision: delegate
+  default: task status reaches the model only on the async entrypoint, and
+    wakes the parent only on one deployment; the launch tool says it will
+    usually be told
+  value: no async subagents
+  where: AsyncSubAgentMiddleware (abefore_model); agent.ainvoke
+  verdict: tune
+  evidence: 'the async entrypoint (ainvoke) on an async build: on invoke the
+    model is told nothing, on ainvoke it is told before its next call, and
+    no task carries a parent to wake (url set on every spec); Inquest''s own
+    build has no async subagents; runs/ch09/async-drill.txt; not run live'
 - id: act.registered_tools
   decision: act
   default: file tools and execute on every agent; task on the main agent only

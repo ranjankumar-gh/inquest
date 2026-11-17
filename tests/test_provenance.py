@@ -349,8 +349,10 @@ def test_the_ledger_reads_framing_and_provenance_per_agent(tmp_path: Path) -> No
     # 20 after Chapter 5; both new rows are harness rows: 17 harness, 5 model.
     # Chapter 7 adds plan.todo_validation, a harness row: 18 and 5. Chapter 8 adds
     # delegate.main_tools and delegate.subagent_model, both harness rows: 20 and 5.
-    assert len(rows) == 25
-    assert sum(r.id not in MODEL_ROWS for r in rows) == 20
+    # Chapter 9 adds delegate.async_supervision and delegate.async_delivery, both
+    # harness rows: 22 and 5.
+    assert len(rows) == 27
+    assert sum(r.id not in MODEL_ROWS for r in rows) == 22
     assert sum(r.id in MODEL_ROWS for r in rows) == 5
     by_id = {r.id: r for r in rows}
     assert by_id["context.read_framing"].value == "no envelope on all 5 agents"
@@ -389,7 +391,7 @@ def test_the_committed_ledger_has_both_rows_overridden() -> None:
             (Path(__file__).parents[1] / "ledger.yml").read_text(encoding="utf-8")
         )
     }
-    assert len(rows) == 25
+    assert len(rows) == 27
     for row_id in ("context.read_framing", "context.write_provenance"):
         assert rows[row_id]["verdict"] == "override"
         assert "runs/ch06/" in rows[row_id]["evidence"]

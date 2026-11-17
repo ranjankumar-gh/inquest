@@ -135,7 +135,9 @@ def fingerprint(
 
     client = type(model)
     dist = client.__module__.split(".")[0].replace("_", "-")
-    rows = inspect_defaults(model, agent)
+    rows = inspect_defaults(
+        model, agent, str((overrides or {}).get("entrypoint", "invoke"))
+    )
     return {
         "model": model_name,
         "provider": f"{client.__name__} {dist}=={_version(dist)}",
