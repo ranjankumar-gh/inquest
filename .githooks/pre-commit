@@ -34,6 +34,11 @@ for f in $added; do
     case "$base" in
         uv.lock)
             ;;
+        skills.lock)
+            # Chapter 10's skill lockfile, written by `inquest skills lock`: a
+            # deliberate artifact of the book, not a package manager's lockfile.
+            # Allowed by the author on 2026-11-17.
+            ;;
         *.lock|package-lock.json|npm-shrinkwrap.json|pnpm-lock.yaml|yarn.lock|\
         poetry.lock|Pipfile.lock|pdm.lock|requirements*.lock|Cargo.lock|Gemfile.lock|\
         composer.lock|bun.lockb|pylock*.toml)
