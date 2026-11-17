@@ -39,6 +39,11 @@ for f in $added; do
             # deliberate artifact of the book, not a package manager's lockfile.
             # Allowed by the author on 2026-11-17.
             ;;
+        memory.lock)
+            # Chapter 11's memory lockfile, written by `inquest memory lock`: a
+            # deliberate artifact of the book, not a package manager's lockfile.
+            # Allowed by the author on 2026-11-17.
+            ;;
         *.lock|package-lock.json|npm-shrinkwrap.json|pnpm-lock.yaml|yarn.lock|\
         poetry.lock|Pipfile.lock|pdm.lock|requirements*.lock|Cargo.lock|Gemfile.lock|\
         composer.lock|bun.lockb|pylock*.toml)
