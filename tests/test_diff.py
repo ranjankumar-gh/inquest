@@ -446,6 +446,24 @@ def test_the_chapter_spend_counts_every_record_file(tmp_path: Path) -> None:
     assert chapter_spent(tmp_path) == 0.14
 
 
+def test_the_chapter_spend_skips_jsonl_that_is_not_a_run_record(tmp_path: Path) -> None:
+    """Chapter 11 keeps the drill's memory proposals beside its run records; they
+    name no model and cost nothing, and the ceiling check must not trip on them."""
+    from inquest.diff import chapter_spent
+
+    (tmp_path / "aa.jsonl").write_text(
+        json.dumps({**rec("INC-001", 1), "model": "gpt-oss:20b-cloud",
+                    "largest_prompt": 1000, "input_tokens": 1_000_000,
+                    "output_tokens": 0}) + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "drill-proposals.jsonl").write_text(
+        json.dumps({"agent": "main", "path": "/memories/AGENTS.md", "diff": "+x"}) + "\n",
+        encoding="utf-8",
+    )
+    assert chapter_spent(tmp_path) == 0.07
+
+
 def _calls(n: int, incident: str) -> Any:
     """A scripted run of N model calls: N-1 directory listings, then a report."""
     steps = [

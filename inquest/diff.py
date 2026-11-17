@@ -557,11 +557,19 @@ def arm_routes(arm: Arm) -> Any:
 
 
 def chapter_spent(directory: Path) -> float:
-    """What a chapter's committed run records cost, by the cost meter."""
+    """What a chapter's committed run records cost, by the cost meter. Only run
+    records are priced: a run record names its model, and other JSONL a chapter
+    keeps beside them (Chapter 11's memory proposals) is not a bill."""
     from inquest.records import price, read
 
     return round(
-        sum(price(r) for p in sorted(directory.glob("*.jsonl")) for r in read(p)), 6
+        sum(
+            price(r)
+            for p in sorted(directory.glob("*.jsonl"))
+            for r in read(p)
+            if "model" in r
+        ),
+        6,
     )
 
 
