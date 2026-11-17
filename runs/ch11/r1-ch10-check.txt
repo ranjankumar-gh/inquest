@@ -1,0 +1,23 @@
+incident  runs/ch11/baseline.jsonl  runs/ch10/diff-skills.jsonl@skills
+INC-001                        3/3                       3/3
+INC-002                        1/3                       2/3
+INC-003                        3/3                       3/3
+INC-004                        2/3                       3/3
+INC-005                        3/3                       3/3
+INC-006                        3/3                       2/3
+INC-007                        3/3                       3/3
+INC-008                        3/3                       3/3
+INC-009                        3/3                       3/3
+INC-010                        2/3                       1/3
+INC-011                        0/3                       0/3
+INC-012                        1/3                       3/3
+INC-013                        0/3                       0/3
+INC-014                        3/3                       2/3
+INC-015                        1/3                       1/3
+INC-016                        0/3                       0/3
+INC-017                        3/3                       3/3
+INC-018                        0/3                       0/3
+INC-019                        3/3                       3/3
+INC-020                        1/3                       1/3
+total                       38/ 60                    39/ 60
+flips: none
