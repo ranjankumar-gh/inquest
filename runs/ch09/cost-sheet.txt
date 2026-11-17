@@ -1,0 +1,80 @@
+== runs/ch09/baseline.jsonl: 60 runs
+[all] 60 runs, $0.7145 at cache rates
+  main: calls 338, own $0.1097 after the lines moved to subagents
+  deploy-historian: runs 59, calls 218, tokens fresh 554 cached 1,070,927 written 399,561 output 135,447; own $0.1284 ($0.2148 as plain input), preamble median 3690 tokens, 6.3% of own; dispatch $0.0102; carry $0.0022; double read $0.0007 (3 reads); landed $0.1415, per run $0.00240
+  log-analyst: runs 60, calls 190, tokens fresh 500 cached 1,956,050 written 1,337,594 output 227,170; own $0.3004 ($0.4430 as plain input), preamble median 3630.5 tokens, 2.3% of own; dispatch $0.0105; carry $0.0026; double read $0.0423 (93 reads); landed $0.3558, per run $0.00593
+  metrics-reader: runs 59, calls 127, tokens fresh 372 cached 463,386 written 222,840 output 118,934; own $0.0920 ($0.1281 as plain input), preamble median 3564 tokens, 4.9% of own; dispatch $0.0102; carry $0.0016; double read $0.0037 (10 reads); landed $0.1075, per run $0.00182
+[easy] 21 runs, $0.2550 at cache rates
+  main: calls 116, own $0.0351 after the lines moved to subagents
+  deploy-historian: runs 21, calls 88, tokens fresh 218 cached 515,827 written 209,130 output 51,146; own $0.0569 ($0.0981 as plain input), preamble median 3693 tokens, 5.7% of own; dispatch $0.0037; carry $0.0007; double read $0.0000 (0 reads); landed $0.0613, per run $0.00292
+  log-analyst: runs 21, calls 69, tokens fresh 180 cached 806,332 written 466,759 output 85,065; own $0.1090 ($0.1699 as plain input), preamble median 3627 tokens, 2.3% of own; dispatch $0.0037; carry $0.0009; double read $0.0113 (28 reads); landed $0.1249, per run $0.00595
+  metrics-reader: runs 20, calls 42, tokens fresh 124 cached 147,506 written 63,120 output 39,096; own $0.0289 ($0.0406 as plain input), preamble median 3561.5 tokens, 5.2% of own; dispatch $0.0035; carry $0.0005; double read $0.0008 (2 reads); landed $0.0336, per run $0.00168
+[medium] 21 runs, $0.2088 at cache rates
+  main: calls 112, own $0.0393 after the lines moved to subagents
+  deploy-historian: runs 21, calls 63, tokens fresh 168 cached 249,248 written 40,595 output 40,140; own $0.0277 ($0.0491 as plain input), preamble median 3681 tokens, 8.4% of own; dispatch $0.0035; carry $0.0006; double read $0.0007 (3 reads); landed $0.0324, per run $0.00154
+  log-analyst: runs 21, calls 56, tokens fresh 154 cached 394,762 written 414,192 output 66,483; own $0.0890 ($0.1142 as plain input), preamble median 3626 tokens, 2.3% of own; dispatch $0.0035; carry $0.0008; double read $0.0093 (26 reads); landed $0.1026, per run $0.00489
+  metrics-reader: runs 21, calls 46, tokens fresh 134 cached 166,172 written 81,102 output 35,898; own $0.0298 ($0.0427 as plain input), preamble median 3560 tokens, 5.5% of own; dispatch $0.0035; carry $0.0005; double read $0.0008 (2 reads); landed $0.0345, per run $0.00164
+[hard] 15 runs, $0.1935 at cache rates
+  main: calls 89, own $0.0287 after the lines moved to subagents
+  deploy-historian: runs 14, calls 57, tokens fresh 142 cached 267,972 written 99,661 output 39,180; own $0.0347 ($0.0564 as plain input), preamble median 3702.5 tokens, 6.1% of own; dispatch $0.0025; carry $0.0006; double read $0.0000 (0 reads); landed $0.0378, per run $0.00270
+  log-analyst: runs 15, calls 44, tokens fresh 118 cached 387,164 written 367,728 output 62,027; own $0.0809 ($0.1065 as plain input), preamble median 3646 tokens, 2.0% of own; dispatch $0.0027; carry $0.0007; double read $0.0114 (28 reads); landed $0.0957, per run $0.00638
+  metrics-reader: runs 15, calls 32, tokens fresh 94 cached 120,030 written 57,807 output 36,899; own $0.0269 ($0.0362 as plain input), preamble median 3576 tokens, 4.3% of own; dispatch $0.0027; carry $0.0005; double read $0.0012 (4 reads); landed $0.0313, per run $0.00208
+[INC-013] 3 runs, $0.0573 at cache rates
+  main: calls 21, own $0.0067 after the lines moved to subagents
+  deploy-historian: runs 3, calls 10, tokens fresh 26 cached 37,880 written 50,175 output 4,981; own $0.0091 ($0.0113 as plain input), preamble median 3695 tokens, 4.0% of own; dispatch $0.0005; carry $0.0003; double read $0.0000 (0 reads); landed $0.0099, per run $0.00331
+  log-analyst: runs 3, calls 21, tokens fresh 48 cached 367,792 written 88,915 output 13,595; own $0.0216 ($0.0525 as plain input), preamble median 3630 tokens, 3.5% of own; dispatch $0.0005; carry $0.0002; double read $0.0102 (11 reads); landed $0.0325, per run $0.01085
+  metrics-reader: runs 3, calls 7, tokens fresh 20 cached 29,678 written 20,811 output 7,041; own $0.0064 ($0.0086 as plain input), preamble median 3563 tokens, 3.9% of own; dispatch $0.0005; carry $0.0001; double read $0.0011 (2 reads); landed $0.0081, per run $0.00271
+== runs/ch09/diff-async.jsonl@async: 60 runs
+[all] 60 runs, $0.8107 at cache rates ($0.3979 of it on the server)
+  main: calls 642, own $0.4128 after the lines moved to subagents
+  deploy-historian (async): tasks 60, calls 191; $0.0913 before the answer, $0.0015 after it (the tail bill); landed $0.0928
+  log-analyst (async): tasks 61, calls 167; $0.2114 before the answer, $0.0168 after it (the tail bill); landed $0.2282
+  metrics-reader (async): tasks 59, calls 121; $0.0769 before the answer, $0.0000 after it (the tail bill); landed $0.0769
+[easy] 21 runs, $0.2717 at cache rates ($0.1247 of it on the server)
+  main: calls 226, own $0.1470 after the lines moved to subagents
+  deploy-historian (async): tasks 21, calls 64; $0.0314 before the answer, $0.0000 after it (the tail bill); landed $0.0314
+  log-analyst (async): tasks 21, calls 50; $0.0671 before the answer, $0.0028 after it (the tail bill); landed $0.0699
+  metrics-reader (async): tasks 20, calls 39; $0.0234 before the answer, $0.0000 after it (the tail bill); landed $0.0234
+[medium] 21 runs, $0.2555 at cache rates ($0.1211 of it on the server)
+  main: calls 209, own $0.1344 after the lines moved to subagents
+  deploy-historian (async): tasks 21, calls 58; $0.0221 before the answer, $0.0000 after it (the tail bill); landed $0.0221
+  log-analyst (async): tasks 21, calls 46; $0.0694 before the answer, $0.0053 after it (the tail bill); landed $0.0747
+  metrics-reader (async): tasks 21, calls 43; $0.0242 before the answer, $0.0000 after it (the tail bill); landed $0.0242
+[hard] 15 runs, $0.2229 at cache rates ($0.1170 of it on the server)
+  main: calls 167, own $0.1059 after the lines moved to subagents
+  deploy-historian (async): tasks 15, calls 59; $0.0282 before the answer, $0.0015 after it (the tail bill); landed $0.0297
+  log-analyst (async): tasks 16, calls 50; $0.0561 before the answer, $0.0087 after it (the tail bill); landed $0.0648
+  metrics-reader (async): tasks 15, calls 30; $0.0225 before the answer, $0.0000 after it (the tail bill); landed $0.0225
+[INC-013] 3 runs, $0.0606 at cache rates ($0.0351 of it on the server)
+  main: calls 40, own $0.0254 after the lines moved to subagents
+  deploy-historian (async): tasks 3, calls 10; $0.0096 before the answer, $0.0000 after it (the tail bill); landed $0.0096
+  log-analyst (async): tasks 3, calls 21; $0.0188 before the answer, $0.0000 after it (the tail bill); landed $0.0188
+  metrics-reader (async): tasks 3, calls 9; $0.0067 before the answer, $0.0000 after it (the tail bill); landed $0.0067
+== runs/ch09/diff-async-supervised.jsonl@async-supervised: 60 runs
+[all] 60 runs, $0.8357 at cache rates ($0.4102 of it on the server)
+  main: calls 644, own $0.4254 after the lines moved to subagents
+  : runs 0, calls 0, tokens fresh 0 cached 0 written 0 output 0; own $0.0000 ($0.0000 as plain input), no starts; dispatch $0.0001; carry $0.0000; double read $0.0000 (0 reads); landed $0.0001, per run $0.00011
+  deploy-historian (async): tasks 58, calls 185; $0.1043 before the answer, $0.0000 after it (the tail bill); landed $0.1043
+  log-analyst (async): tasks 58, calls 158; $0.2252 before the answer, $0.0000 after it (the tail bill); landed $0.2252
+  metrics-reader (async): tasks 58, calls 121; $0.0807 before the answer, $0.0000 after it (the tail bill); landed $0.0807
+[easy] 21 runs, $0.2750 at cache rates ($0.1367 of it on the server)
+  main: calls 208, own $0.1384 after the lines moved to subagents
+  deploy-historian (async): tasks 21, calls 74; $0.0420 before the answer, $0.0000 after it (the tail bill); landed $0.0420
+  log-analyst (async): tasks 21, calls 48; $0.0692 before the answer, $0.0000 after it (the tail bill); landed $0.0692
+  metrics-reader (async): tasks 21, calls 41; $0.0255 before the answer, $0.0000 after it (the tail bill); landed $0.0255
+[medium] 21 runs, $0.2346 at cache rates ($0.1001 of it on the server)
+  main: calls 206, own $0.1343 after the lines moved to subagents
+  : runs 0, calls 0, tokens fresh 0 cached 0 written 0 output 0; own $0.0000 ($0.0000 as plain input), no starts; dispatch $0.0001; carry $0.0000; double read $0.0000 (0 reads); landed $0.0001, per run $0.00011
+  deploy-historian (async): tasks 19, calls 47; $0.0212 before the answer, $0.0000 after it (the tail bill); landed $0.0212
+  log-analyst (async): tasks 19, calls 36; $0.0541 before the answer, $0.0000 after it (the tail bill); landed $0.0541
+  metrics-reader (async): tasks 19, calls 40; $0.0248 before the answer, $0.0000 after it (the tail bill); landed $0.0248
+[hard] 15 runs, $0.2572 at cache rates ($0.1301 of it on the server)
+  main: calls 189, own $0.1271 after the lines moved to subagents
+  deploy-historian (async): tasks 15, calls 55; $0.0252 before the answer, $0.0000 after it (the tail bill); landed $0.0252
+  log-analyst (async): tasks 15, calls 53; $0.0812 before the answer, $0.0000 after it (the tail bill); landed $0.0812
+  metrics-reader (async): tasks 15, calls 30; $0.0237 before the answer, $0.0000 after it (the tail bill); landed $0.0237
+[INC-013] 3 runs, $0.0689 at cache rates ($0.0433 of it on the server)
+  main: calls 41, own $0.0256 after the lines moved to subagents
+  deploy-historian (async): tasks 3, calls 9; $0.0159 before the answer, $0.0000 after it (the tail bill); landed $0.0159
+  log-analyst (async): tasks 3, calls 21; $0.0207 before the answer, $0.0000 after it (the tail bill); landed $0.0207
+  metrics-reader (async): tasks 3, calls 10; $0.0066 before the answer, $0.0000 after it (the tail bill); landed $0.0066

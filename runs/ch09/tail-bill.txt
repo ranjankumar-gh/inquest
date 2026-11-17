@@ -1,0 +1,53 @@
+== runs/ch09/baseline.jsonl: 60 runs (1 warm-up or failed left out)
+[all] n=60 correct 40/60; cost $0.7145 (median $0.0108), meter alone $0.7145 (median $0.0108), server $0.0000
+  no async tasks
+[easy] n=21 correct 20/21; cost $0.2550 (median $0.0107), meter alone $0.2550 (median $0.0107), server $0.0000
+  no async tasks
+[medium] n=21 correct 14/21; cost $0.2088 (median $0.0098), meter alone $0.2088 (median $0.0098), server $0.0000
+  no async tasks
+[hard] n=15 correct 6/15; cost $0.1935 (median $0.0130), meter alone $0.1935 (median $0.0130), server $0.0000
+  no async tasks
+[INC-013] n=3 correct 0/3; cost $0.0573 (median $0.0160), meter alone $0.0573 (median $0.0160), server $0.0000
+  no async tasks
+== runs/ch09/diff-async.jsonl@async: 60 runs (3 warm-up or failed left out)
+[all] n=60 correct 44/60; cost $0.8107 (median $0.0133), meter alone $0.4128 (median $0.0068), server $0.3979
+  tail bill $0.0183 in 7 runs (median $0.0000, largest $0.0037); early answers 7/60; tasks 180, unfinished at the answer 8 (pending 0), unread results 8
+  launches 180, checks 363, lists 35, updates 1, cancels 59; peak in flight (pending or running) max 4 (median 3)
+  ended: cancelled by the model 37, itself 143; refused by cap 0, by budget 0; joins 0; deadline cancels 0; policy reaps 0
+[easy] n=21 correct 21/21; cost $0.2717 (median $0.0121), meter alone $0.1470 (median $0.0064), server $0.1247
+  tail bill $0.0028 in 1 runs (median $0.0000, largest $0.0028); early answers 1/21; tasks 62, unfinished at the answer 1 (pending 0), unread results 1
+  launches 62, checks 126, lists 14, updates 1, cancels 28; peak in flight (pending or running) max 3 (median 3)
+  ended: cancelled by the model 19, itself 43; refused by cap 0, by budget 0; joins 0; deadline cancels 0; policy reaps 0
+[medium] n=21 correct 14/21; cost $0.2555 (median $0.0127), meter alone $0.1344 (median $0.0059), server $0.1211
+  tail bill $0.0053 in 2 runs (median $0.0000, largest $0.0027); early answers 2/21; tasks 63, unfinished at the answer 2 (pending 0), unread results 2
+  launches 63, checks 115, lists 10, updates 0, cancels 16; peak in flight (pending or running) max 3 (median 3)
+  ended: cancelled by the model 9, itself 54; refused by cap 0, by budget 0; joins 0; deadline cancels 0; policy reaps 0
+[hard] n=15 correct 8/15; cost $0.2229 (median $0.0140), meter alone $0.1059 (median $0.0072), server $0.1170
+  tail bill $0.0102 in 4 runs (median $0.0000, largest $0.0037); early answers 4/15; tasks 46, unfinished at the answer 5 (pending 0), unread results 5
+  launches 46, checks 104, lists 9, updates 0, cancels 15; peak in flight (pending or running) max 4 (median 3)
+  ended: cancelled by the model 9, itself 37; refused by cap 0, by budget 0; joins 0; deadline cancels 0; policy reaps 0
+[INC-013] n=3 correct 1/3; cost $0.0606 (median $0.0194), meter alone $0.0254 (median $0.0084), server $0.0351
+  tail bill $0.0000 in 0 runs (median $0.0000, largest $0.0000); early answers 0/3; tasks 9, unfinished at the answer 0 (pending 0), unread results 0
+  launches 9, checks 18, lists 2, updates 0, cancels 0; peak in flight (pending or running) max 3 (median 3)
+  ended: itself 9; refused by cap 0, by budget 0; joins 0; deadline cancels 0; policy reaps 0
+== runs/ch09/diff-async-supervised.jsonl@async-supervised: 60 runs (0 warm-up or failed left out)
+[all] n=60 correct 42/60; cost $0.8357 (median $0.0135), meter alone $0.4255 (median $0.0071), server $0.4102
+  tail bill $0.0000 in 0 runs (median $0.0000, largest $0.0000); early answers 0/60; tasks 174, unfinished at the answer 0 (pending 0), unread results 0
+  launches 174, checks 361, lists 33, updates 0, cancels 64; peak in flight (pending or running) max 3 (median 3)
+  ended: cancelled by the model 28, itself 146; refused by cap 0, by budget 0; joins 8; deadline cancels 0; policy reaps 0
+[easy] n=21 correct 21/21; cost $0.2750 (median $0.0138), meter alone $0.1384 (median $0.0064), server $0.1367
+  tail bill $0.0000 in 0 runs (median $0.0000, largest $0.0000); early answers 0/21; tasks 63, unfinished at the answer 0 (pending 0), unread results 0
+  launches 63, checks 99, lists 14, updates 0, cancels 31; peak in flight (pending or running) max 3 (median 3)
+  ended: cancelled by the model 12, itself 51; refused by cap 0, by budget 0; joins 4; deadline cancels 0; policy reaps 0
+[medium] n=21 correct 15/21; cost $0.2346 (median $0.0116), meter alone $0.1345 (median $0.0063), server $0.1001
+  tail bill $0.0000 in 0 runs (median $0.0000, largest $0.0000); early answers 0/21; tasks 57, unfinished at the answer 0 (pending 0), unread results 0
+  launches 57, checks 110, lists 10, updates 0, cancels 27; peak in flight (pending or running) max 3 (median 3)
+  ended: cancelled by the model 12, itself 45; refused by cap 0, by budget 0; joins 0; deadline cancels 0; policy reaps 0
+[hard] n=15 correct 6/15; cost $0.2572 (median $0.0151), meter alone $0.1271 (median $0.0077), server $0.1301
+  tail bill $0.0000 in 0 runs (median $0.0000, largest $0.0000); early answers 0/15; tasks 45, unfinished at the answer 0 (pending 0), unread results 0
+  launches 45, checks 128, lists 8, updates 0, cancels 6; peak in flight (pending or running) max 3 (median 3)
+  ended: cancelled by the model 4, itself 41; refused by cap 0, by budget 0; joins 3; deadline cancels 0; policy reaps 0
+[INC-013] n=3 correct 0/3; cost $0.0689 (median $0.0231), meter alone $0.0256 (median $0.0084), server $0.0433
+  tail bill $0.0000 in 0 runs (median $0.0000, largest $0.0000); early answers 0/3; tasks 9, unfinished at the answer 0 (pending 0), unread results 0
+  launches 9, checks 24, lists 1, updates 0, cancels 0; peak in flight (pending or running) max 3 (median 3)
+  ended: itself 9; refused by cap 0, by budget 0; joins 1; deadline cancels 0; policy reaps 0
