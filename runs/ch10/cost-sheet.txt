@@ -1,0 +1,52 @@
+== runs/ch10/baseline.jsonl: 60 runs
+[all] 60 runs, $0.6999 at cache rates
+  main: calls 339, own $0.1008 after the lines moved to subagents
+  deploy-historian: runs 56, calls 198, tokens fresh 508 cached 1,015,330 written 382,690 output 123,719; own $0.1199 ($0.2017 as plain input), preamble median 3685.5 tokens, 6.1% of own; dispatch $0.0101; carry $0.0019; double read $0.0008 (4 reads); landed $0.1327, per run $0.00237
+  log-analyst: runs 60, calls 187, tokens fresh 498 cached 1,846,533 written 1,412,164 output 224,339; own $0.3072 ($0.4381 as plain input), preamble median 3625.5 tokens, 2.2% of own; dispatch $0.0109; carry $0.0027; double read $0.0367 (101 reads); landed $0.3575, per run $0.00596
+  metrics-reader: runs 60, calls 133, tokens fresh 386 cached 503,045 written 228,131 output 118,940; own $0.0931 ($0.1326 as plain input), preamble median 3568.5 tokens, 5.1% of own; dispatch $0.0106; carry $0.0016; double read $0.0037 (10 reads); landed $0.1089, per run $0.00182
+[easy] 21 runs, $0.2337 at cache rates
+  main: calls 117, own $0.0334 after the lines moved to subagents
+  deploy-historian: runs 18, calls 67, tokens fresh 170 cached 382,460 written 192,953 output 42,969; own $0.0494 ($0.0790 as plain input), preamble median 3694 tokens, 5.0% of own; dispatch $0.0031; carry $0.0006; double read $0.0000 (0 reads); landed $0.0532, per run $0.00296
+  log-analyst: runs 21, calls 63, tokens fresh 172 cached 523,113 written 456,099 output 67,768; own $0.0961 ($0.1318 as plain input), preamble median 3639 tokens, 2.4% of own; dispatch $0.0040; carry $0.0009; double read $0.0118 (26 reads); landed $0.1128, per run $0.00537
+  metrics-reader: runs 21, calls 42, tokens fresh 126 cached 145,041 written 64,586 output 40,233; own $0.0297 ($0.0411 as plain input), preamble median 3568 tokens, 5.1% of own; dispatch $0.0037; carry $0.0005; double read $0.0004 (1 reads); landed $0.0343, per run $0.00163
+[medium] 21 runs, $0.2072 at cache rates
+  main: calls 111, own $0.0345 after the lines moved to subagents
+  deploy-historian: runs 20, calls 64, tokens fresh 168 cached 270,306 written 62,856 output 40,067; own $0.0306 ($0.0534 as plain input), preamble median 3668.5 tokens, 7.7% of own; dispatch $0.0033; carry $0.0006; double read $0.0008 (4 reads); landed $0.0353, per run $0.00177
+  log-analyst: runs 21, calls 59, tokens fresh 160 cached 405,578 written 427,655 output 63,253; own $0.0892 ($0.1150 as plain input), preamble median 3614 tokens, 2.4% of own; dispatch $0.0035; carry $0.0008; double read $0.0091 (25 reads); landed $0.1025, per run $0.00488
+  metrics-reader: runs 21, calls 48, tokens fresh 138 cached 175,495 written 81,190 output 35,446; own $0.0296 ($0.0434 as plain input), preamble median 3560 tokens, 5.8% of own; dispatch $0.0035; carry $0.0005; double read $0.0012 (4 reads); landed $0.0349, per run $0.00166
+[hard] 15 runs, $0.2115 at cache rates
+  main: calls 89, own $0.0278 after the lines moved to subagents
+  deploy-historian: runs 15, calls 59, tokens fresh 148 cached 333,348 written 124,260 output 36,694; own $0.0372 ($0.0641 as plain input), preamble median 3698 tokens, 5.9% of own; dispatch $0.0031; carry $0.0006; double read $0.0000 (0 reads); landed $0.0409, per run $0.00273
+  log-analyst: runs 15, calls 46, tokens fresh 122 cached 591,533 written 424,549 output 75,623; own $0.0968 ($0.1394 as plain input), preamble median 3641 tokens, 1.7% of own; dispatch $0.0029; carry $0.0008; double read $0.0114 (32 reads); landed $0.1119, per run $0.00746
+  metrics-reader: runs 15, calls 34, tokens fresh 98 cached 131,351 written 60,966 output 35,357; own $0.0266 ($0.0369 as plain input), preamble median 3583 tokens, 4.6% of own; dispatch $0.0029; carry $0.0004; double read $0.0009 (2 reads); landed $0.0308, per run $0.00206
+[INC-013] 3 runs, $0.0476 at cache rates
+  main: calls 22, own $0.0051 after the lines moved to subagents
+  deploy-historian: runs 3, calls 8, tokens fresh 22 cached 29,216 written 2,621 output 3,989; own $0.0026 ($0.0052 as plain input), preamble median 3667 tokens, 11.2% of own; dispatch $0.0005; carry $0.0001; double read $0.0000 (0 reads); landed $0.0032, per run $0.00108
+  log-analyst: runs 3, calls 19, tokens fresh 44 cached 326,309 written 103,861 output 17,695; own $0.0251 ($0.0519 as plain input), preamble median 3603 tokens, 2.7% of own; dispatch $0.0005; carry $0.0002; double read $0.0045 (18 reads); landed $0.0303, per run $0.01010
+  metrics-reader: runs 3, calls 9, tokens fresh 24 cached 51,158 written 21,389 output 7,904; own $0.0071 ($0.0112 as plain input), preamble median 3582 tokens, 4.5% of own; dispatch $0.0005; carry $0.0002; double read $0.0012 (3 reads); landed $0.0089, per run $0.00298
+== runs/ch10/diff-skills.jsonl@skills: 60 runs
+[all] 60 runs, $0.6293 at cache rates
+  main: calls 355, own $0.1262 after the lines moved to subagents
+  deploy-historian: runs 54, calls 175, tokens fresh 458 cached 715,950 written 189,441 output 95,804; own $0.0788 ($0.1385 as plain input), preamble median 3670.5 tokens, 8.2% of own; dispatch $0.0099; carry $0.0018; double read $0.0016 (8 reads); landed $0.0921, per run $0.00170
+  log-analyst: runs 57, calls 173, tokens fresh 460 cached 1,727,918 written 1,227,577 output 174,327; own $0.2579 ($0.3828 as plain input), preamble median 3617 tokens, 2.4% of own; dispatch $0.0105; carry $0.0023; double read $0.0371 (103 reads); landed $0.3079, per run $0.00540
+  metrics-reader: runs 57, calls 119, tokens fresh 352 cached 424,422 written 210,192 output 111,875; own $0.0865 ($0.1194 as plain input), preamble median 3549 tokens, 4.9% of own; dispatch $0.0105; carry $0.0016; double read $0.0045 (16 reads); landed $0.1031, per run $0.00181
+[easy] 21 runs, $0.2072 at cache rates
+  main: calls 122, own $0.0427 after the lines moved to subagents
+  deploy-historian: runs 17, calls 59, tokens fresh 152 cached 244,779 written 69,142 output 28,349; own $0.0253 ($0.0456 as plain input), preamble median 3667 tokens, 8.6% of own; dispatch $0.0030; carry $0.0005; double read $0.0000 (0 reads); landed $0.0288, per run $0.00169
+  log-analyst: runs 19, calls 54, tokens fresh 146 cached 494,658 written 424,763 output 57,347; own $0.0867 ($0.1206 as plain input), preamble median 3623 tokens, 2.3% of own; dispatch $0.0034; carry $0.0007; double read $0.0121 (34 reads); landed $0.1030, per run $0.00542
+  metrics-reader: runs 19, calls 38, tokens fresh 114 cached 130,717 written 57,040 output 38,982; own $0.0279 ($0.0383 as plain input), preamble median 3535 tokens, 4.8% of own; dispatch $0.0034; carry $0.0005; double read $0.0008 (3 reads); landed $0.0327, per run $0.00172
+[medium] 21 runs, $0.2033 at cache rates
+  main: calls 120, own $0.0411 after the lines moved to subagents
+  deploy-historian: runs 20, calls 60, tokens fresh 160 cached 227,384 written 50,589 output 35,356; own $0.0263 ($0.0455 as plain input), preamble median 3667 tokens, 8.4% of own; dispatch $0.0038; carry $0.0006; double read $0.0006 (3 reads); landed $0.0313, per run $0.00157
+  log-analyst: runs 21, calls 53, tokens fresh 148 cached 302,000 written 388,919 output 58,536; own $0.0809 ($0.0984 as plain input), preamble median 3605 tokens, 2.4% of own; dispatch $0.0040; carry $0.0008; double read $0.0105 (30 reads); landed $0.0961, per run $0.00458
+  metrics-reader: runs 21, calls 43, tokens fresh 128 cached 148,281 written 78,920 output 33,960; own $0.0283 ($0.0397 as plain input), preamble median 3551 tokens, 5.4% of own; dispatch $0.0040; carry $0.0005; double read $0.0019 (6 reads); landed $0.0347, per run $0.00165
+[hard] 15 runs, $0.1720 at cache rates
+  main: calls 93, own $0.0361 after the lines moved to subagents
+  deploy-historian: runs 14, calls 48, tokens fresh 124 cached 214,509 written 66,777 output 28,011; own $0.0245 ($0.0421 as plain input), preamble median 3685 tokens, 7.2% of own; dispatch $0.0026; carry $0.0005; double read $0.0007 (3 reads); landed $0.0283, per run $0.00202
+  log-analyst: runs 14, calls 45, tokens fresh 118 cached 509,743 written 309,619 output 42,922; own $0.0653 ($0.1034 as plain input), preamble median 3630.5 tokens, 2.5% of own; dispatch $0.0026; carry $0.0006; double read $0.0109 (27 reads); landed $0.0793, per run $0.00566
+  metrics-reader: runs 14, calls 32, tokens fresh 92 cached 124,673 written 53,752 output 32,630; own $0.0243 ($0.0342 as plain input), preamble median 3570.5 tokens, 4.7% of own; dispatch $0.0026; carry $0.0004; double read $0.0010 (3 reads); landed $0.0283, per run $0.00202
+[INC-013] 3 runs, $0.0468 at cache rates
+  main: calls 20, own $0.0063 after the lines moved to subagents
+  deploy-historian: runs 3, calls 8, tokens fresh 22 cached 29,278 written 2,933 output 4,088; own $0.0027 ($0.0053 as plain input), preamble median 3671 tokens, 10.8% of own; dispatch $0.0005; carry $0.0001; double read $0.0003 (2 reads); landed $0.0036, per run $0.00121
+  log-analyst: runs 3, calls 21, tokens fresh 48 cached 421,517 written 104,276 output 15,522; own $0.0250 ($0.0603 as plain input), preamble median 3622 tokens, 3.0% of own; dispatch $0.0005; carry $0.0002; double read $0.0037 (12 reads); landed $0.0295, per run $0.00984
+  metrics-reader: runs 3, calls 6, tokens fresh 18 cached 20,751 written 20,480 output 6,303; own $0.0059 ($0.0073 as plain input), preamble median 3589 tokens, 3.6% of own; dispatch $0.0005; carry $0.0001; double read $0.0008 (4 reads); landed $0.0074, per run $0.00245

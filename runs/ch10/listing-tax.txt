@@ -1,0 +1,18 @@
+the listing tax at the pin, offline: SkillsMiddleware's default template, 14 skills (lock 5f10d7aed1b3)
+section: 4,574 characters in the system message of every main-agent call
+  fixed text: 1,851 (the template and its source line)
+  14 entries: 2,723, 165 to 221 each (name, description, path)
+bodies: 14, 2,395 characters (SKILL.md without its frontmatter), 140 to 209 each
+the section is 1.91 times the 14 bodies it lists
+computed, not run:
+  inline: the 14 bodies in the system prompt with a heading each, 2,675 characters per call
+  lean template: 2,859 characters per call (136 fixed)
+  break-even: listing beats inlining per call only when the bodies average more than (1,851 + 2,723) / 14 = 327 characters; these average 171
+the listing tax from runs: 60 skills runs, 60 baseline runs, 20 incidents; section 4,574 characters
+  easy     n=21  first-call delta +1,685 tokens; main calls 6; tax per run 10,110 tokens (8.0% of input); reads per run 1
+  medium   n=21  first-call delta +1,685 tokens; main calls 6; tax per run 10,110 tokens (9.0% of input); reads per run 2
+  hard     n=15  first-call delta +1,685 tokens; main calls 6; tax per run 10,110 tokens (7.5% of input); reads per run 1
+  INC-013  n=3   first-call delta +1,685 tokens; main calls 7; tax per run 11,795 tokens (3.7% of input); reads per run 1
+runs with a skill read: 58 of 60; reads 83, of which 81 matched a service the incident names or the labelled component
+reads by skill: checkout-api 19, redis-cache 10, payments-gateway 8, postgres-orders 7, auth-svc 6, edge-waf 6, inventory-svc 6, notification-worker 6, catalog-index 3, kafka 3, metrics-pipeline 3, order-worker 3, search-svc 3
+computed, not run, at 0.368 tokens per section character: inlining the bodies +985 tokens per call, the lean template +1,053, the default section +1,685
