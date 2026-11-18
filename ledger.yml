@@ -104,10 +104,22 @@
 - id: act.bundle_writable
   decision: act
   default: every file in state is writable by the agent
-  value: writable (no permissions passed)
-  where: create_deep_agent(permissions=None)
-  verdict: null
-  evidence: null
+  value: writable by main, general-purpose, log-analyst, deploy-historian,
+    metrics-reader (no rule denies /incident/)
+  where: create_deep_agent(permissions=None); inquest.authority.compile_policy,
+    authority.yml
+  verdict: override
+  evidence: 'each agent''s complete rule list from authority.yml (policy a866f05fec24,
+    compiled by inquest.authority.compile_policy, four rules per agent): write
+    and edit denied, delete refused (no agent holds it), on /incident/ and
+    /skills/ for every agent, by R2: the authority drill passes, each write
+    or edit on /incident/ and /skills/ denied with its rule recorded, from
+    3 agents, a // spelling refused by ScopeTools as outside every route,
+    delete refused, and each control failing first (the policy as permissions=
+    alone, a policy of denies only); R6''s guard, no down flip: the authority
+    arm 43 of 60 against the same-day baseline''s 40, inside the floor wherever
+    resolvable, reading (iii); 0 denials in 60 live runs; runs/ch12/authority-drill.txt;
+    runs/ch12/authority-compiled.txt; runs/ch12/diff-authority.txt; runs/ch12/outcomes-arm.txt'
 - id: plan.todo_list
   decision: plan
   default: no planning tool unless TodoListMiddleware is passed (opt-in at
@@ -274,20 +286,56 @@
 - id: act.registered_tools
   decision: act
   default: file tools and execute on every agent; task on the main agent only
-  value: delete, edit_file, execute, glob, grep, list_changes, list_deploys,
-    ls, page_oncall, post_postmortem, query_metrics, read_file, search_logs,
-    set_incident_status, task, write_file
-  where: FilesystemMiddleware, SubAgentMiddleware
-  verdict: null
-  evidence: null
+  value: every registered tool callable by every agent that holds it
+  where: FilesystemMiddleware, SubAgentMiddleware; inquest.authority.ScopeTools
+  verdict: override
+  evidence: 'ScopeTools (inquest.authority.ScopeTools, one instance, outermost
+    of the arm''s layers on every agent): each agent''s tools from authority.yml,
+    delete on none, the action tools on the main agent alone, any other tool
+    removed from the model call and refused by name, by R3: the authority
+    drill passes, each agent''s model calls carrying only its policy tools,
+    main''s delete and log-analyst''s execute refused by name, a write outside
+    every route refused, and each control failing first (hiding a tool without
+    refusing it, the scope check on the main agent''s list only, the general-purpose
+    subagent left in); R6''s guard, no down flip: the authority arm 43 of
+    60 against the same-day baseline''s 40, inside the floor wherever resolvable,
+    reading (iii); 0 refusals in 60 live runs; runs/ch12/authority-drill.txt;
+    runs/ch12/diff-authority.txt; runs/ch12/outcomes-arm.txt'
 - id: act.execute_visible
   decision: act
   default: execute is registered but hidden at call time unless the backend
     can run commands
   value: registered; visibility recorded per call by VisibleTools
-  where: FilesystemMiddleware.wrap_model_call
-  verdict: null
-  evidence: null
+  where: FilesystemMiddleware.wrap_model_call; inquest.sandbox.StateSandbox,
+    DockerSandbox
+  verdict: override
+  evidence: 'the local sandbox (inquest.sandbox.StateSandbox as the default,
+    execute sent to a per-run DockerSandbox, python:3.13-slim by digest):
+    metrics-reader only, in a container with no network, a read-only root,
+    user 65534 and an empty environment, every other agent''s call refused,
+    by R4: the authority drill passes, metrics-reader''s script ran in the
+    container and another agent''s execute was refused, and the probe shows
+    only HOME, PATH and PWD, uid 65534, no network, a read-only root and uploads,
+    and no canary; R6''s guard, no down flip: the authority arm 43 of 60 against
+    the same-day baseline''s 40, inside the floor wherever resolvable, reading
+    (iii); 0 execute calls in 60 live runs; runs/ch12/authority-drill.txt;
+    runs/ch12/sandbox-probe.txt; runs/ch12/diff-authority.txt; runs/ch12/outcomes-arm.txt'
+- id: act.policy_reach
+  decision: act
+  default: permissions= reaches every subagent without rules of its own; a
+    subagent's own rules replace it; user middleware never reaches the general-purpose
+    subagent; on an executing default, rules may name only routes and execute
+    is outside them
+  value: no policy
+  where: create_deep_agent(permissions=...), each spec's permissions and middleware;
+    inquest.authority.reach, authority.yml
+  verdict: override
+  evidence: 'the reach test (inquest.authority.reach): policy a866f05fec24,
+    reach test 14 of 14 on the shipped build (per agent its rules as compiled,
+    ScopeTools and the memory write gate on its tool-call chain; one ScopeTools
+    instance; no general-purpose subagent), by R5, with the drill''s five
+    controls each missing what it was built to miss; runs/ch12/authority-drill.txt;
+    not decided by a live run'
 - id: context.prompt_caching
   decision: context
   default: Anthropic prompt caching is registered on every agent

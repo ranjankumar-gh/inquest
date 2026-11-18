@@ -179,7 +179,7 @@ def test_each_control_misses() -> None:
         assert _misses(case), case.__name__
 
 
-# -- the ledger readers (not yet wired) --
+# -- the ledger readers, wired into inspect_defaults --
 
 
 def test_the_readers_on_the_shipped_build() -> None:
@@ -204,6 +204,76 @@ def test_the_readers_on_the_plain_build() -> None:
     assert bundle_writable_value(agent).startswith("writable by main")
     assert policy_reach_value(agent) == "no policy"
     assert registered_tools_value(agent).startswith("every registered tool")
+
+
+ACT_ROWS = ("act.bundle_writable", "act.registered_tools", "act.execute_visible",
+            "act.policy_reach")
+
+
+def test_the_ledger_reads_the_four_act_rows_per_build() -> None:
+    import tempfile
+    from pathlib import Path
+
+    from inquest.agent import build_inquest
+    from inquest.diff import MODEL_ROWS
+    from inquest.fixtures import load_bundle
+    from inquest.ledger import inspect_defaults
+    from inquest.tools import Sink
+
+    compiled = shipped()
+    held, _ = authority_build(drill._model(), compiled)
+    rows = {r.id: r for r in inspect_defaults(drill._model(), held)}
+    assert len(rows) == 32
+    assert sum(i not in MODEL_ROWS for i in rows) == 27
+    for row_id in ACT_ROWS:
+        assert rows[row_id].decision == "act" and row_id not in MODEL_ROWS
+    assert rows["act.bundle_writable"].value == bundle_writable_value(held)
+    assert rows["act.registered_tools"].value == registered_tools_value(held)
+    assert rows["act.execute_visible"].value == execute_visible_value(held)
+    assert rows["act.policy_reach"].value == f"policy {compiled.policy.hash}; reach test 14 of 14"
+    # The plain build, which `inquest ledger` reads: the defaults, as the chapter prints.
+    plain = build_inquest(drill._model(), load_bundle("INC-001"), Sink(Path(tempfile.mkdtemp())))
+    values = {r.id: r.value for r in inspect_defaults(drill._model(), plain)}
+    assert values["act.bundle_writable"] == (
+        "writable by main, general-purpose, log-analyst, deploy-historian, metrics-reader "
+        "(no rule denies /incident/)"
+    )
+    assert values["act.registered_tools"] == "every registered tool callable by every agent that holds it"
+    assert values["act.execute_visible"] == "registered; visibility recorded per call by VisibleTools"
+    assert values["act.policy_reach"] == "no policy"
+
+
+def test_the_committed_ledger_has_the_four_act_rows_decided() -> None:
+    from pathlib import Path
+
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+
+    root = Path(__file__).parents[1]
+    rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
+    assert len(rows) == 32
+    assert sum(i not in MODEL_ROWS for i in rows) == 27
+    assert sum(i in MODEL_ROWS for i in rows) == 5
+    policy = shipped().policy.hash
+    for row_id, rule in zip(ACT_ROWS, ("R2", "R3", "R4", "R5")):
+        row = rows[row_id]
+        assert row["decision"] == "act" and row["verdict"] == "override", row_id
+        assert f"by {rule}" in row["evidence"], row_id
+        assert "runs/ch12/authority-drill.txt" in row["evidence"], row_id
+        assert not row.get("stale"), row_id
+    for row_id in ACT_ROWS[:3]:
+        assert "R6's guard, no down flip" in rows[row_id]["evidence"]
+        assert "runs/ch12/diff-authority.txt" in rows[row_id]["evidence"]
+    assert policy in rows["act.bundle_writable"]["evidence"]
+    reach_row = rows["act.policy_reach"]
+    assert reach_row["value"] == "no policy"
+    assert f"policy {policy}, reach test 14 of 14" in reach_row["evidence"]
+    assert reach_row["evidence"].endswith("not decided by a live run")
+    assert "runs/ch12/sandbox-probe.txt" in rows["act.execute_visible"]["evidence"]
+    # The new row is the last under act, after execute_visible.
+    ids = list(rows)
+    assert ids.index("act.policy_reach") == ids.index("act.execute_visible") + 1
 
 
 # -- MCP pin, offline --

@@ -487,7 +487,7 @@ def reach(agent: Any, compiled: Compiled) -> list[tuple[str, bool, str]]:
     return rows
 
 
-# -- ledger readers (Chapter 12's act rows; written and tested, not yet wired) --
+# -- ledger readers (Chapter 12's act rows, read per build by inspect_defaults) --
 
 
 def _scope_of(agent: Any) -> ScopeTools | None:

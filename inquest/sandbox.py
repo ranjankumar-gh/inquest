@@ -35,9 +35,9 @@ from deepagents.backends.protocol import (
 )
 from deepagents.backends.sandbox import BaseSandbox
 
-# python:3.13-slim, linux/amd64, pulled 2026-11-18: the smallest official image with
-# the python3 the harness's own sandbox file operations call, and the stdlib csv and
-# json a metrics script needs. Nothing is installed in it.
+# python:3.13-slim, linux/amd64, pulled 2026-11-18: a small official image, the Debian
+# slim variant, with the python3 the harness's own sandbox file operations call, and the
+# stdlib csv and json a metrics script needs. Nothing is installed in it.
 IMAGE = "python@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90"
 PATH = "/usr/local/bin:/usr/bin:/bin"
 OUTPUT_LIMIT = 20_000

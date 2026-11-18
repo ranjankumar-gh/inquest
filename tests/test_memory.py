@@ -468,7 +468,7 @@ def test_the_memory_tax_from_runs() -> None:
     assert lines[4] == "flags raised: untrusted 1" and lines[6] == "  INC-001 main: - a new line"
 
 
-# -- the ledger rows' readers, not wired yet --
+# -- the ledger rows' readers, wired into inspect_defaults --
 
 
 def test_the_ledger_reads_the_two_memory_rows_per_build() -> None:
@@ -494,8 +494,8 @@ def test_the_ledger_reads_the_two_memory_rows_per_build() -> None:
     from inquest.diff import MODEL_ROWS
 
     rows = {r.id: r for r in inspect_defaults(_model(), gated)}
-    assert len(rows) == 31
-    assert sum(i not in MODEL_ROWS for i in rows) == 26
+    assert len(rows) == 32
+    assert sum(i not in MODEL_ROWS for i in rows) == 27
     for row_id in ("remember.memory_loading", "remember.memory_writes"):
         assert rows[row_id].decision == "remember" and row_id not in MODEL_ROWS
     assert rows["remember.memory_loading"].value == memory_loading_value(gated)
@@ -514,8 +514,8 @@ def test_the_committed_ledger_has_the_two_memory_rows_decided() -> None:
         r["id"]: r
         for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
     }
-    assert len(rows) == 31
-    assert sum(i not in MODEL_ROWS for i in rows) == 26
+    assert len(rows) == 32
+    assert sum(i not in MODEL_ROWS for i in rows) == 27
     assert sum(i in MODEL_ROWS for i in rows) == 5
     held = MemoryLock.load(ROOT / LOCKFILE)
     for row_id, verdict in (

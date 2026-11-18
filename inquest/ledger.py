@@ -3,16 +3,17 @@
 Two halves. `inspect_defaults` reads what is fixed before a run: the model's profile,
 the compiled agent's config and registered tools, and deepagents' own default
 settings, plus the chat client's own retries and whether the graph has a completion
-check. Two rows (the bundle's writability and execute's visibility) describe what
-this build sets; the inspector writes those, it does not read them. Chapter 5 reads
+check. Chapter 5 reads
 the backend from the built graph, per agent, with the artifacts route and the
 checkpointer beside it. Chapter 6 reads each agent's tool-call wrappers for read
 framing and write provenance, Chapter 7 what checks a todo list on each agent,
 Chapter 8 each agent's tools and model (inquest.delegate), Chapter 9 the async
 supervision and where task status reaches the model, on the run's entrypoint
 (inquest.supervise), Chapter 10 where skills are listed and what fixes their
-bytes (inquest.skills), and Chapter 11 which agents load memory and what stands
-between a write tool and a memory source (inquest.memory). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+bytes (inquest.skills), Chapter 11 which agents load memory and what stands
+between a write tool and a memory source (inquest.memory), and Chapter 12 which
+agents may write the bundle, call each tool and run a command, and whether the
+policy reached every agent (inquest.authority). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -107,6 +108,12 @@ def inspect_defaults(
 ) -> list[Row]:
     """The defaults this build depends on, with their values for this model and this
     build, run on ENTRYPOINT."""
+    from inquest.authority import (
+        bundle_writable_value,
+        execute_visible_value,
+        policy_reach_value,
+        registered_tools_value,
+    )
     from inquest.delegate import (
         general_purpose_value,
         main_tools_value,
@@ -240,8 +247,9 @@ def inspect_defaults(
             "act.bundle_writable",
             "act",
             "every file in state is writable by the agent",
-            "writable (no permissions passed)",
-            "create_deep_agent(permissions=None)",
+            bundle_writable_value(agent),
+            "create_deep_agent(permissions=None); inquest.authority.compile_policy, "
+            "authority.yml",
         ),
         Row(
             "plan.todo_list",
@@ -356,16 +364,29 @@ def inspect_defaults(
             "act.registered_tools",
             "act",
             "file tools and execute on every agent; task on the main agent only",
-            ", ".join(registered),
-            "FilesystemMiddleware, SubAgentMiddleware",
+            registered_tools_value(agent),
+            "FilesystemMiddleware, SubAgentMiddleware; inquest.authority.ScopeTools",
         ),
         Row(
             "act.execute_visible",
             "act",
             "execute is registered but hidden at call time unless the backend can run "
             "commands",
-            "registered; visibility recorded per call by VisibleTools",
-            "FilesystemMiddleware.wrap_model_call",
+            execute_visible_value(agent),
+            "FilesystemMiddleware.wrap_model_call; inquest.sandbox.StateSandbox, "
+            "DockerSandbox",
+        ),
+        # Chapter 12: whether the compiled policy reached every agent.
+        Row(
+            "act.policy_reach",
+            "act",
+            "permissions= reaches every subagent without rules of its own; a "
+            "subagent's own rules replace it; user middleware never reaches the "
+            "general-purpose subagent; on an executing default, rules may name only "
+            "routes and execute is outside them",
+            policy_reach_value(agent),
+            "create_deep_agent(permissions=...), each spec's permissions and "
+            "middleware; inquest.authority.reach, authority.yml",
         ),
         Row(
             "context.prompt_caching",

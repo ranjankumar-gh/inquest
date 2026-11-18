@@ -196,8 +196,9 @@ def test_the_ledger_gains_three_context_rows() -> None:
     # delegate.main_tools and delegate.subagent_model; Chapter 9
     # delegate.async_supervision and delegate.async_delivery; Chapter 10
     # remember.skills_loading and remember.skills_integrity; Chapter 11
-    # remember.memory_loading and remember.memory_writes.
-    assert len(rows) == 31
+    # remember.memory_loading and remember.memory_writes; Chapter 12
+    # act.policy_reach.
+    assert len(rows) == 32
     assert rows["context.read_page"] == "100 lines; clipped at 80,000 characters"
     assert rows["context.summarization_keep"].startswith("100,000 tokens")
     assert rows["context.overflow_fallback"].startswith("on")

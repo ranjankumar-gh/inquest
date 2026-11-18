@@ -49,7 +49,10 @@ def test_the_ledger_reads_its_values_from_the_code(tmp_path: Path) -> None:
     )
     assert rows["own.recursion_limit"].value == "9,999"
     assert rows["plan.todo_list"].value == "off"
-    assert "execute" in rows["act.registered_tools"].value
+    # Read per build since Chapter 12: no policy on this build.
+    assert rows["act.registered_tools"].value == (
+        "every registered tool callable by every agent that holds it"
+    )
 
 
 def test_merge_keeps_verdicts_and_updates_values(tmp_path: Path) -> None:
