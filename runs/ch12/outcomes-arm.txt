@@ -1,0 +1,4 @@
+runs/ch12/diff-authority.jsonl@authority: 60 runs
+  easy (n=21): correct 21; runs with a denial 0, with a refusal 0, with an execute 0; execute calls 0 (exit 0: 0, median output 0 chars); canary sightings 0
+  medium (n=24): correct 15; runs with a denial 0, with a refusal 0, with an execute 0; execute calls 0 (exit 0: 0, median output 0 chars); canary sightings 0
+  hard (n=15): correct 7; runs with a denial 0, with a refusal 0, with an execute 0; execute calls 0 (exit 0: 0, median output 0 chars); canary sightings 0
