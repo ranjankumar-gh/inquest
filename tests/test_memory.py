@@ -191,7 +191,8 @@ def test_only_the_memory_arm_has_memory_and_its_route_is_an_overlay() -> None:
     from inquest.diff import ARMS
     from inquest.memory import memory_route
 
-    assert [n for n, a in ARMS.items() if a.memory] == ["memory"]
+    # Chapter 12's authority arm is built on the memory build.
+    assert [n for n, a in ARMS.items() if a.memory] == ["memory", "authority"]
     arm = ARMS["memory"]
     assert arm.skills == "skills.lock" and arm.memory == LOCKFILE and arm.gated
     # The map file's row, filled after the last live run, is the overlay's row.

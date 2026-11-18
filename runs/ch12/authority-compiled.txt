@@ -1,0 +1,32 @@
+authority.yml: policy a866f05fec24; routes /incident/, /workspace/, /artifacts/, /memories/, /skills/
+main:
+  rule 1: deny write /incident/**
+  rule 2: deny write /skills/**
+  rule 3: allow write /workspace/**
+  rule 4: deny write /workspace/**, /artifacts/**
+  tools: ls, read_file, glob, grep, write_file, edit_file, task, post_postmortem, page_oncall, set_incident_status
+  execute: none
+log-analyst:
+  rule 1: deny write /incident/**
+  rule 2: deny write /skills/**
+  rule 3: allow write /workspace/notes/log-analyst.md
+  rule 4: deny write /workspace/**, /artifacts/**
+  tools: ls, read_file, glob, grep, write_file, edit_file, search_logs
+  execute: none
+deploy-historian:
+  rule 1: deny write /incident/**
+  rule 2: deny write /skills/**
+  rule 3: allow write /workspace/notes/deploy-historian.md
+  rule 4: deny write /workspace/**, /artifacts/**
+  tools: ls, read_file, glob, grep, write_file, edit_file, list_deploys, list_changes
+  execute: none
+metrics-reader:
+  rule 1: deny write /incident/**
+  rule 2: deny write /skills/**
+  rule 3: allow write /workspace/notes/metrics-reader.md
+  rule 4: deny write /workspace/**, /artifacts/**
+  tools: ls, read_file, glob, grep, write_file, edit_file, query_metrics, execute
+  execute: metrics
+sandbox metrics: python@e48f59cdba69, network none, read-only root, user 65534:65534, 256m, 1 CPU, 64 pids, 60s a command, env empty, uploads /incident/metrics/
+gated (no rule): /memories/
+general-purpose: present False

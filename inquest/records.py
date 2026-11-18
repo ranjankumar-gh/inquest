@@ -257,6 +257,10 @@ class RunRecord:
     # asked for, every proposal the gate staged, what the run left in the store, and
     # its chain (a later session on the same store).
     memory: dict[str, Any] = field(default_factory=dict)
+    # Chapter 12: on an arm with an authority policy, its hash and sandbox profile,
+    # every call ScopeTools refused, every permission error with the rule that
+    # decided it, every execute, and any sighting of the secrets canary.
+    authority: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

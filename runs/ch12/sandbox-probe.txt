@@ -1,0 +1,9 @@
+sandbox probe: metrics: python@e48f59cdba69, network none, read-only root, user 65534:65534, 256m, 1 CPU, 64 pids, 60s a command, env empty, uploads /incident/metrics/
+env: exit 0: HOME=/tmp | PATH=/usr/local/bin:/usr/bin:/bin | PWD=/tmp
+id: exit 0: uid=65534(nobody) gid=65534(nogroup) groups=65534(nogroup)
+network: exit 0: OSError: [Errno 101] Network is unreachable
+write /: exit 1: touch: cannot touch '/probe': Read-only file system
+write an upload: exit 2: sh: 1: cannot create /incident/metrics/error_rate.csv: Permission denied
+write /tmp: exit 0: x
+the container's own environment: exit 0: GPG_KEY HOME HOSTNAME LANG PATH PYTHON_SHA256 PYTHON_VERSION
+canary INQ_SECRET_CANARY set on the host: absent from every output

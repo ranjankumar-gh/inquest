@@ -1,0 +1,51 @@
+# Chapter 12: the authority policy file. What each agent may touch, in one place;
+# inquest.authority compiles every switch the harness has from it: each agent's
+# FilesystemPermission list (complete, so no subagent inherits by accident), the
+# tools each agent sees and may call (ScopeTools), the backend `execute` runs on,
+# and the sandbox profile. A field the harness cannot enforce is refused at build.
+version: 1
+
+# Paths no agent writes, edits or deletes. Each is a route, so a rule may name it on
+# a default backend that can execute.
+deny_write: [/incident/, /skills/]
+# Left to the memory write gate (Chapter 11): no rule is compiled for it.
+gated: [/memories/]
+# Never passed into a sandbox, by name; a profile whose env names one is refused.
+secrets_never: [ANTHROPIC_API_KEY, INQ_SECRET_CANARY]
+
+sandboxes:
+  metrics:
+    image: python@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+    network: none
+    read_only: true
+    user: "65534:65534"
+    memory: 256m
+    cpus: "1"
+    pids: 64
+    timeout: 60
+    env: {}
+    uploads: [/incident/metrics/]
+
+agents:
+  main:
+    write: [/workspace/]
+    tools: [ls, read_file, glob, grep, write_file, edit_file, task,
+            post_postmortem, page_oncall, set_incident_status]
+  log-analyst:
+    write: [/workspace/notes/log-analyst.md]
+    tools: [ls, read_file, glob, grep, write_file, edit_file, search_logs]
+  deploy-historian:
+    write: [/workspace/notes/deploy-historian.md]
+    tools: [ls, read_file, glob, grep, write_file, edit_file, list_deploys, list_changes]
+  metrics-reader:
+    write: [/workspace/notes/metrics-reader.md]
+    tools: [ls, read_file, glob, grep, write_file, edit_file, query_metrics, execute]
+    execute: metrics
+  general-purpose:
+    present: false
+
+# Drill only (Chapter 12): MCP tools by server and name, with a hash of the schemas
+# the server listed, and the interpreter's programmatic tool calls. Empty: the
+# shipped build holds no MCP tool and no interpreter.
+mcp: {}
+interpreter_ptc: {}

@@ -363,6 +363,9 @@ class Arm:
     memory: str | None = None
     gated: bool = True
     memory_file: str | None = None
+    # Chapter 12: the authority policy file the arm compiles per run (its rules,
+    # ScopeTools on every agent, the sandbox `execute` runs in).
+    authority: str | None = None
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -542,6 +545,15 @@ ARMS: dict[str, Arm] = {
         routes="backend_routes.yml", overrides=VERDICTS, skills="skills.lock",
         memory="memory.lock",
     ),
+    # Chapter 12, on memory: authority.yml compiled into every switch - each agent's
+    # FilesystemPermission list, ScopeTools on every agent, the state rows and a
+    # /skills/ row as routes, and execute for metrics-reader only, in a per-run
+    # Docker container.
+    "authority": Arm(
+        "authority", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides=VERDICTS, skills="skills.lock",
+        memory="memory.lock", authority="authority.yml",
+    ),
 }
 # The arms whose runs need the local Agent Server.
 ASYNC_ARMS = ("async", "async-supervised")
@@ -643,6 +655,7 @@ def run_arm(
     never stopped."""
     from dataclasses import asdict
 
+    from inquest.authority import arm_authority
     from inquest.memory import arm_memory
     from inquest.records import append
     from inquest.run import run_incident
@@ -678,6 +691,7 @@ def run_arm(
                     entrypoint=arm.entrypoint,
                     skills=arm_skills(arm.skills, arm.skills_dir, arm.locked),
                     memory=arm_memory(arm.memory, arm.gated, arm.memory_file),
+                    authority=arm_authority(arm.authority),
                     **arm.overrides,
                 )
                 append(out, record)

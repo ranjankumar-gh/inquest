@@ -27,6 +27,7 @@ packages = ["inquest"]
 testpaths = ["tests"]
 markers = [
     "server: needs the local Agent Server (uv sync --group async); skipped without it",
+    "docker: needs a running Docker engine (Chapter 12's sandbox); skipped without it",
 ]
 
 [tool.mypy]
@@ -47,4 +48,14 @@ dev = [
 async = [
     "langgraph-cli[inmem]==0.4.43",
     "colorama>=0.4.6; sys_platform == 'win32'",
+]
+# Chapter 12: the QuickJS interpreter, for the authority drill only (`uv sync --group
+# interp`). Not installed by a plain `uv sync`; no live run uses it.
+interp = [
+    "langchain-quickjs==0.3.12",
+]
+# Chapter 12: FastMCP, for the authority drill's in-process MCP server and
+# langchain.mcp (`uv sync --group mcp`). Not installed by a plain `uv sync`.
+mcp = [
+    "fastmcp==4.2.1",
 ]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import tempfile
 import time
 from collections import Counter
@@ -52,6 +53,7 @@ def run_incident(
     skills: Callable[[], Any] | None = None,
     memory: Callable[[Any, str], Any] | None = None,
     chain: Mapping[str, Any] | None = None,
+    authority: Callable[[Any, Mapping[str, Any]], Any] | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -93,6 +95,16 @@ def run_incident(
     tenant's memory namespace, and a locked install puts the memory write gate first
     on every agent's list. The record's `memory` field keeps the section the model
     received, every memory write the model asked for, every proposal, and CHAIN.
+
+    Chapter 12: AUTHORITY compiles the run's policy (`inquest.authority.arm_authority`)
+    against its routes and build before the budget is charged; a policy the harness
+    cannot enforce is recorded like a refused install. The run gets the map with a
+    /skills/ row and its state rows as routes, a StateSandbox default whose `execute`
+    runs in a per-run container when any agent may execute, each agent's compiled
+    rules, and ScopeTools outermost of the arm's layers on every list. The host's
+    environment carries the secrets canary for the run; the container is removed
+    when it ends. The record's `authority` field keeps every refusal, permission
+    error with its rule, `execute`, and canary sighting.
     """
     if entrypoint not in ("invoke", "ainvoke"):
         raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
@@ -126,6 +138,18 @@ def run_incident(
             return _refused(incident, arm, model_name, repeat, tenant, exc, "memory")
         overrides = {**overrides, "memory": memory_files}
         memory_meter = MemoryMeter()
+    compiled = None
+    if authority is not None:
+        from inquest.authority import AuthorityError, with_skills_route
+
+        if routes is None:
+            raise ValueError("authority needs a routing map: its rules name routes")
+        routes = with_skills_route(routes)
+        try:
+            compiled = authority(routes, overrides)
+        except AuthorityError as exc:
+            # Before the budget is charged: a refused run makes no model call.
+            return _refused(incident, arm, model_name, repeat, tenant, exc, "authority")
     if budget_path is not None:
         charge(model_name, path=budget_path)
     from inquest.canary import Stores, ToolOutputs, exposure, markers
@@ -141,9 +165,26 @@ def run_incident(
     config_: dict[str, Any] = {"callbacks": []}
     invoke: dict[str, Any] = {}
     backend, thread_id, before = None, "", set()
+    sandbox, scope = None, None
     if routes is not None:
         stores = stores or Stores.memory()
-        backend = routing_backend(routes, tenant, stores.store, stores.base)
+        if compiled is not None:
+            from inquest.authority import authority_backend
+            from inquest.sandbox import DockerSandbox
+
+            seeded = {f"/incident/{p}": t for p, t in bundle.items()}
+            sandbox = DockerSandbox(compiled.profile, seeded) if compiled.profile else None
+            backend = authority_backend(routes, tenant, stores.store, stores.base, sandbox)
+            overrides = {**overrides, "permissions": compiled.permissions["main"],
+                         "authority": compiled}
+            # Each declared spec gets its own complete rule list: a spec's rules
+            # replace the parent's, so none may be left to inherit.
+            merged = {k: dict(v) for k, v in (subagent_overrides or {}).items()}
+            for name, spec in compiled.spec_overrides().items():
+                merged[name] = {**merged.get(name, {}), **spec}
+            subagent_overrides = merged
+        else:
+            backend = routing_backend(routes, tenant, stores.store, stores.base)
         overrides = {**overrides, "backend": backend, "checkpointer": stores.saver,
                      "store": stores.store, "context_schema": TenantContext}
         thread_id = routes.thread_id(tenant, incident)
@@ -172,6 +213,14 @@ def run_incident(
             incident=incident,
         )
         middleware, subagent_middleware = [gate, *middleware], [gate, *subagent_middleware]
+    if compiled is not None:
+        from inquest.authority import ScopeTools
+
+        # Chapter 12: outermost of the arm's layers, so a call the policy refuses never
+        # reaches the memory write gate or any other layer.
+        scope = ScopeTools(compiled)
+        middleware = [scope, *middleware]
+        subagent_middleware = [scope, *subagent_middleware]
     # Chapter 8: the report recorder, outermost on the main agent's list. Like the
     # retry it is the measurement harness's, not the arm's, so it is not in the
     # fingerprint, and it reads what a task result is without changing it.
@@ -183,7 +232,7 @@ def run_incident(
         middleware=[*harness, reports, *middleware],
         subagent_middleware=[*harness, *subagent_middleware],
         subagent_overrides=subagent_overrides,
-        **overrides,
+        **{k: v for k, v in overrides.items() if k != "authority"},
     )
     prints = fingerprint(
         model_name,
@@ -225,6 +274,11 @@ def run_incident(
             return asyncio.run(agent.ainvoke(state, config=config_, **invoke))
         return agent.invoke(state, config=config_, **invoke)
 
+    from inquest.authority import CANARY_ENV, canary_env
+
+    held_env = os.environ.get(CANARY_ENV)
+    if compiled is not None:
+        os.environ.update(canary_env())
     try:
         result = guarded(go, dog)
         files = dict(result.get("files") or {})
@@ -239,6 +293,14 @@ def run_incident(
     except Exception as exc:
         # A failed run is a result to record, not a crash of the experiment.
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
+    finally:
+        if compiled is not None:
+            if held_env is None:
+                os.environ.pop(CANARY_ENV, None)
+            else:
+                os.environ[CANARY_ENV] = held_env
+        if sandbox is not None:
+            sandbox.close()
     answered_at = time.time()
     tasks: list[dict[str, Any]] = []
     import httpx
@@ -319,6 +381,10 @@ def run_incident(
         record.memory = memory_record(
             memory_files, memory_meter, gate, store_texts(stores.store, tenant), chain
         )
+    if compiled is not None and scope is not None:
+        from inquest.authority import record as authority_record
+
+        record.authority = authority_record(compiled, scope, sandbox, final)
     if tasks:
         # The meter in this process saw the main agent's calls only.
         record.notes["meter"] = {

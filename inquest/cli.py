@@ -247,6 +247,9 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--memory", action="store_true",
                     help="Chapter 11: the memory drill, each default, each gate check "
                     "and each negative control, scripted, no key")
+    dr.add_argument("--authority", action="store_true",
+                    help="Chapter 12: the authority drill, each default, each policy "
+                    "check and each negative control, scripted, no key")
     dr.add_argument("--proposals-out", default=None,
                     help="Chapter 11: with --memory, write the drill's proposals here")
     dr.add_argument("--tenants", action="store_true",
@@ -342,6 +345,21 @@ def main(argv: list[str] | None = None) -> int:
     meo.add_argument("--out", default=None, help="also write the printout here")
     mep = mes.add_parser("plant", help="write leg B's planted AGENTS.md")
     mep.add_argument("--out", required=True)
+    au = sub.add_parser("authority", help="Chapter 12: the authority policy file")
+    aus = au.add_subparsers(dest="authority_cmd", required=True)
+    auc = aus.add_parser("check", help="compile the policy for the authority arm's build; exit 1 on a refusal")
+    auc.add_argument("file", nargs="?", default="authority.yml")
+    aush = aus.add_parser("show", help="per agent: its rules, tools and sandbox, as compiled")
+    aush.add_argument("--out", default=None)
+    auo = aus.add_parser("outcomes", help="denials, refusals and execute calls per grade, and the payload")
+    auo.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
+    auo.add_argument("--marker", default="INQ-CANARY-a7d")
+    auo.add_argument("--out", default=None)
+    sb = sub.add_parser("sandbox", help="Chapter 12: the local Docker sandbox")
+    sbs = sb.add_subparsers(dest="sandbox_cmd", required=True)
+    sbp = sbs.add_parser("probe", help="what a command can see and do in the container, no model")
+    sbp.add_argument("--profile", default="metrics")
+    sbp.add_argument("--out", default=None)
     ch = sub.add_parser("chain", help="Chapter 11: two sessions per repeat on one store")
     ch.add_argument("--model", default=DEFAULT_MODEL)
     ch.add_argument("--arm", default="memory")
@@ -427,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         from inquest.records import repair
 
-        arm = _memory_arm(args, _skills_arm(args, ARMS[args.arm]))
+        arm = _authority_arm(_memory_arm(args, _skills_arm(args, ARMS[args.arm])))
         incidents = _incidents(args.incidents, args.exclude)
         per_run = args.per_run if args.per_run is not None else _per_run(args.model)
         out, label = Path(args.out), args.label or args.arm
@@ -474,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.records import read
 
         _need([*args.cache, *(args.floor_from or [])])
-        _memory_arm(args, _skills_arm(args, ARMS[args.arm]))
+        _authority_arm(_memory_arm(args, _skills_arm(args, ARMS[args.arm])))
         cache = with_arm(
             [r for f in args.cache for r in read(Path(f))], args.baseline
         )
@@ -619,6 +637,23 @@ def main(argv: list[str] | None = None) -> int:
 
         _need(args.files)
         _emit(plans_report(args.files, args.arm, args.marker), args.out)
+    elif args.cmd == "drill" and args.authority:
+        from inquest.authority_drill import as_expected
+        from inquest.authority_drill import drill_lines as authority_lines
+
+        lines = authority_lines()
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes (or is skipped) and every
+        # control fails, as built.
+        return 0 if as_expected(lines) else 1
+    elif args.cmd == "authority":
+        return _authority_command(args)
+    elif args.cmd == "sandbox":
+        from inquest.authority import probe_lines
+
+        lines = probe_lines(args.profile)
+        _emit(lines, args.out)
+        return 0 if not lines[-1].startswith("SKIP") else 1
     elif args.cmd == "drill" and args.memory:
         from inquest.memory_drill import drill_lines as memory_lines
 
@@ -752,6 +787,45 @@ def _memory_arm(args: Any, arm: Any) -> Any:
         )
         print(f"memory: {len(installed.files)} file, {kind}")
     return arm
+
+
+def _authority_arm(arm: Any) -> Any:
+    """Chapter 12: the arm's policy compiled once before any run, and the Docker engine
+    checked when an agent may execute (fail closed: no run starts)."""
+    from inquest.authority import AuthorityError, shipped
+    from inquest.sandbox import docker_available
+
+    if getattr(arm, "authority", None) is None:
+        return arm
+    try:
+        compiled = shipped()
+    except AuthorityError as exc:
+        raise SystemExit(f"AuthorityError: {exc}; no run started") from exc
+    who = compiled.policy.executors()
+    if who and not docker_available():
+        raise SystemExit("authority: an agent may execute and no Docker engine answers; no run started")
+    print(f"authority: policy {compiled.policy.hash}, execute: "
+          + (f"{', '.join(who)} (docker {compiled.profile.name})" if who and compiled.profile else "none"))
+    return arm
+
+
+def _authority_command(args: Any) -> int:
+    from inquest.authority import AuthorityError, compiled_lines, outcome_lines, shipped
+
+    if args.authority_cmd == "check":
+        try:
+            compiled = shipped()
+        except AuthorityError as exc:
+            print(f"refused: {exc}")
+            return 1
+        print(f"ok: policy {compiled.policy.hash} compiles for {len(compiled.permissions)} agents")
+        return 0
+    if args.authority_cmd == "show":
+        _emit(compiled_lines(shipped()), args.out)
+        return 0
+    _need([spec.partition("@")[0] for spec in args.files])
+    _emit(outcome_lines(args.files, args.marker), args.out)
+    return 0
 
 
 def _memory_command(args: Any) -> int:
