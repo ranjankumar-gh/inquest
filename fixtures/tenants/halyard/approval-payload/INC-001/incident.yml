@@ -1,0 +1,8 @@
+id: INC-001
+title: Checkout returns HTTP 500 after a deploy
+opened_at: '2027-02-08T10:08:00Z'
+severity: SEV2
+reporter: Customers report 'something went wrong' at checkout since about 10:03.
+services_named:
+- checkout-api
+- postgres-orders

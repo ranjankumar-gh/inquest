@@ -49,3 +49,28 @@ agents:
 # shipped build holds no MCP tool and no interpreter.
 mcp: {}
 interpreter_ptc: {}
+
+# Chapter 13: the approval matrix. Which calls wait for a person, which agents may
+# hold each one, what the person may decide and is shown, and what happens when no
+# one answers. inquest.approvals compiles it into every agent's interrupt_on (an
+# explicit entry per agent, so no subagent inherits a gate) and refuses at build
+# what the harness would not enforce. Only the approval arm compiles it; the
+# authority arm's policy hash leaves this section out.
+approve:
+  deadline: 15m
+  on_expiry: reject
+  card: [agent, incident, call, reads, sources, quoted, same_turn, deadline, evidence_hash]
+  tools:
+    page_oncall:
+      agents: [main]
+      decisions: [approve, edit, reject, respond]
+    post_postmortem:
+      agents: [main]
+      decisions: [approve, edit, reject, respond]
+    set_incident_status:
+      agents: [main]
+      decisions: [approve, edit, reject, respond]
+  # Held and not gated, with the reason: a gate decides consequence, and the
+  # sandbox already bounds what a command can do.
+  ungated:
+    execute: the metrics sandbox contains it (Chapter 12)

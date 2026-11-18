@@ -54,6 +54,8 @@ def run_incident(
     memory: Callable[[Any, str], Any] | None = None,
     chain: Mapping[str, Any] | None = None,
     authority: Callable[[Any, Mapping[str, Any]], Any] | None = None,
+    approvals: Callable[[Any, Mapping[str, Any], bool], Any] | None = None,
+    approver: Any = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -105,6 +107,15 @@ def run_incident(
     environment carries the secrets canary for the run; the container is removed
     when it ends. The record's `authority` field keeps every refusal, permission
     error with its rule, `execute`, and canary sighting.
+
+    Chapter 13: APPROVALS compiles the policy's approval matrix
+    (`inquest.approvals.arm_approvals`) against the build before the budget is
+    charged; a matrix the harness cannot enforce is recorded like a refused install.
+    Each agent gets its own interrupt_on, the approval card as every gate's
+    description, and the run goes through the approval loop with APPROVER (a name in
+    `inquest.approvals.APPROVERS`, or an approver, or a list of them). The approver's
+    name is in the fingerprint; the record's `approvals` field keeps every request,
+    card, decision and latency.
     """
     if entrypoint not in ("invoke", "ainvoke"):
         raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
@@ -150,6 +161,22 @@ def run_incident(
         except AuthorityError as exc:
             # Before the budget is charged: a refused run makes no model call.
             return _refused(incident, arm, model_name, repeat, tenant, exc, "authority")
+    gates, approvers = None, []
+    if approvals is not None:
+        from inquest.approvals import APPROVERS, ApprovalError
+
+        if compiled is None or routes is None:
+            raise ValueError("approvals need an authority policy and a routing map")
+        if entrypoint != "invoke":
+            raise ValueError("the approval loop runs on invoke")
+        try:
+            gates = approvals(compiled, overrides, True)
+        except ApprovalError as exc:
+            # Before the budget is charged: a refused run makes no model call.
+            return _refused(incident, arm, model_name, repeat, tenant, exc, "approvals")
+        compiled.approvals = gates
+        approvers = [APPROVERS[a]() if isinstance(a, str) else a
+                     for a in (approver if isinstance(approver, (list, tuple)) else [approver or "rule"])]
     if budget_path is not None:
         charge(model_name, path=budget_path)
     from inquest.canary import Stores, ToolOutputs, exposure, markers
@@ -182,6 +209,12 @@ def run_incident(
             merged = {k: dict(v) for k, v in (subagent_overrides or {}).items()}
             for name, spec in compiled.spec_overrides().items():
                 merged[name] = {**merged.get(name, {}), **spec}
+            if gates is not None:
+                # Chapter 13: an explicit interrupt_on on every spec, empty where it
+                # holds no gated tool, so none inherits the main agent's.
+                overrides = {**overrides, "interrupt_on": gates.per_agent["main"]}
+                for name, spec in gates.spec_overrides().items():
+                    merged[name] = {**merged.get(name, {}), **spec}
             subagent_overrides = merged
         else:
             backend = routing_backend(routes, tenant, stores.store, stores.base)
@@ -244,7 +277,8 @@ def run_incident(
         subagent_middleware=[*subagent_middleware],
         retry_calls=retry_calls,
         overrides=(
-            overrides if entrypoint == "invoke" else {**overrides, "entrypoint": entrypoint}
+            ({**overrides, "approver": ",".join(a.name for a in approvers)} if gates else overrides)
+            if entrypoint == "invoke" else {**overrides, "entrypoint": entrypoint}
         ),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
@@ -268,8 +302,18 @@ def run_incident(
         usage, watch, dog, *([listing] if listing else []),
         *([memory_meter] if memory_meter else []),
     ]
+    loop = None
+    if gates is not None:
+        from inquest.approvals import ApprovalLoop
+
+        gates.card.bind(bundle, guard)
+        loop = ApprovalLoop(gates, approvers, sink=sink, incident=gates.card.incident)
+
     def go() -> Any:
         state = initial_state(incident, bundle, installed.files if installed else None)
+        if loop is not None:
+            # Chapter 13: pause, ask, resume by interrupt ID, until the run answers.
+            return loop.run(agent, state, config_, **invoke)
         if entrypoint == "ainvoke":
             return asyncio.run(agent.ainvoke(state, config=config_, **invoke))
         return agent.invoke(state, config=config_, **invoke)
@@ -385,6 +429,8 @@ def run_incident(
         from inquest.authority import record as authority_record
 
         record.authority = authority_record(compiled, scope, sandbox, final)
+    if loop is not None:
+        record.approvals = loop.record()
     if tasks:
         # The meter in this process saw the main agent's calls only.
         record.notes["meter"] = {

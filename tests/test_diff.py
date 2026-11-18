@@ -616,3 +616,16 @@ def test_the_diff_printout_states_the_calibration_and_each_grade(
     assert easy["model_calls"]["judged"] in {"inside", "unresolvable"}
     printed = "\n".join(_grade_lines(grades))
     assert "[easy]" in printed and "as plain input" in printed
+
+
+def test_a_prompt_change_is_accepted_only_for_an_arm_that_declares_its_prompt() -> None:
+    # Chapter 13: the approval arm declares its own main prompt, so its prompt hash
+    # may differ from the baseline's; any other arm's prompt change is refused.
+    base = [rec("INC-001", 9), rec("INC-001", 11)]
+    declared = [rec("INC-001", 12, arm="approval", prompts="p2",
+                    middleware="ScopeTools,interrupt_on=gates:page_oncall,main_prompt=prompt:abc")]
+    assert compare(base, declared)["kind"] == "harness"
+    undeclared = [rec("INC-001", 12, arm="x", middleware="X", prompts="p2")]
+    with pytest.raises(IncomparableRuns) as refused:
+        compare(base, undeclared)
+    assert refused.value.fields == ["arm", "middleware", "prompts"]

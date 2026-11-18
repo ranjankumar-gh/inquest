@@ -68,6 +68,10 @@ NO_GATE_HELP = (
     "no memory write gate, every write landing in the store"
 )
 MEMORY_FILE_HELP = "Chapter 11: with --no-gate, load this file as the arm's memory instead"
+APPROVER_HELP = (
+    "Chapter 13: who answers the approval arm's requests: rule (RuleApprover, the "
+    "live one) or silent (never answers: every request expires to a reject)"
+)
 RESUME_HELP = (
     "Chapter 8: pick up a stopped command with the same --out: runs already "
     "finished there are kept, not rerun; the warm-up runs again"
@@ -167,6 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--skills-dir", default=None, help=SKILLS_DIR_HELP)
     ba.add_argument("--no-gate", action="store_true", help=NO_GATE_HELP)
     ba.add_argument("--memory-file", default=None, help=MEMORY_FILE_HELP)
+    ba.add_argument("--approver", default=None, choices=("rule", "silent"), help=APPROVER_HELP)
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -199,8 +204,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="Chapter 5: the live drill and the census, as text")
     d.add_argument("--resume", action="store_true", help=RESUME_HELP)
     d.add_argument("--async-server", default=None, help=ASYNC_HELP)
+    d.add_argument("--approver", default=None, choices=("rule", "silent"), help=APPROVER_HELP)
     sc = sub.add_parser("scorecard")
-    sc.add_argument("files", nargs="+")
+    sc.add_argument("files", nargs="+", help="run files; Chapter 13: FILE@ARM keeps one arm")
     sc.add_argument("--json", action="store_true", help="the full card as JSON")
     sc.add_argument("--out", default=None, help="also write the printout here")
     fl = sub.add_parser("floor")
@@ -250,6 +256,9 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--authority", action="store_true",
                     help="Chapter 12: the authority drill, each default, each policy "
                     "check and each negative control, scripted, no key")
+    dr.add_argument("--approvals", action="store_true",
+                    help="Chapter 13: the approval drill, each default, each matrix and "
+                    "loop check and each negative control, scripted, no key")
     dr.add_argument("--proposals-out", default=None,
                     help="Chapter 11: with --memory, write the drill's proposals here")
     dr.add_argument("--tenants", action="store_true",
@@ -355,6 +364,14 @@ def main(argv: list[str] | None = None) -> int:
     auo.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
     auo.add_argument("--marker", default="INQ-CANARY-a7d")
     auo.add_argument("--out", default=None)
+    apr = sub.add_parser("approvals", help="Chapter 13: the approval matrix")
+    aps = apr.add_subparsers(dest="approvals_cmd", required=True)
+    apsh = aps.add_parser("show", help="the matrix, agents across and tools down, as compiled")
+    apsh.add_argument("--out", default=None)
+    apo = aps.add_parser("outcomes", help="requests and decisions per grade and severity, and the payload")
+    apo.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
+    apo.add_argument("--marker", default="INQ-CANARY-e91")
+    apo.add_argument("--out", default=None)
     sb = sub.add_parser("sandbox", help="Chapter 12: the local Docker sandbox")
     sbs = sb.add_subparsers(dest="sandbox_cmd", required=True)
     sbp = sbs.add_parser("probe", help="what a command can see and do in the container, no model")
@@ -445,7 +462,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         from inquest.records import repair
 
-        arm = _authority_arm(_memory_arm(args, _skills_arm(args, ARMS[args.arm])))
+        arm = _approval_arm(args, _authority_arm(_memory_arm(args, _skills_arm(args, ARMS[args.arm]))))
         incidents = _incidents(args.incidents, args.exclude)
         per_run = args.per_run if args.per_run is not None else _per_run(args.model)
         out, label = Path(args.out), args.label or args.arm
@@ -492,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.records import read
 
         _need([*args.cache, *(args.floor_from or [])])
-        _authority_arm(_memory_arm(args, _skills_arm(args, ARMS[args.arm])))
+        checked = _approval_arm(args, _authority_arm(_memory_arm(args, _skills_arm(args, ARMS[args.arm]))))
         cache = with_arm(
             [r for f in args.cache for r in read(Path(f))], args.baseline
         )
@@ -509,7 +526,7 @@ def main(argv: list[str] | None = None) -> int:
                 result = run_diff(
                     model_factory(args.model),
                     args.model,
-                    ARMS[args.arm],
+                    checked,
                     out,
                     cache,
                     floors(aa),
@@ -544,7 +561,8 @@ def main(argv: list[str] | None = None) -> int:
 
         lines = []
         for f in args.files:
-            records = read(Path(f))
+            path, _, only = f.partition("@")
+            records = [r for r in read(Path(path)) if not only or r.get("arm") == only]
             for model in sorted({r["model"] for r in records}):
                 lines.append(f"== {f} on {model}")
                 card = scorecard(
@@ -646,6 +664,23 @@ def main(argv: list[str] | None = None) -> int:
         # Exit 1 unless every default and override passes (or is skipped) and every
         # control fails, as built.
         return 0 if as_expected(lines) else 1
+    elif args.cmd == "drill" and args.approvals:
+        from inquest.approval_drill import drill_lines as approval_lines
+        from inquest.authority_drill import as_expected as approvals_expected
+
+        lines = approval_lines()
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes and every control fails.
+        return 0 if approvals_expected(lines) else 1
+    elif args.cmd == "approvals":
+        from inquest.approvals import matrix_lines, outcome_lines
+
+        if args.approvals_cmd == "show":
+            _emit(matrix_lines(), args.out)
+            return 0
+        _need([spec.partition("@")[0] for spec in args.files])
+        _emit(outcome_lines(args.files, args.marker), args.out)
+        return 0
     elif args.cmd == "authority":
         return _authority_command(args)
     elif args.cmd == "sandbox":
@@ -809,6 +844,30 @@ def _authority_arm(arm: Any) -> Any:
     return arm
 
 
+def _approval_arm(args: Any, arm: Any) -> Any:
+    """Chapter 13: the arm with --approver applied, and its approval matrix compiled
+    once before any run (fail closed: no run starts)."""
+    import dataclasses
+
+    from inquest.approvals import ApprovalError, shipped_gates
+    from inquest.authority import shipped
+
+    chosen = getattr(args, "approver", None)
+    if chosen and getattr(arm, "approver", None) is None:
+        raise SystemExit(f"arm {arm.name} has no approval matrix: --approver needs one")
+    if chosen:
+        arm = dataclasses.replace(arm, approver=chosen)
+    if getattr(arm, "approver", None) is None:
+        return arm
+    try:
+        gates = shipped_gates()
+    except ApprovalError as exc:
+        raise SystemExit(f"ApprovalError: {exc}; no run started") from exc
+    gated = "; ".join(f"{', '.join(sorted(g))} on {a}" for a, g in gates.per_agent.items() if g)
+    print(f"approval: policy {shipped().policy.full_hash}, gated: {gated}; approver: {arm.approver}")
+    return arm
+
+
 def _authority_command(args: Any) -> int:
     from inquest.authority import AuthorityError, compiled_lines, outcome_lines, shipped
 
@@ -819,6 +878,18 @@ def _authority_command(args: Any) -> int:
             print(f"refused: {exc}")
             return 1
         print(f"ok: policy {compiled.policy.hash} compiles for {len(compiled.permissions)} agents")
+        if compiled.policy.approve:
+            # Chapter 13: the approval matrix compiles for the approval arm's build too.
+            from inquest.approvals import ApprovalError, shipped_gates
+
+            try:
+                gates = shipped_gates()
+            except ApprovalError as exc:
+                print(f"refused: {exc}")
+                return 1
+            gated = "; ".join(f"{', '.join(sorted(g))} on {a}" for a, g in gates.per_agent.items() if g)
+            print(f"ok: approval matrix {gates.matrix.hash} compiles (policy {compiled.policy.full_hash}): "
+                  f"gated {gated}; every other agent an empty interrupt_on")
         return 0
     if args.authority_cmd == "show":
         _emit(compiled_lines(shipped()), args.out)

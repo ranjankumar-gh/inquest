@@ -261,6 +261,11 @@ class RunRecord:
     # every call ScopeTools refused, every permission error with the rule that
     # decided it, every execute, and any sighting of the secrets canary.
     authority: dict[str, Any] = field(default_factory=dict)
+    # Chapter 13: on an arm with approvals, the matrix's hash and deadline, the
+    # approvers, each agent's gated tools, and every request with its card, the
+    # decision, who answered and how fast, whether it expired, and which actions ran
+    # before the answer.
+    approvals: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

@@ -1,0 +1,18 @@
+authority.yml approve: matrix 884e7a9034c6; policy 2bd6d6b2c220 (the authority arm's a866f05fec24 leaves the matrix out)
+deadline 15m, on expiry reject; card: agent, incident, call, reads, sources, quoted, same_turn, deadline, evidence_hash
+                     main              log-analyst       deploy-historian  metrics-reader
+execute              -                 -                 -                 held, ungated
+list_changes         -                 -                 held              -
+list_deploys         -                 -                 held              -
+page_oncall          gated             -                 -                 -
+post_postmortem      gated             -                 -                 -
+query_metrics        -                 -                 -                 held
+search_logs          -                 held              -                 -
+set_incident_status  gated             -                 -                 -
+task                 held              -                 -                 -
+page_oncall: decisions approve, edit, reject, respond; approvers 1
+post_postmortem: decisions approve, edit, reject, respond; approvers 1
+set_incident_status: decisions approve, edit, reject, respond; approvers 1
+execute: not gated: the metrics sandbox contains it (Chapter 12)
+general-purpose: not present (authority.yml), so it holds no gated tool
+interrupt_on as compiled: main: page_oncall, post_postmortem, set_incident_status; log-analyst: {}; deploy-historian: {}; metrics-reader: {}

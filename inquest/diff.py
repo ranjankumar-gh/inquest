@@ -37,6 +37,18 @@ READERS: dict[str, Callable[[Any], str]] = {
 
 # A harness diff may vary these and nothing else.
 ARM_FIELDS = ("arm", "middleware", "ledger_harness")
+# Chapter 13: the main prompt's hash may vary too, but only when the arm under test
+# declares its own main prompt (the approval arm's main_prompt override, whose one
+# declared variable, acting behind approval, moves the act line and the gate
+# together). Every other comparison still refuses a prompt change.
+PROMPT_FIELD = "prompts"
+
+
+def arm_fields(candidate: Mapping[str, Any]) -> tuple[str, ...]:
+    """The fingerprint fields a harness diff may vary, for CANDIDATE's configuration."""
+    declared = any(p.startswith("main_prompt=")
+                   for p in str(candidate.get("middleware", "")).split(","))
+    return (*ARM_FIELDS, PROMPT_FIELD) if declared else ARM_FIELDS
 # The ledger rows a harness computes from the model; hashed apart from the rest.
 MODEL_ROWS = {
     "own.model_fallback",
@@ -159,7 +171,8 @@ def fingerprint(
         ),
         "harness_retry": "retry(3, 5xx/429)" if retry_calls else "none",
         "versions": " ".join(f"{p}=={_version(p)}" for p in PACKAGES),
-        "prompts": _hash(MAIN_PROMPT, SUBAGENTS),
+        # Chapter 13: an arm that replaces the main prompt is hashed with its own.
+        "prompts": _hash(str((overrides or {}).get("main_prompt") or MAIN_PROMPT), SUBAGENTS),
         "incident": f"{incident}:"
         f"{_hash(load_bundle(incident, tenant=tenant), load_label(incident, tenant=tenant))}",
         "oracle": _hash(inspect.getsource(oracle)),
@@ -251,7 +264,7 @@ def compare(
         # Chapter 10: one arm built two ways (two skill locks, say) is not a diff.
         why = f"arm {a.get('arm')} was built two ways"
         raise IncomparableRuns(["middleware"], why)
-    elif set(differing) <= set(ARM_FIELDS):
+    elif set(differing) <= set(arm_fields(b)):
         kind = "harness"
     else:
         raise IncomparableRuns(differing, "a diff varies the arm and nothing else")
@@ -366,6 +379,10 @@ class Arm:
     # Chapter 12: the authority policy file the arm compiles per run (its rules,
     # ScopeTools on every agent, the sandbox `execute` runs in).
     authority: str | None = None
+    # Chapter 13: the approver that answers the run's approval requests ("rule");
+    # set, the arm compiles authority.yml's approve: section into every agent's
+    # interrupt_on and runs the approval loop.
+    approver: str | None = None
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -453,6 +470,12 @@ def _supervisor() -> list[AgentMiddleware]:
 # Chapter 9: Chapter 8's verdicts as one build: the main agent scoped, the
 # general-purpose subagent removed (workspace-provenance, planning off).
 VERDICTS: dict[str, Any] = {"main_tools": "scoped", "general_purpose": False}
+
+
+def _act_prompt() -> Any:
+    from inquest.agent import ACT_PROMPT
+
+    return ACT_PROMPT
 
 
 def _log_findings() -> dict[str, dict[str, Any]]:
@@ -553,6 +576,16 @@ ARMS: dict[str, Arm] = {
         "authority", context=_provenance(quarantine=False),
         routes="backend_routes.yml", overrides=VERDICTS, skills="skills.lock",
         memory="memory.lock", authority="authority.yml",
+    ),
+    # Chapter 13, on authority: acting behind approval, one declared variable. The
+    # main prompt lets the agent call the action tools, and authority.yml's approval
+    # matrix gates each one on the main agent, the approval card as its description,
+    # answered by RuleApprover through the approval loop.
+    "approval": Arm(
+        "approval", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides={**VERDICTS, "main_prompt": _act_prompt()},
+        skills="skills.lock", memory="memory.lock", authority="authority.yml",
+        approver="rule",
     ),
 }
 # The arms whose runs need the local Agent Server.
@@ -655,6 +688,7 @@ def run_arm(
     never stopped."""
     from dataclasses import asdict
 
+    from inquest.approvals import arm_approvals
     from inquest.authority import arm_authority
     from inquest.memory import arm_memory
     from inquest.records import append
@@ -692,6 +726,8 @@ def run_arm(
                     skills=arm_skills(arm.skills, arm.skills_dir, arm.locked),
                     memory=arm_memory(arm.memory, arm.gated, arm.memory_file),
                     authority=arm_authority(arm.authority),
+                    approvals=arm_approvals(arm.approver),
+                    approver=arm.approver,
                     **arm.overrides,
                 )
                 append(out, record)

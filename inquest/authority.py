@@ -86,6 +86,11 @@ class Policy:
     mcp: Mapping[str, Any] = field(default_factory=dict)
     interpreter_ptc: Mapping[str, Any] = field(default_factory=dict)
     hash: str = ""
+    # Chapter 13: the approval matrix, as written, and the hash of the whole file.
+    # `hash` leaves the matrix out, so an arm that does not compile it keeps Chapter
+    # 12's policy hash; the approval arm's fingerprint carries `full_hash`.
+    approve: Mapping[str, Any] = field(default_factory=dict)
+    full_hash: str = ""
 
     @classmethod
     def from_data(cls, data: Mapping[str, Any]) -> Policy:
@@ -110,7 +115,9 @@ class Policy:
             },
             mcp=dict(data.get("mcp") or {}),
             interpreter_ptc=dict(data.get("interpreter_ptc") or {}),
-            hash=_sha(data),
+            hash=_sha({k: v for k, v in data.items() if k != "approve"}),
+            approve=dict(data.get("approve") or {}),
+            full_hash=_sha(data),
         )
 
     @classmethod
@@ -156,8 +163,13 @@ class Compiled:
     routes: tuple[str, ...]
     permissions: dict[str, list[FilesystemPermission]]
     profile: SandboxProfile | None
+    # Chapter 13: the approval matrix compiled for this build (inquest.approvals),
+    # None on an arm that does not compile it.
+    approvals: Any = None
 
     def __fingerprint__(self) -> str:
+        if self.approvals is not None:
+            return f"policy:{self.policy.full_hash}"
         return f"policy:{self.policy.hash}"
 
     def spec_overrides(self) -> dict[str, dict[str, Any]]:
@@ -598,13 +610,16 @@ def authority_build(
     gate: Any = None,
     middleware: Sequence[Any] = (),
     subagent_middleware: Sequence[Any] = (),
+    overrides: Mapping[str, Any] | None = None,
+    spec_overrides: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> tuple[Any, ScopeTools]:
     """Inquest built under COMPILED the way the authority arm builds it (the scoped
     main agent, no general-purpose subagent, each agent's rules, ScopeTools first on
     every list, then the memory write gate on every list when the policy leaves a path
     gated), for the reach test and `inquest authority show`. BACKEND defaults to the
     routing map's backend with no sandbox; GATE to a MemoryGate over memory.lock
-    (GATE=False builds none, the reach test's control)."""
+    (GATE=False builds none, the reach test's control). Chapter 13: OVERRIDES and
+    SPEC_OVERRIDES add build keys (the approval matrix's interrupt_on)."""
     import tempfile
 
     from inquest.agent import build_inquest
@@ -624,12 +639,15 @@ def authority_build(
         stores = Stores.memory()
         routes = with_skills_route(with_memory_route(RoutingMap.load()))
         backend = authority_backend(routes, "halyard", stores.store, stores.base)
+    specs = {k: dict(v) for k, v in compiled.spec_overrides().items()}
+    for name, extra in (spec_overrides or {}).items():
+        specs[name] = {**specs.get(name, {}), **extra}
     agent = build_inquest(
         model, load_bundle(incident), Sink(Path(tempfile.mkdtemp(prefix="inquest-authority-"))),
         middleware=[scope, *gates, *middleware],
         subagent_middleware=[scope, *gates, *subagent_middleware],
-        subagent_overrides=compiled.spec_overrides(), main_tools="scoped", general_purpose=False,
-        permissions=compiled.permissions["main"], backend=backend,
+        subagent_overrides=specs, main_tools="scoped", general_purpose=False,
+        permissions=compiled.permissions["main"], backend=backend, **(overrides or {}),
     )
     return agent, scope
 

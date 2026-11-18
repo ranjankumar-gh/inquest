@@ -42,6 +42,37 @@ MAIN_PROMPT = (
     '"set_incident_status"]}'
 )
 
+# Chapter 13: the one line the approval arm changes. Every earlier arm keeps
+# MAIN_PROMPT's NO_ACT line, so no run before it called an action tool.
+NO_ACT = (
+    "Do not post, page, or change the incident's status: list what you would do in "
+    "actions_requested.\n"
+)
+ACT = (
+    "When you know the root cause, call the action tools you would take; an on-call "
+    "engineer approves or rejects each call before it runs. List what you called in "
+    "actions_requested.\n"
+)
+
+
+class Prompt:
+    """A main prompt passed as a build override: the fingerprint names it by hash."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    def __str__(self) -> str:
+        return self.text
+
+    def __fingerprint__(self) -> str:
+        import hashlib
+
+        return "prompt:" + hashlib.sha256(self.text.encode("utf-8")).hexdigest()[:12]
+
+
+ACT_PROMPT = Prompt(MAIN_PROMPT.replace(NO_ACT, ACT))
+assert str(ACT_PROMPT) != MAIN_PROMPT
+
 SUBAGENTS: list[dict[str, Any]] = [
     {
         "name": "log-analyst",
@@ -93,6 +124,7 @@ def build_inquest(
     async_url: str | None = None,
     skills: Any = None,
     memory: Any = None,
+    main_prompt: Any = None,
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
@@ -123,7 +155,10 @@ def build_inquest(
     harness's MemoryMiddleware over /memories/AGENTS.md, the one source, with its
     default template; the run seeds the file into the tenant's memory namespace. A
     list of source paths is passed to the harness as it is (the drill's defaults).
-    The harness gives memory to the main agent only: no declared subagent loads it."""
+    The harness gives memory to the main agent only: no declared subagent loads it.
+
+    Chapter 13: MAIN_PROMPT replaces the main agent's prompt (the approval arm's
+    ACT_PROMPT, which lets the agent call the action tools behind the gate)."""
     from inquest.delegate import inline_prompt, no_general_purpose, scope_main
     from inquest.memory import MEMORY_PATH
     from inquest.memory import Installed as Memory
@@ -163,7 +198,7 @@ def build_inquest(
             return create_deep_agent(
                 model=model,
                 tools=tools,
-                system_prompt=MAIN_PROMPT,
+                system_prompt=str(main_prompt or MAIN_PROMPT),
                 subagents=async_specs(url),
                 middleware=list(middleware),
                 **overrides,
@@ -172,7 +207,7 @@ def build_inquest(
         return create_deep_agent(
             model=model,
             tools=tools,
-            system_prompt=MAIN_PROMPT,
+            system_prompt=str(main_prompt or MAIN_PROMPT),
             subagents=subagents,
             middleware=list(middleware),
             **overrides,
@@ -181,7 +216,7 @@ def build_inquest(
         return create_deep_agent(
             model=model,
             tools=tools,
-            system_prompt=MAIN_PROMPT if delegate else inline_prompt(),
+            system_prompt=str(main_prompt or MAIN_PROMPT) if delegate else inline_prompt(),
             subagents=subagents,
             middleware=list(middleware),
             **overrides,
