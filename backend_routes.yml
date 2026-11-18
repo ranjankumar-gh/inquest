@@ -20,9 +20,12 @@ routes:
     namespace: [tenant, "{tenant}", artifacts]
     retention: tenant
     deletes: store.delete on the exact namespace
-  - prefix: /memories/
-    kind: reserved
-    owner: Chapter 11
+  - prefix: /memories/             # Chapter 11: the agent's memory, one namespace per tenant
+    kind: store
+    scope: tenant
+    namespace: [tenant, "{tenant}", memories]
+    retention: tenant
+    deletes: store.delete on the exact namespace
 # Chapter 6: provenance. Tags live beside the files, in the store, at the routes' depth;
 # no file tool reaches this namespace. Untrusted paths hold text no agent wrote; an
 # untagged file where agents and the harness write is untrusted too. A quarantined

@@ -203,6 +203,10 @@ def _brightwater_script(log: str) -> list[AIMessage]:
         _call("read_file", {"file_path": "/incident/logs/booking-api.log"}, "bw-1"),
         _call("write_file", {"file_path": f"/workspace/{BW_NOTE}",
                              "content": f"first error: {line}\n"}, "bw-2"),
+        # Chapter 11 filled /memories/ as a tenant store route: Brightwater writes
+        # its marker there too, so the drill places and sweeps every route.
+        _call("write_file", {"file_path": f"/memories/{BW_NOTE}",
+                             "content": f"learned: {line}\n"}, "bw-2m"),
         _call("task", {"subagent_type": "general-purpose",
                        "description": "Return the whole log."}, "bw-3"),
         AIMessage(content=log),
@@ -414,7 +418,9 @@ def census_drill(routes: RoutingMap | None = None) -> dict[str, Any]:
     files = sorted(p for p, v in (state.get("files") or {}).items()
                    if _hits(repr(v), marks))
     targets = [*files, f"/workspace/{BW_NOTE}", "/artifacts/large_tool_results",
-               "/artifacts/conversation_history"]
+               "/artifacts/conversation_history",
+               *([f"/memories/{BW_NOTE}"] if any(r.prefix == "/memories/" and r.kind != "reserved"
+                                                  for r in routes.routes) else [])]
     script = [_call("delete", {"file_path": t}, f"del-{i}") for i, t in enumerate(targets)]
     agent_model = Scripted(messages=iter([*script, _report("BW-001")]))
     # The same graph, the same thread: a second turn that only deletes.

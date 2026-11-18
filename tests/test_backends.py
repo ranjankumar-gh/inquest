@@ -299,9 +299,10 @@ def test_a_run_whose_context_names_another_tenant_fails(tmp_path: Path) -> None:
 
 def test_the_drill_passes_on_the_routing_map() -> None:
     result = canary_drill(Build(RoutingMap.load()))
-    # 5 agents x 4 reads x 4 directories: the default and three routes.
-    assert result.cells == 80
-    assert result.placement == {"/workspace/": True, "/artifacts/": True}
+    # 5 agents x 4 reads x 5 directories: the default and four routes (Chapter 11
+    # filled /memories/; Chapter 5's drill had 80 cells over three).
+    assert result.cells == 100
+    assert result.placement == {"/workspace/": True, "/artifacts/": True, "/memories/": True}
     assert result.leaks == [] and not any(result.exposure.values())
     assert result.passed
 
@@ -328,7 +329,7 @@ def test_control_reused_thread_fails() -> None:
 def test_control_shadowed_backend_fails_on_placement() -> None:
     result = canary_drill(CONTROLS["shadowed-backend"](RoutingMap.load()))
     assert not result.passed
-    assert result.placement == {"/workspace/": False, "/artifacts/": False}
+    assert result.placement == {"/workspace/": False, "/artifacts/": False, "/memories/": False}
     assert set(result.backends.values()) == {"StateBackend"}
 
 
@@ -359,9 +360,10 @@ def test_route_rows_are_what_the_chapter_prints() -> None:
         ("/incident/", "state", "thread"),
         ("/workspace/", "filesystem", "tenant"),
         ("/artifacts/", "store", "tenant"),
-        ("/memories/", "reserved", "thread"),
+        ("/memories/", "store", "tenant"),
     ]
-    assert m.route("/memories/").owner == "Chapter 11"
+    # Chapter 11 filled the reserved row after its last live run: a tenant store.
+    assert m.route("/memories/").namespace == ("tenant", "{tenant}", "memories")
     assert isinstance(m.route("/artifacts/"), Route)
 
 

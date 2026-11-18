@@ -10,8 +10,9 @@ checkpointer beside it. Chapter 6 reads each agent's tool-call wrappers for read
 framing and write provenance, Chapter 7 what checks a todo list on each agent,
 Chapter 8 each agent's tools and model (inquest.delegate), Chapter 9 the async
 supervision and where task status reaches the model, on the run's entrypoint
-(inquest.supervise), and Chapter 10 where skills are listed and what fixes their
-bytes (inquest.skills). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+(inquest.supervise), Chapter 10 where skills are listed and what fixes their
+bytes (inquest.skills), and Chapter 11 which agents load memory and what stands
+between a write tool and a memory source (inquest.memory). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -112,6 +113,7 @@ def inspect_defaults(
         subagent_model_value,
         subagent_tools_value,
     )
+    from inquest.memory import memory_loading_value, memory_writes_value
     from inquest.skills import skills_integrity_value, skills_loading_value
     from inquest.supervise import async_delivery_value, async_supervision_value
 
@@ -325,6 +327,30 @@ def inspect_defaults(
             "metadata.version is read by nothing",
             skills_integrity_value(agent),
             "SkillsMiddleware sources; inquest.skills.SkillLock, skills.lock",
+        ),
+        # Chapter 11: which agents load memory, and what stands between a write
+        # tool and a memory source.
+        Row(
+            "remember.memory_loading",
+            "remember",
+            "every memory= source read at the thread's first turn and appended, "
+            "inside a 5,106-character template that tells the agent to update its "
+            "memory with edit_file, to the system message of every main-agent call, "
+            "after prompt caching; on the main agent and a fork only; a missing "
+            "source skipped in silence; HTML comments stripped",
+            memory_loading_value(agent),
+            "MemoryMiddleware; create_deep_agent(memory=...)",
+        ),
+        Row(
+            "remember.memory_writes",
+            "remember",
+            "every agent with write_file or edit_file can write a memory source, the "
+            "subagents that never load it included; the write lands at once and "
+            "persists as far as its backend route does; whole-file overwrite "
+            "allowed; no author, run, source, or review recorded",
+            memory_writes_value(agent),
+            "FilesystemMiddleware write_file, edit_file; inquest.memory.MemoryGate, "
+            "memory.lock",
         ),
         Row(
             "act.registered_tools",

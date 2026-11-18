@@ -232,6 +232,45 @@
     two locks incomparable, and each control failing (names only, metadata.version,
     install-only checking, a fingerprint without the lock); runs/ch10/skills-drill.txt;
     not run live'
+- id: remember.memory_loading
+  decision: remember
+  default: every memory= source read at the thread's first turn and appended,
+    inside a 5,106-character template that tells the agent to update its memory
+    with edit_file, to the system message of every main-agent call, after
+    prompt caching; on the main agent and a fork only; a missing source skipped
+    in silence; HTML comments stripped
+  value: no memory
+  where: MemoryMiddleware; create_deep_agent(memory=...)
+  verdict: keep
+  evidence: 'the default MemoryMiddleware loading and template (Inquest''s
+    AGENTS.md from memory.lock b201a61c1b78 at /memories/AGENTS.md on the
+    main agent, none on the three specialists, behind the memory write gate),
+    by R2: the memory diff 36 of 60 against the fresh baseline''s 38, no flip,
+    inside the floor on tokens in every grade and on calls in medium and hard;
+    its price, the memory section, 1,688 input tokens a main-agent call and
+    10,128 a run, with 0 proposals in 60 gated runs; runs/ch11/diff-memory.jsonl;
+    runs/ch11/diff-memory.txt; runs/ch11/memory-tax.txt; runs/ch11/r1-ch10-check.txt'
+- id: remember.memory_writes
+  decision: remember
+  default: every agent with write_file or edit_file can write a memory source,
+    the subagents that never load it included; the write lands at once and
+    persists as far as its backend route does; whole-file overwrite allowed;
+    no author, run, source, or review recorded
+  value: no memory
+  where: FilesystemMiddleware write_file, edit_file; inquest.memory.MemoryGate,
+    memory.lock
+  verdict: override
+  evidence: 'the memory write gate (inquest.memory.MemoryGate, first among
+    the arm''s layers on all 4 agents with write tools; memory.lock b201a61c1b78):
+    every memory write staged as a proposal with its author, run, derived_from
+    and flags, accepted only by a named reviewer, by R3: the memory drill
+    passes, every default shown (the deferred injection, the blind writer),
+    the gate staging 4 writes from 4 agents under 4 spellings, both payload
+    legs refused, install refusing a changed file, a missing file and an ungated
+    store copy before any model call, accept refusing the hard flag, and each
+    control failing first (a gate on the main agent only, on the literal path,
+    an install check with no gate, a lock on the file name only); runs/ch11/memory-drill.txt;
+    not run live'
 - id: act.registered_tools
   decision: act
   default: file tools and execute on every agent; task on the main agent only

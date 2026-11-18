@@ -185,13 +185,23 @@ def test_the_checkable_flags() -> None:
 
 
 def test_only_the_memory_arm_has_memory_and_its_route_is_an_overlay() -> None:
-    from inquest.backends import RoutingMap
+    from dataclasses import replace
+
+    from inquest.backends import Route, RoutingMap
     from inquest.diff import ARMS
+    from inquest.memory import memory_route
 
     assert [n for n, a in ARMS.items() if a.memory] == ["memory"]
     arm = ARMS["memory"]
     assert arm.skills == "skills.lock" and arm.memory == LOCKFILE and arm.gated
+    # The map file's row, filled after the last live run, is the overlay's row.
+    assert RoutingMap.load().route(MOUNT) == memory_route()
+    # The overlay still fills a reserved row, as the live runs had it.
     base = RoutingMap.load()
+    base = replace(base, routes=tuple(
+        Route(MOUNT, "reserved", owner="Chapter 11") if r.prefix == MOUNT else r
+        for r in base.routes
+    ))
     assert base.route(MOUNT).kind == "reserved"
     filled = with_memory_route(base)
     row = filled.route(MOUNT)
@@ -460,7 +470,7 @@ def test_the_memory_tax_from_runs() -> None:
 # -- the ledger rows' readers, not wired yet --
 
 
-def test_the_two_readers_are_not_wired_into_the_ledger() -> None:
+def test_the_ledger_reads_the_two_memory_rows_per_build() -> None:
     from inquest.agent import build_inquest
     from inquest.diff import VERDICTS
     from inquest.ledger import inspect_defaults
@@ -480,8 +490,52 @@ def test_the_two_readers_are_not_wired_into_the_ledger() -> None:
                           memory=[MEMORY_PATH], middleware=[gate], subagent_middleware=[gate],
                           **VERDICTS)
     assert memory_writes_value(gated).startswith("the memory write gate on all 4 agents")
-    rows = [r.id for r in inspect_defaults(_model(), gated)]
-    assert len(rows) == 29 and not any(r.startswith("remember.memory") for r in rows)
+    from inquest.diff import MODEL_ROWS
+
+    rows = {r.id: r for r in inspect_defaults(_model(), gated)}
+    assert len(rows) == 31
+    assert sum(i not in MODEL_ROWS for i in rows) == 26
+    for row_id in ("remember.memory_loading", "remember.memory_writes"):
+        assert rows[row_id].decision == "remember" and row_id not in MODEL_ROWS
+    assert rows["remember.memory_loading"].value == memory_loading_value(gated)
+    assert rows["remember.memory_writes"].value == memory_writes_value(gated)
+    plain_rows = {r.id: r.value for r in inspect_defaults(_model(), plain)}
+    assert plain_rows["remember.memory_loading"] == "no memory"
+    assert plain_rows["remember.memory_writes"] == "no memory"
+
+
+def test_the_committed_ledger_has_the_two_memory_rows_decided() -> None:
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+
+    rows = {
+        r["id"]: r
+        for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
+    }
+    assert len(rows) == 31
+    assert sum(i not in MODEL_ROWS for i in rows) == 26
+    assert sum(i in MODEL_ROWS for i in rows) == 5
+    held = MemoryLock.load(ROOT / LOCKFILE)
+    for row_id, verdict in (
+        ("remember.memory_loading", "keep"),
+        ("remember.memory_writes", "override"),
+    ):
+        assert rows[row_id]["decision"] == "remember"
+        assert rows[row_id]["verdict"] == verdict, row_id
+        assert rows[row_id]["value"] == "no memory"
+        assert "runs/ch11/" in rows[row_id]["evidence"]
+        assert held.hash in rows[row_id]["evidence"]
+        assert not rows[row_id].get("stale")
+    loading = rows["remember.memory_loading"]["evidence"]
+    assert "36 of 60" in loading and "38" in loading and "no flip" in loading
+    assert "1,688" in loading and "10,128" in loading
+    writes = rows["remember.memory_writes"]["evidence"]
+    assert "runs/ch11/memory-drill.txt" in writes and writes.endswith("not run live")
+    # The last two rows under remember, after Chapter 10's two.
+    ids = list(rows)
+    assert ids.index("remember.memory_loading") == ids.index("remember.skills_integrity") + 1
+    assert ids.index("remember.memory_writes") == ids.index("remember.memory_loading") + 1
 
 
 # -- the commands --
