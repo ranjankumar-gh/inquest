@@ -191,7 +191,7 @@ def test_the_approval_arm_moves_one_declared_variable() -> None:
     assert _passes(drill.in_fingerprint)
 
 
-# -- the ledger readers (wired after the live runs) --
+# -- the ledger readers, wired into inspect_defaults --
 
 
 def test_the_act_row_readers_read_the_built_graph() -> None:
@@ -200,10 +200,71 @@ def test_the_act_row_readers_read_the_built_graph() -> None:
     gated = approval_build(_scripted())
     plain, _ = authority_build(_scripted(), shipped())
     assert approval_gates_value(gated) == "main: page_oncall, post_postmortem, set_incident_status"
-    assert approval_gates_value(plain) == "no tool is gated; interrupt_on unset"
+    assert approval_gates_value(plain) == "no tool gated"
     assert approval_card_value(gated).startswith("the approval card: agent, incident")
-    assert approval_card_value(plain) == "tool name, arguments and 'Tool execution requires approval'"
+    assert approval_card_value(plain) == "the default sentence"
     assert approval_expiry_value(gated).startswith("15m, then reject")
-    assert approval_expiry_value(plain).startswith("no deadline")
-    assert approval_reach_value(plain) == "no matrix"
+    assert approval_expiry_value(plain) == "no deadline"
+    assert approval_reach_value(plain) == "no gate to reach"
     assert approval_reach_value(gated).endswith("gated everywhere 14 of 14")
+
+
+APPROVAL_ROWS = ("act.approval_gates", "act.approval_reach", "act.approval_card",
+                 "act.approval_expiry")
+
+
+def test_the_ledger_reads_the_four_approval_rows_per_build() -> None:
+    import tempfile
+    from pathlib import Path
+
+    from inquest.agent import build_inquest
+    from inquest.diff import MODEL_ROWS
+    from inquest.fixtures import load_bundle
+    from inquest.ledger import inspect_defaults
+    from inquest.tools import Sink
+
+    gated = approval_build(_scripted())
+    rows = {r.id: r for r in inspect_defaults(_scripted(), gated)}
+    assert len(rows) == 36
+    assert sum(i not in MODEL_ROWS for i in rows) == 31
+    for row_id in APPROVAL_ROWS:
+        assert rows[row_id].decision == "act" and row_id not in MODEL_ROWS
+    assert rows["act.approval_gates"].value == approval_gates_value(gated)
+    assert rows["act.approval_card"].value == approval_card_value(gated)
+    assert rows["act.approval_expiry"].value == approval_expiry_value(gated)
+    assert rows["act.approval_reach"].value.endswith("14 of 14")
+    # The plain build, which `inquest ledger` reads: the defaults, as the chapter prints.
+    plain = build_inquest(_scripted(), load_bundle("INC-001"), Sink(Path(tempfile.mkdtemp())))
+    values = {r.id: r.value for r in inspect_defaults(_scripted(), plain)}
+    assert [values[i] for i in APPROVAL_ROWS] == [
+        "no tool gated", "no gate to reach", "the default sentence", "no deadline"]
+
+
+def test_the_committed_ledger_has_the_four_approval_rows_decided() -> None:
+    from pathlib import Path
+
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+
+    root = Path(__file__).parents[1]
+    rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
+    assert len(rows) == 36
+    assert sum(i not in MODEL_ROWS for i in rows) == 31
+    assert sum(i in MODEL_ROWS for i in rows) == 5
+    matrix = shipped_gates().matrix.hash
+    for row_id, rule in zip(APPROVAL_ROWS, ("R2", "R3", "R4", "R5")):
+        row = rows[row_id]
+        assert row["decision"] == "act" and row["verdict"] == "override", row_id
+        assert f"by {rule}" in row["evidence"], row_id
+        assert "R6's guard, no down flip" in row["evidence"], row_id
+        assert "runs/ch13/approval-drill.txt" in row["evidence"], row_id
+        assert not row.get("stale"), row_id
+    assert matrix in rows["act.approval_gates"]["evidence"]
+    assert "gated-everywhere test 14 of 14" in rows["act.approval_reach"]["evidence"]
+    assert rows["act.approval_reach"]["evidence"].endswith("not decided by a live run")
+    assert "No approval within 15m; not run" in rows["act.approval_expiry"]["evidence"]
+    # The four rows follow act.policy_reach, in the chapter's order.
+    ids = list(rows)
+    start = ids.index("act.policy_reach") + 1
+    assert tuple(ids[start:start + 4]) == APPROVAL_ROWS

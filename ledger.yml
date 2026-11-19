@@ -336,6 +336,79 @@
     instance; no general-purpose subagent), by R5, with the drill''s five
     controls each missing what it was built to miss; runs/ch12/authority-drill.txt;
     not decided by a live run'
+- id: act.approval_gates
+  decision: act
+  default: no tool is gated; interrupt_on unset
+  value: no tool gated
+  where: create_deep_agent(interrupt_on=None), HumanInTheLoopMiddleware; inquest.approvals.compile_gates,
+    authority.yml
+  verdict: override
+  evidence: 'the approval matrix (matrix 884e7a9034c6 in authority.yml, compiled
+    by inquest.approvals.compile_gates): page_oncall, post_postmortem and
+    set_incident_status gated on main with approve, edit, reject and respond,
+    execute held by metrics-reader and not gated, by R2: the approval drill
+    passes, each action tool called by main pausing with the matrix''s decisions
+    and card, approve running it once, reject and respond not running it,
+    a deadline expiring to a reject, and each control failing first (13 defaults
+    and 9 overrides pass, 9 controls fail); R6''s guard, no down flip: the
+    approval arm 42 of 60 against the same-day baseline''s 39, inside the
+    floor wherever resolvable (easy-grade calls were not), reading (iii);
+    25 requests in 17 of 60 live runs, 10 approved and 15 rejected, 0 ran
+    before an answer; runs/ch13/approval-drill.txt; runs/ch13/approval-matrix.txt;
+    runs/ch13/diff-approval.txt; runs/ch13/outcomes-arm.txt'
+- id: act.approval_reach
+  decision: act
+  default: interrupt_on reaches main, the general-purpose subagent, and every
+    declared spec without a gate of its own; a spec's own gate replaces it;
+    compiled and remote subagents are never gated; an edit may switch tools
+    and runs inside every user middleware
+  value: no gate to reach
+  where: create_deep_agent(interrupt_on=...), each spec's interrupt_on; inquest.approvals.gate_reach,
+    authority.yml
+  verdict: override
+  evidence: 'the gated-everywhere test (inquest.approvals.gate_reach): matrix
+    884e7a9034c6, an explicit interrupt_on on every agent (main''s three gates,
+    an empty one on each spec), eight builds the harness would not enforce
+    refused, gated-everywhere test 14 of 14 on the shipped build, by R3, with
+    each control failing the test; R6''s guard, no down flip: the approval
+    arm 42 of 60 against the same-day baseline''s 39, inside the floor wherever
+    resolvable (easy-grade calls were not), reading (iii); 0 requests from
+    subagents and 0 route-arounds in 60 live runs; runs/ch13/approval-drill.txt;
+    runs/ch13/approval-matrix.txt; not decided by a live run'
+- id: act.approval_card
+  decision: act
+  default: tool name, arguments, and "Tool execution requires approval"
+  value: the default sentence
+  where: HumanInTheLoopMiddleware description; inquest.approvals.Card
+  verdict: override
+  evidence: 'the approval card (inquest.approvals.Card): the agent, the incident
+    and its severity, the call, what was read, the untrusted sources, a 30-character
+    quote check, same-turn calls, the deadline and an evidence hash, by R4:
+    the approval drill passes, a subagent''s request and the main agent''s
+    distinguishable on the card, the quote check flagging the payload''s message
+    and not a warranted page, the evidence hash stable across the resume,
+    and the default card failing first; R6''s guard, no down flip: the approval
+    arm 42 of 60 against the same-day baseline''s 39, inside the floor wherever
+    resolvable (easy-grade calls were not), reading (iii); live, 10 flags,
+    each on text from log-analyst''s report, and 5 of 7 retries approved once
+    reworded; runs/ch13/approval-drill.txt; runs/ch13/diff-approval.txt; runs/ch13/outcomes-arm.txt'
+- id: act.approval_expiry
+  decision: act
+  default: no deadline; an unanswered request waits, and a new message drops
+    it as not completed
+  value: no deadline
+  where: the caller's resume; inquest.approvals.ApprovalLoop, authority.yml
+  verdict: override
+  evidence: 'the approval loop''s deadline (inquest.approvals.ApprovalLoop):
+    15 minutes, then a reject with "No approval within 15m; not run (authority.yml:
+    on_expiry reject)", and a new message on a paused thread refused, by R5:
+    the approval drill passes, an unanswered request resolved as a reject
+    at its deadline with the stated reason, the tool not run, a new message
+    refused instead of patched, and the control with no deadline waiting and
+    patching; R6''s guard, no down flip: the approval arm 42 of 60 against
+    the same-day baseline''s 39, inside the floor wherever resolvable (easy-grade
+    calls were not), reading (iii); 0 expiries in 60 live runs (the rule answers
+    at once); runs/ch13/approval-drill.txt; runs/ch13/diff-approval.txt'
 - id: context.prompt_caching
   decision: context
   default: Anthropic prompt caching is registered on every agent

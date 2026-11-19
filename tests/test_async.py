@@ -336,7 +336,7 @@ def test_the_ledger_reads_the_two_rows_per_build_and_entrypoint(tmp_path: Path) 
     model = scripted(_report())
     held = _async_build(tmp_path / "b", middleware=[AsyncSupervisor(Policy.load(), url=lambda: URL)])
     rows = {r.id: r for r in inspect_defaults(model, held, "ainvoke")}
-    assert len(rows) == 32
+    assert len(rows) == 36
     assert rows["delegate.async_supervision"].decision == "delegate"
     assert rows["delegate.async_supervision"].value == async_supervision_value(held)
     assert rows["delegate.async_delivery"].value == async_delivery_value(held, "ainvoke")
@@ -350,8 +350,8 @@ def test_the_committed_ledger_has_the_two_async_rows_decided() -> None:
     from inquest.diff import MODEL_ROWS
 
     rows = {r["id"]: r for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))}
-    assert len(rows) == 32
-    assert sum(i not in MODEL_ROWS for i in rows) == 27
+    assert len(rows) == 36
+    assert sum(i not in MODEL_ROWS for i in rows) == 31
     assert sum(i in MODEL_ROWS for i in rows) == 5
     for row_id, verdict in (
         ("delegate.async_supervision", "override"),

@@ -758,14 +758,14 @@ def gate_reach(agent: Any, gates: CompiledGates) -> list[tuple[str, bool, str]]:
     return rows
 
 
-# -- ledger readers (Chapter 13's act rows, read per build; wired after the live runs) --
+# -- ledger readers (Chapter 13's act rows, read per build by inspect_defaults) --
 
 
 def approval_gates_value(agent: Any) -> str:
     """act.approval_gates: which calls wait for a person, on which agent."""
     gated = {name: sorted(m.interrupt_on) for name, m in hitl_of(agent).items() if m is not None}
     if not gated:
-        return "no tool is gated; interrupt_on unset"
+        return "no tool gated"
     return "; ".join(f"{name}: {', '.join(tools)}" for name, tools in gated.items())
 
 
@@ -775,7 +775,7 @@ def approval_card_value(agent: Any) -> str:
              for cfg in m.interrupt_on.values()]
     card = next((c for c in cards if isinstance(c, Card)), None)
     if card is None:
-        return f"tool name, arguments and '{DEFAULT_PREFIX}'"
+        return "the default sentence"
     return "the approval card: " + ", ".join(card.matrix.card)
 
 
@@ -785,7 +785,7 @@ def approval_expiry_value(agent: Any) -> str:
              for cfg in m.interrupt_on.values()]
     card = next((c for c in cards if isinstance(c, Card)), None)
     if card is None:
-        return "no deadline; an unanswered request waits, and a new message drops it as not completed"
+        return "no deadline"
     return (f"{card.matrix.deadline_text}, then {card.matrix.on_expiry} with a stated reason "
             "(the approval loop); a new message refused while a request is pending")
 
@@ -796,7 +796,7 @@ def approval_reach_value(agent: Any, gates: CompiledGates | None = None) -> str:
         cards = [cfg.get("description") for m in hitl_of(agent).values() if m is not None
                  for cfg in m.interrupt_on.values()]
         if not any(isinstance(c, Card) for c in cards):
-            return "no matrix"
+            return "no gate to reach"
         gates = shipped_gates()
     rows = gate_reach(agent, gates)
     missed = [c for c, ok, _ in rows if not ok]

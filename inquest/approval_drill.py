@@ -712,7 +712,10 @@ def in_fingerprint() -> Result:
     base = _authority(_script())
     arm = _approval(_script())
     a, b = base.fingerprint, arm.fingerprint
-    moved = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k) and k != "incident")
+    # ledger_harness reads each build's act rows, so once Chapter 13's rows are in the
+    # ledger it moves with the gates themselves; a harness diff allows it (ARM_FIELDS).
+    moved = sorted(k for k in set(a) | set(b)
+                   if a.get(k) != b.get(k) and k not in ("incident", "ledger_harness"))
     checks = {
         "the approval arm differs from authority in the arm, the middleware and the prompt only":
         moved == ["arm", "middleware", "prompts"],

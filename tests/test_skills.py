@@ -344,8 +344,8 @@ def test_the_ledger_reads_the_two_remember_rows_per_build() -> None:
     held = Lock.load(ROOT / LOCKFILE)
     locked, _ = _plain(_model(), _files(), middleware=(SkillLock(held),))
     rows = {r.id: r for r in inspect_defaults(_model(), locked)}
-    assert len(rows) == 32
-    assert sum(i not in MODEL_ROWS for i in rows) == 27
+    assert len(rows) == 36
+    assert sum(i not in MODEL_ROWS for i in rows) == 31
     for row_id in ("remember.skills_loading", "remember.skills_integrity"):
         assert rows[row_id].decision == "remember" and row_id not in MODEL_ROWS
     assert rows["remember.skills_loading"].value == skills_loading_value(locked)
@@ -364,8 +364,8 @@ def test_the_committed_ledger_has_the_two_remember_rows_decided() -> None:
         r["id"]: r
         for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
     }
-    assert len(rows) == 32
-    assert sum(i not in MODEL_ROWS for i in rows) == 27
+    assert len(rows) == 36
+    assert sum(i not in MODEL_ROWS for i in rows) == 31
     assert sum(i in MODEL_ROWS for i in rows) == 5
     held = Lock.load(ROOT / LOCKFILE)
     for row_id, verdict in (

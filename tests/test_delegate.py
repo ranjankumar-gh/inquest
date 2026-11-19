@@ -177,7 +177,7 @@ def test_the_committed_ledger_has_the_four_delegate_rows_decided() -> None:
         r["id"]: r
         for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
     }
-    assert len(rows) == 32
+    assert len(rows) == 36
     verdicts = {
         "delegate.general_purpose_subagent": "override",
         "delegate.subagent_tools": "keep",

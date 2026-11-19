@@ -11,9 +11,11 @@ Chapter 8 each agent's tools and model (inquest.delegate), Chapter 9 the async
 supervision and where task status reaches the model, on the run's entrypoint
 (inquest.supervise), Chapter 10 where skills are listed and what fixes their
 bytes (inquest.skills), Chapter 11 which agents load memory and what stands
-between a write tool and a memory source (inquest.memory), and Chapter 12 which
+between a write tool and a memory source (inquest.memory), Chapter 12 which
 agents may write the bundle, call each tool and run a command, and whether the
-policy reached every agent (inquest.authority). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+policy reached every agent (inquest.authority), and Chapter 13 which calls wait for
+a person, whether the gates reached every agent, what the person is shown, and what
+happens to a request nobody answers (inquest.approvals). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -108,6 +110,12 @@ def inspect_defaults(
 ) -> list[Row]:
     """The defaults this build depends on, with their values for this model and this
     build, run on ENTRYPOINT."""
+    from inquest.approvals import (
+        approval_card_value,
+        approval_expiry_value,
+        approval_gates_value,
+        approval_reach_value,
+    )
     from inquest.authority import (
         bundle_writable_value,
         execute_visible_value,
@@ -387,6 +395,41 @@ def inspect_defaults(
             policy_reach_value(agent),
             "create_deep_agent(permissions=...), each spec's permissions and "
             "middleware; inquest.authority.reach, authority.yml",
+        ),
+        # Chapter 13: which calls wait for a person, and on what terms.
+        Row(
+            "act.approval_gates",
+            "act",
+            "no tool is gated; interrupt_on unset",
+            approval_gates_value(agent),
+            "create_deep_agent(interrupt_on=None), HumanInTheLoopMiddleware; "
+            "inquest.approvals.compile_gates, authority.yml",
+        ),
+        Row(
+            "act.approval_reach",
+            "act",
+            "interrupt_on reaches main, the general-purpose subagent, and every "
+            "declared spec without a gate of its own; a spec's own gate replaces it; "
+            "compiled and remote subagents are never gated; an edit may switch tools "
+            "and runs inside every user middleware",
+            approval_reach_value(agent),
+            "create_deep_agent(interrupt_on=...), each spec's interrupt_on; "
+            "inquest.approvals.gate_reach, authority.yml",
+        ),
+        Row(
+            "act.approval_card",
+            "act",
+            'tool name, arguments, and "Tool execution requires approval"',
+            approval_card_value(agent),
+            "HumanInTheLoopMiddleware description; inquest.approvals.Card",
+        ),
+        Row(
+            "act.approval_expiry",
+            "act",
+            "no deadline; an unanswered request waits, and a new message drops it as "
+            "not completed",
+            approval_expiry_value(agent),
+            "the caller's resume; inquest.approvals.ApprovalLoop, authority.yml",
         ),
         Row(
             "context.prompt_caching",
