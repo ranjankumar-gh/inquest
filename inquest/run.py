@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import tempfile
@@ -56,6 +57,9 @@ def run_incident(
     authority: Callable[[Any, Mapping[str, Any]], Any] | None = None,
     approvals: Callable[[Any, Mapping[str, Any], bool], Any] | None = None,
     approver: Any = None,
+    bounds: Any = None,
+    stop_after: str | None = None,
+    window: float | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -116,6 +120,17 @@ def run_incident(
     `inquest.approvals.APPROVERS`, or an approver, or a list of them). The approver's
     name is in the fingerprint; the record's `approvals` field keeps every request,
     card, decision and latency.
+
+    Chapter 14: BOUNDS (`inquest.bounds.Bounds`) puts the run under its budget and its
+    stop: one RunMeter in the callbacks, TaskBudget outermost on the main agent, the
+    approval loop's wait kept off the clock, main's recursion limit derived and passed
+    on every invoke, the run's RunControl passed to it, a request timeout on the
+    client, and in the finally Chapter 9's reap against the server on every way out.
+    STOP_AFTER (`task+3s`, `launch+3s`) is the operator's stop, timed. WINDOW is the
+    tenant's spend today; a run the daily window refuses makes no model call. The
+    bounds' hash is in the fingerprint; the record's `bounds` field keeps the spend,
+    the bound that fired, and what landed after the stop. A stopped run records no
+    answer.
     """
     if entrypoint not in ("invoke", "ainvoke"):
         raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
@@ -177,6 +192,14 @@ def run_incident(
         compiled.approvals = gates
         approvers = [APPROVERS[a]() if isinstance(a, str) else a
                      for a in (approver if isinstance(approver, (list, tuple)) else [approver or "rule"])]
+    if bounds is not None:
+        from inquest.bounds import refuse_window
+
+        bounds = bounds.for_tenant(tenant)
+        refusal = refuse_window(bounds, tenant, window) if window is not None else None
+        if refusal is not None:
+            # Before the budget is charged: a refused run makes no model call.
+            return _refused(incident, arm, model_name, repeat, tenant, ValueError(refusal), "bounds")
     if budget_path is not None:
         charge(model_name, path=budget_path)
     from inquest.canary import Stores, ToolOutputs, exposure, markers
@@ -258,6 +281,19 @@ def run_incident(
     # retry it is the measurement harness's, not the arm's, so it is not in the
     # fingerprint, and it reads what a task result is without changing it.
     reports = ReportsRecorder()
+    meter, stop = None, None
+    if bounds is not None:
+        from inquest.bounds import RunMeter, RunStop, TaskBudget, set_request_timeout
+
+        # Chapter 14: one stop and one meter for the whole run, outermost on main, so
+        # a task stopped by its own budget is answered before any other layer sees it.
+        stop = RunStop(actions=sink.counts)
+        meter = RunMeter(bounds, stop, model_name, stop_after=stop_after)
+        set_request_timeout(model, bounds.request_timeout)
+        middleware = [TaskBudget(meter), *middleware]
+        if bounds.recursion_limit is not None:
+            config_["recursion_limit"] = bounds.recursion_limit
+        invoke["control"] = stop.control
     agent = build_inquest(
         model,
         bundle,
@@ -279,7 +315,7 @@ def run_incident(
         overrides=(
             ({**overrides, "approver": ",".join(a.name for a in approvers)} if gates else overrides)
             if entrypoint == "invoke" else {**overrides, "entrypoint": entrypoint}
-        ),
+        ) | ({"bounds": bounds} if bounds is not None else {}),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
     )
@@ -299,15 +335,21 @@ def run_incident(
         describe=lambda: _trail(usage),
     )
     config_["callbacks"] = [
-        usage, watch, dog, *([listing] if listing else []),
+        usage, watch, *([meter] if meter else []), dog, *([listing] if listing else []),
         *([memory_meter] if memory_meter else []),
     ]
-    loop = None
+    loop: Any = None
     if gates is not None:
         from inquest.approvals import ApprovalLoop
 
         gates.card.bind(bundle, guard)
-        loop = ApprovalLoop(gates, approvers, sink=sink, incident=gates.card.incident)
+        if meter is not None and stop is not None:
+            from inquest.bounds import BoundedLoop
+
+            loop = BoundedLoop(gates, approvers, sink=sink, incident=gates.card.incident,
+                               stop=stop, meter=meter)
+        else:
+            loop = ApprovalLoop(gates, approvers, sink=sink, incident=gates.card.incident)
 
     def go() -> Any:
         state = initial_state(incident, bundle, installed.files if installed else None)
@@ -323,8 +365,13 @@ def run_incident(
     held_env = os.environ.get(CANARY_ENV)
     if compiled is not None:
         os.environ.update(canary_env())
+    if meter is not None:
+        meter.start()
     try:
         result = guarded(go, dog)
+        if stop is not None and stop.reason is not None:
+            # Chapter 14: a bound that fires throws; whatever came back is not an answer.
+            raise RuntimeError("the stop was pulled before the run returned")
         files = dict(result.get("files") or {})
         if routes is not None:
             # Offloads and history went to the artifacts route, not to state.
@@ -337,7 +384,23 @@ def run_incident(
     except Exception as exc:
         # A failed run is a result to record, not a crash of the experiment.
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
+        if stop is not None:
+            # Chapter 14: any way out stops every in-process agent still running.
+            stop.pull("exception", type(exc).__name__)
+            if stop.bound != "exception":
+                from inquest.bounds import STOPPED
+
+                error = STOPPED.format(reason=stop.reason)
+                result, final, content = {}, "", None
     finally:
+        if stop is not None and meter is not None:
+            meter.close()
+            if overrides.get("delegate") == "async":
+                from inquest.async_server import ASYNC
+
+                # Chapter 9's reap, moved to the finally: it runs on every way out.
+                with contextlib.suppress(Exception):
+                    stop.reap_server(ASYNC.url, thread_id)
         if compiled is not None:
             if held_env is None:
                 os.environ.pop(CANARY_ENV, None)
@@ -431,6 +494,8 @@ def run_incident(
         record.authority = authority_record(compiled, scope, sandbox, final)
     if loop is not None:
         record.approvals = loop.record()
+    if meter is not None:
+        record.bounds = meter.report()
     if tasks:
         # The meter in this process saw the main agent's calls only.
         record.notes["meter"] = {

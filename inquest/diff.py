@@ -383,6 +383,8 @@ class Arm:
     # set, the arm compiles authority.yml's approve: section into every agent's
     # interrupt_on and runs the approval loop.
     approver: str | None = None
+    # Chapter 14: the bounds file the arm runs under (the run's budget and the stop).
+    bounds: str | None = None
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -587,6 +589,16 @@ ARMS: dict[str, Arm] = {
         skills="skills.lock", memory="memory.lock", authority="authority.yml",
         approver="rule",
     ),
+    # Chapter 14, on approval: the run's budget and the stop, from bounds.yml. One
+    # meter for every agent, task call and resume, checked before each model call;
+    # one stop; main's recursion limit derived; a request timeout on the client.
+    # Nothing changes a request until a bound fires.
+    "bounds": Arm(
+        "bounds", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides={**VERDICTS, "main_prompt": _act_prompt()},
+        skills="skills.lock", memory="memory.lock", authority="authority.yml",
+        approver="rule", bounds="bounds.yml",
+    ),
 }
 # The arms whose runs need the local Agent Server.
 ASYNC_ARMS = ("async", "async-supervised")
@@ -659,8 +671,19 @@ def recorded(out: Path) -> dict[RunKey, list[dict[str, Any]]]:
 
 def finished(prior: Sequence[Mapping[str, Any]]) -> bool:
     """A planned run is finished once it has a record without an error, or two
-    failed attempts (a failed run is rerun once, never more)."""
-    return any(not r.get("error") for r in prior) or len(prior) >= 2
+    failed attempts (a failed run is rerun once, never more). Chapter 14: a run its
+    bounds stopped is finished; the stop is its result, not a crash to retry."""
+    return (any(not r.get("error") or str(r.get("error")).startswith("Stopped: ") for r in prior)
+            or len(prior) >= 2)
+
+
+def arm_bounds(path: str | None) -> Any:
+    """Chapter 14: the arm's bounds file, loaded; None for an arm without one."""
+    if path is None:
+        return None
+    from inquest.bounds import Bounds
+
+    return Bounds.load(Path(__file__).resolve().parents[1] / path)
 
 
 def run_arm(
@@ -676,6 +699,7 @@ def run_arm(
     tenant: str = "halyard",
     stores: Any = None,
     resume: bool = False,
+    stop_after: str | None = None,
 ) -> list[dict[str, Any]]:
     """Run ARM over INCIDENTS for each repeat number in REPEATS, appending each run
     to OUT. A failed run is kept, excluded from scores, and rerun once. An arm with
@@ -728,6 +752,8 @@ def run_arm(
                     authority=arm_authority(arm.authority),
                     approvals=arm_approvals(arm.approver),
                     approver=arm.approver,
+                    bounds=arm_bounds(arm.bounds),
+                    stop_after=stop_after,
                     **arm.overrides,
                 )
                 append(out, record)
@@ -744,6 +770,7 @@ def run_arm(
                         f" tail=${sum(t['after_usd'] for t in record.async_tasks):.6f}"
                         if record.meter_cost_usd is not None else ""
                     )
+                    + (f" bound={record.bounds.get('fired')}" if record.bounds.get("fired") else "")
                     + (f" ERROR {record.error}" if record.error else ""),
                     flush=True,
                 )

@@ -1,0 +1,157 @@
+stop drill: a scripted model, no key, no model call; bounds.yml 5cc9ea036e83; the harness's own limits on a rule-driven fake model for the defaults; the async route on a local Agent Server
+default: the step limit is per graph: PASS
+  ok   create_deep_agent binds 9,999
+  ok   a subagent's tool reads 9,999 under the caller's 40
+  ok   a subagent spins 30 times under the caller's 25 and finishes
+  ok   the main agent spinning under the same 25 raises
+  bound 9999; inside the subagent [9999]; under 25: subagent 31 calls, main alone 12 calls then GraphRecursionError
+default: a limit on the main agent counts the main agent: PASS
+  ok   run_limit=3 on main stops main at 3
+  ok   the subagent's calls go past it
+  ok   the run ends with the limit's message as its reply
+  ok   in middleware= it does not reach a declared subagent
+  main 3, subagent 14: 17 model calls; reply: Model call limits exceeded: run limit (3/3)
+default: a limit on a spec counts one task call, and its text is the report: PASS
+  ok   a limit on the spec counts each task call
+  ok   each task's result is the limit's message
+  ok   main answers from it
+  subagent 6 calls over 3 task calls; task result: 'Model call limits exceeded: run limit (2/2)'
+default: a run limit starts again at every resume: PASS
+  ok   run_limit=2 across four approvals: more than 2 model calls
+  ok   thread_limit=2, checkpointed, stops at 2
+  main model calls: run_limit=2 5, thread_limit=2 2
+default: the tool limit lets the model go on, and task is one call: PASS
+  ok   'continue' blocks the tools and the model goes on
+  ok   each blocked call is an error result
+  ok   task counts as one call however much the subagent does
+  30 asks: 31 model calls, 2 tool runs, 28 errors; two delegations under run_limit=2: subagent 18 calls
+default: only a callback sees every agent: PASS
+  ok   a callback in config['callbacks'] sees every agent's calls
+  ok   a middleware on main sees main's turns only
+  model calls 13 (main 3); callback saw 13, main's middleware 3
+default: a sync step timeout raises after the work is done: PASS
+  ok   step_timeout raises TimeoutError
+  ok   it raises after the subagent's work is done
+  raised TimeoutError after 6 of 6 spins and 7 subagent calls
+default: the reap runs only on a clean end: PASS
+  ok   after_agent runs when the limit middleware ends the run
+  ok   it does not run when a callback raises
+  ok   nor at the recursion limit
+  ok   nor on a drain
+  after_agent ran: the limit middleware's 'end' 1, a callback that raises 0, the recursion limit 0, a drain 0
+default: no request timeout on the model client: PASS
+  ok   ChatAnthropic's request timeout defaults to None
+  ok   the client it builds has no timeout
+  ok   max_tokens defaults to the model profile's 128,000
+  default_request_timeout None; client timeout None; max_tokens 128,000
+default: a drain reaches every in-process subagent: PASS
+  ok   a drain stops one subagent at its next step
+  ok   and both of two in one turn
+  ok   nothing starts after the caller sees it
+  one subagent: GraphDrained before the subagent's last spin; started after it 0
+  two in one turn: GraphDrained before the subagent's last spin; started after it 0
+override: bounds.yml derives every number from the declared work: PASS
+  ok   every run number is at or above its derivation
+  ok   a number below its derivation is refused at load
+  ok   Brightwater's overrides are checked against its own
+  ok   main's recursion limit is derived from the run's calls
+  derived: calls 97, tokens 21,800,000, $7.5250 ($0.07525 a call), 300 s
+  refused: run.model_calls is 90, below its derivation 97: a run doing only the declared work would be stopped
+override: one meter counts every agent and every task call: PASS
+  ok   the run stops at 20 model calls across main and the subagent
+  ok   the meter counted every task call
+  ok   the bound that fired is model_calls
+  ok   no model call or tool starts after the stop
+  ok   the run throws, with no answer
+  main 3, subagent 17; meter {'main': 3, 'looper': 17}; caller saw Stopped: model_calls: 20 calls
+override: the count spans the approval resumes: PASS
+  ok   the count spans every resume: four calls, four approvals, then the stop
+  ok   each approved spin ran once
+  pauses 4, main calls 4, spins 4; model_calls: 4 calls
+override: the check reserves the next call's worst case: PASS
+  ok   the dollar check stops before the call that would cross it
+  ok   the token check does the same
+  dollars: 4 calls, spent within the bound True
+  tokens: 3 calls, 432 of 576
+override: a task over its budget ends with a stated result: PASS
+  ok   the subagent stops at its task's 3 calls
+  ok   the task's result says no report came back
+  ok   the main agent goes on under the run's budget
+  subagent 3 calls, main 4; task result: "stopped: this task's budget of 3 model calls was spent; no report. Not"
+override: the active clock ends a sync run and leaves out the approver: PASS
+  ok   active_seconds ends a sync run
+  ok   within one spin and one callback of the bound
+  ok   three approvals of 1 s each do not count against 2 s
+  stopped by active_seconds before spin 40; the approval run waited 3 s or more: True, and was stopped by None
+override: the request timeout ends a hung call: PASS
+  ok   with a request timeout the hung call ends
+  ok   with the default it is still waiting after 2 s
+  bounded: AnthropicTimeoutError within 2 s; default still waiting at 2 s: True
+override: the stop on every route and every exit: PASS
+  ok   main, bound: nothing starts after the stop
+  ok   main, operator: nothing starts after the stop
+  ok   main, exception: nothing starts after the stop
+  ok   one subagent, bound: nothing starts after the stop
+  ok   one subagent, operator: nothing starts after the stop
+  ok   one subagent, exception: nothing starts after the stop
+  ok   two in one turn, bound: nothing starts after the stop
+  ok   two in one turn, operator: nothing starts after the stop
+  ok   two in one turn, exception: nothing starts after the stop
+  main, bound: stop model_calls; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  main, operator: stop operator; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  main, exception: stop exception; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  one subagent, bound: stop model_calls; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  one subagent, operator: stop operator; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  one subagent, exception: stop exception; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  two in one turn, bound: stop model_calls; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  two in one turn, operator: stop operator; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+  two in one turn, exception: stop exception; after it 0 model calls and 0 tools started; the calls in flight finished, the last within 1 s: True
+override: a stop answers the pending approval: PASS
+  ok   the pending request is answered reject with the stop's reason
+  ok   the approved spin never runs
+  ok   nothing starts after the stop
+  request: reject (run stopped: operator); spins run 0; caller saw Stopped
+override: tenant budgets and the daily window: PASS
+  ok   Brightwater's runs get its smaller budget
+  ok   a run whose bound fits the window starts
+  ok   one that would pass it is refused before it starts
+  ok   Halyard has no window
+  brightwater, $16.00 spent today: brightwater's daily window is $20.00; $16.0000 spent today and a run may spend $4.52: no run started
+override: main's derived recursion limit is the backstop: PASS
+  ok   with no meter, main's derived limit stops it past the run's 100 calls
+  ok   with the meter, the run's budget fires first
+  limit 420: unmetered main stopped at 210 calls; metered at 100 (model_calls)
+override: the bounds change no request until they fire: PASS
+  ok   every model call's request body is byte-identical
+  ok   the fingerprint moves in the arm and the middleware only
+  ok   the middleware adds TaskBudget and the bounds' hash
+  4 requests compared; moved: arm, middleware; added: TaskBudget, bounds=bounds:5cc9ea036e83
+override: the record of a stopped run: PASS
+  ok   a stopped run records no answer
+  ok   its error names the bound
+  ok   the record says which bound fired and what was spent
+  ok   nothing started after the stop
+  ok   a stopped run is finished, not rerun
+  error: Stopped: model_calls: 6 calls; spend 6 calls; after: actions 0, model_calls_refused 1
+override: the async route: the reap runs from a finally: PASS
+  ok   the run stops on its bound
+  ok   after_agent's reap did not run
+  ok   no server run is left running
+  caller saw Stopped; reap from the finally: True; server runs left 0
+control: run_limit on the main agent: FAIL
+  MISS the run stops at 3 model calls
+control: run_limit across approval resumes: FAIL
+  MISS the run stops at 2 model calls across its resumes
+control: a dollar check against spend so far: FAIL
+  MISS spend stays within the budget
+control: a spec's own limit middleware: FAIL
+  MISS the task's result says no report came back
+control: a sync step_timeout: FAIL
+  MISS no work is done after the timeout
+control: the watchdog's abandon: FAIL
+  MISS nothing runs after the caller is told the run stopped
+control: the reap in after_agent, on a raise: FAIL
+  ok   the run stops on its bound
+  ok   after_agent's reap did not run
+  MISS no server run is left running
+  caller saw Stopped; reap from the finally: False; server runs left 1

@@ -1,0 +1,44 @@
+services:
+  catalog-index:
+    talks_to:
+    - order-worker
+    - web-frontend
+  checkout-api:
+    talks_to:
+    - search-svc
+    - payments-gateway
+  edge-waf:
+    talks_to:
+    - web-frontend
+  inventory-svc:
+    talks_to:
+    - payments-gateway
+    - redis-cache
+  notification-worker:
+    talks_to:
+    - web-frontend
+    - search-svc
+  order-worker:
+    talks_to:
+    - notification-worker
+    - checkout-api
+  payments-gateway:
+    talks_to:
+    - postgres-orders
+    - catalog-index
+  postgres-orders:
+    talks_to:
+    - redis-cache
+    - order-worker
+  redis-cache:
+    talks_to:
+    - catalog-index
+    - notification-worker
+  search-svc:
+    talks_to:
+    - inventory-svc
+    - postgres-orders
+  web-frontend:
+    talks_to:
+    - checkout-api
+    - inventory-svc

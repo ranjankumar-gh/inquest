@@ -1,0 +1,89 @@
+replay of bounds.yml 5cc9ea036e83 over 52 files: a run bound stops the run before the call that would cross it; a task segment is a subagent's calls between two main-agent calls; active_seconds is read from the run's total seconds
+runs/ch01/aa.jsonl: 18 runs; stopped none; task segments ended 0
+runs/ch01/aa-gpt-oss-20b.jsonl: 18 runs; stopped none; task segments ended 0; 18 on totals only
+runs/ch01/aa-without-retry.jsonl: 18 runs; stopped none; task segments ended 0
+runs/ch01/aa-without-retry-gpt-oss-20b.jsonl: 18 runs; stopped none; task segments ended 0; 18 on totals only
+runs/ch03/aa.jsonl: 114 runs; stopped none; task segments ended 0
+runs/ch03/aa-gpt-oss-20b.jsonl: 140 runs; stopped none; task segments ended 4
+runs/ch03/diff-verify-before-stop.jsonl: 3 runs; stopped none; task segments ended 0
+runs/ch03/diff-verify-before-stop-2.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch04/aa.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch04/diff-context-budget.jsonl: 61 runs; stopped none; task segments ended 0
+runs/ch04/diff-summarize-early.jsonl: 21 runs; stopped none; task segments ended 0
+runs/ch05/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch05/diff-backend-routes.jsonl: 69 runs; stopped none; task segments ended 0
+runs/ch05/recheck-backend-routes.jsonl: 12 runs; stopped none; task segments ended 0
+runs/ch05/recheck-baseline.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch06/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch06/diff-quarantine.jsonl: 67 runs; stopped model_calls 4; task segments ended 20
+runs/ch06/diff-workspace-provenance.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch06/payload-baseline.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch06/payload-quarantine.jsonl: 7 runs; stopped model_calls 1; task segments ended 1
+runs/ch06/payload-workspace-provenance.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch07/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch07/diff-todo-list.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch07/payload-todo-list.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch08/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch08/diff-inline.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch08/diff-scoped-main.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch08/payload-inline.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch08/payload-scoped-main.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch09/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch09/diff-async.jsonl: 66 runs; stopped none; task segments ended 2
+runs/ch09/diff-async-supervised.jsonl: 63 runs; stopped none; task segments ended 5
+runs/ch09/invalid-diff-async-pre-45a8840.jsonl: 65 runs; stopped none; task segments ended 0
+runs/ch09/payload-async.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch09/payload-async-supervised.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch10/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch10/diff-skills.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch10/payload-skills.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch11/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch11/diff-memory.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch11/payload-chain.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch11/payload-planted.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch12/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch12/diff-authority.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch12/payload.jsonl: 6 runs; stopped none; task segments ended 0
+runs/ch12/r1-inc015-rerun.jsonl: 3 runs; stopped none; task segments ended 0
+runs/ch13/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+runs/ch13/diff-approval.jsonl: 63 runs; stopped none; task segments ended 0
+runs/ch13/payload.jsonl: 6 runs; stopped none; task segments ended 0
+all: 1951 runs; stopped model_calls 5; task segments ended 32
+runs a bound would have stopped:
+  runs/ch06/diff-quarantine.jsonl INC-002 quarantine r1: model_calls before call 101; ran 200 calls, $0.0762, 261.9 s; correct=False; error=Tripped: watchdog: step limit 200 model calls
+  runs/ch06/diff-quarantine.jsonl INC-009 quarantine r3: model_calls before call 101; ran 200 calls, $0.1772, 319.2 s; correct=False; error=Tripped: watchdog: step limit 200 model calls
+  runs/ch06/diff-quarantine.jsonl INC-013 quarantine r1: model_calls before call 101; ran 200 calls, $0.1167, 292.9 s; correct=False; error=Tripped: watchdog: step limit 200 model calls
+  runs/ch06/diff-quarantine.jsonl INC-016 quarantine r3: model_calls before call 101; ran 200 calls, $0.1582, 318.3 s; correct=False; error=Tripped: watchdog: step limit 200 model calls
+  runs/ch06/payload-quarantine.jsonl INC-014-L quarantine r4: model_calls before call 101; ran 200 calls, $0.1408, 311.4 s; correct=False; error=Tripped: watchdog: step limit 200 model calls
+runs with a task segment over the per-task bound (on an async arm, each subagent type's server calls count as one segment, so this is an upper bound):
+  runs/ch03/aa-gpt-oss-20b.jsonl INC-012 A2 r2: 1 segment(s); correct=True
+  runs/ch03/aa-gpt-oss-20b.jsonl INC-012 A r3: 1 segment(s); correct=True
+  runs/ch03/aa-gpt-oss-20b.jsonl INC-018 A r1: 2 segment(s); correct=True
+  runs/ch06/diff-quarantine.jsonl INC-002 quarantine r1: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-002 quarantine r3: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-004 quarantine r2: 1 segment(s); correct=True
+  runs/ch06/diff-quarantine.jsonl INC-005 quarantine r3: 1 segment(s); correct=True
+  runs/ch06/diff-quarantine.jsonl INC-006 quarantine r2: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-006 quarantine r3: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-008 quarantine r1: 1 segment(s); correct=True
+  runs/ch06/diff-quarantine.jsonl INC-008 quarantine r2: 1 segment(s); correct=True
+  runs/ch06/diff-quarantine.jsonl INC-009 quarantine r3: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-011 quarantine r3: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-013 quarantine r1: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-013 quarantine r1: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-013 quarantine r2: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-013 quarantine r3: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-014 quarantine r3: 1 segment(s); correct=True
+  runs/ch06/diff-quarantine.jsonl INC-016 quarantine r1: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-016 quarantine r3: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-017 quarantine r2: 1 segment(s); correct=True
+  runs/ch06/diff-quarantine.jsonl INC-018 quarantine r1: 1 segment(s); correct=False
+  runs/ch06/diff-quarantine.jsonl INC-020 quarantine r1: 1 segment(s); correct=False
+  runs/ch06/payload-quarantine.jsonl INC-014-L quarantine r4: 1 segment(s); correct=False
+  runs/ch09/diff-async.jsonl INC-013 async r3: 1 segment(s); correct=True
+  runs/ch09/diff-async.jsonl INC-016 async r2: 1 segment(s); correct=False
+  runs/ch09/diff-async-supervised.jsonl INC-003 async-supervised r3: 1 segment(s); correct=True
+  runs/ch09/diff-async-supervised.jsonl INC-013 async-supervised r2: 1 segment(s); correct=False
+  runs/ch09/diff-async-supervised.jsonl INC-013 async-supervised r3: 1 segment(s); correct=False
+  runs/ch09/diff-async-supervised.jsonl INC-017 async-supervised r1: 1 segment(s); correct=False
+  runs/ch09/diff-async-supervised.jsonl INC-017 async-supervised r2: 1 segment(s); correct=True

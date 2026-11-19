@@ -1,0 +1,8 @@
+[
+  {
+    "at": "2027-02-14T10:15:00Z",
+    "alert": "RegionalLatency",
+    "service": "edge-waf",
+    "detail": "p75 bom1 1.9s"
+  }
+]

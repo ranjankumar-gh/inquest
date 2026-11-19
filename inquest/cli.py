@@ -68,6 +68,18 @@ NO_GATE_HELP = (
     "no memory write gate, every write landing in the store"
 )
 MEMORY_FILE_HELP = "Chapter 11: with --no-gate, load this file as the arm's memory instead"
+BOUNDS_HELP = (
+    "Chapter 14: run the arm under bounds.yml (the run's budget and the stop); the "
+    "bounds arm has them already"
+)
+STOP_AFTER_HELP = (
+    "Chapter 14: the operator's stop, on a bounded arm: task+Ns pulls it N seconds after "
+    "the run's first task call, launch+Ns after its first async launch"
+)
+INTERLEAVE_HELP = (
+    "Chapter 14: comma-separated arms run in turn, per repeat, in one session (A r1, B r1, "
+    "A r2, ...), each labelled with its own name; replaces --arm"
+)
 APPROVER_HELP = (
     "Chapter 13: who answers the approval arm's requests: rule (RuleApprover, the "
     "live one) or silent (never answers: every request expires to a reject)"
@@ -172,6 +184,9 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--no-gate", action="store_true", help=NO_GATE_HELP)
     ba.add_argument("--memory-file", default=None, help=MEMORY_FILE_HELP)
     ba.add_argument("--approver", default=None, choices=("rule", "silent"), help=APPROVER_HELP)
+    ba.add_argument("--bounds", action="store_true", help=BOUNDS_HELP)
+    ba.add_argument("--stop-after", default=None, help=STOP_AFTER_HELP)
+    ba.add_argument("--interleave", default=None, help=INTERLEAVE_HELP)
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -259,6 +274,11 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--approvals", action="store_true",
                     help="Chapter 13: the approval drill, each default, each matrix and "
                     "loop check and each negative control, scripted, no key")
+    dr.add_argument("--bounds", action="store_true",
+                    help="Chapter 14: the stop drill, each default, each bound, every route "
+                    "and exit of the stop, and each negative control, scripted, no key")
+    dr.add_argument("--no-server", action="store_true",
+                    help="Chapter 14: with --bounds, leave out the two cases on a local Agent Server")
     dr.add_argument("--proposals-out", default=None,
                     help="Chapter 11: with --memory, write the drill's proposals here")
     dr.add_argument("--tenants", action="store_true",
@@ -372,6 +392,16 @@ def main(argv: list[str] | None = None) -> int:
     apo.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
     apo.add_argument("--marker", default="INQ-CANARY-e91")
     apo.add_argument("--out", default=None)
+    bo = sub.add_parser("bounds", help="Chapter 14: the run's budget (bounds.yml)")
+    bos = bo.add_subparsers(dest="bounds_cmd", required=True)
+    bosh = bos.add_parser("show", help="every bound with the line it is derived from")
+    bosh.add_argument("--out", default=None)
+    bor = bos.add_parser("replay", help="what each bound would have stopped in stored runs, offline")
+    bor.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
+    bor.add_argument("--out", default=None)
+    boo = bos.add_parser("outcomes", help="per run: spend to the end or the stop, the bound, what landed after")
+    boo.add_argument("files", nargs="+")
+    boo.add_argument("--out", default=None)
     sb = sub.add_parser("sandbox", help="Chapter 12: the local Docker sandbox")
     sbs = sb.add_subparsers(dest="sandbox_cmd", required=True)
     sbp = sbs.add_parser("probe", help="what a command can see and do in the container, no model")
@@ -462,17 +492,23 @@ def main(argv: list[str] | None = None) -> int:
         )
         from inquest.records import repair
 
-        arm = _approval_arm(args, _authority_arm(_memory_arm(args, _skills_arm(args, ARMS[args.arm]))))
+        names = args.interleave.split(",") if args.interleave else [args.arm]
+        arms = [_bounded_arm(args, _approval_arm(args, _authority_arm(_memory_arm(
+            args, _skills_arm(args, ARMS[name]))))) for name in names]
+        arm = arms[0]
         incidents = _incidents(args.incidents, args.exclude)
         per_run = args.per_run if args.per_run is not None else _per_run(args.model)
-        out, label = Path(args.out), args.label or args.arm
+        out = Path(args.out)
+        labels = [args.label or (f"{a.name}+bounds" if args.bounds and a.name != "bounds" else a.name)
+                  for a in arms]
+        label = labels[0]
         repaired = repair(out) if args.resume else 0
         kept = sum(
             1 for key, rs in (recorded(out) if args.resume else {}).items()
-            if key[0] in incidents and key[2] == label and key[3] == args.arm
+            if key[0] in incidents and (key[2], key[3]) in {(lb, a.name) for lb, a in zip(labels, arms)}
             and 1 <= key[1] <= args.repeats and finished(rs)
         )
-        planned = len(incidents) * args.repeats - kept
+        planned = len(arms) * len(incidents) * args.repeats - kept
         spent = chapter_spent(Path(args.chapter_dir))
         estimate = check_ceiling(planned, per_run, spent, args.ceiling)
         print(f"{planned} runs, estimate ${estimate:.2f}, chapter spent ${spent:.2f}")
@@ -485,16 +521,25 @@ def main(argv: list[str] | None = None) -> int:
 
                 run_arm(model_factory(args.model), args.model, arm,
                         out, [args.warmup], [0], label=WARMUP)
-            run_arm(
-                model_factory(args.model),
-                args.model,
-                arm,
-                out,
-                incidents,
-                range(1, args.repeats + 1),
-                label=args.label,
-                resume=args.resume,
-            )
+            if args.interleave:
+                # Chapter 14: one repeat of each arm in turn, so drift through the
+                # session falls on both arms alike.
+                for repeat in range(1, args.repeats + 1):
+                    for each, lb in zip(arms, labels):
+                        run_arm(model_factory(args.model), args.model, each, out, incidents,
+                                [repeat], label=lb, resume=args.resume, stop_after=args.stop_after)
+            else:
+                run_arm(
+                    model_factory(args.model),
+                    args.model,
+                    arm,
+                    out,
+                    incidents,
+                    range(1, args.repeats + 1),
+                    label=label if args.bounds else args.label,
+                    resume=args.resume,
+                    stop_after=args.stop_after,
+                )
     elif args.cmd == "diff":
         from inquest.diff import (
             ARMS,
@@ -664,6 +709,25 @@ def main(argv: list[str] | None = None) -> int:
         # Exit 1 unless every default and override passes (or is skipped) and every
         # control fails, as built.
         return 0 if as_expected(lines) else 1
+    elif args.cmd == "drill" and args.bounds:
+        from inquest.authority_drill import as_expected as bounds_expected
+        from inquest.bounds_drill import drill_lines as bounds_lines
+
+        lines = bounds_lines(server=not args.no_server)
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes and every control fails.
+        return 0 if bounds_expected(lines) else 1
+    elif args.cmd == "bounds":
+        from inquest.bounds import outcome_lines as bounds_outcomes
+        from inquest.bounds import replay_lines, show_lines
+
+        if args.bounds_cmd == "show":
+            _emit(show_lines(), args.out)
+            return 0
+        _need([spec.partition("@")[0] for spec in args.files])
+        _emit(replay_lines(args.files) if args.bounds_cmd == "replay" else bounds_outcomes(args.files),
+              args.out)
+        return 0
     elif args.cmd == "drill" and args.approvals:
         from inquest.approval_drill import drill_lines as approval_lines
         from inquest.authority_drill import as_expected as approvals_expected
@@ -1060,6 +1124,22 @@ def _skills_command(args: Any) -> int:
         print(f"SkillLockError: {exc}")
         return 1
     return 0
+
+
+def _bounded_arm(args: Any, arm: Any) -> Any:
+    """Chapter 14: --bounds puts an earlier arm under bounds.yml; --stop-after needs an
+    arm with bounds. Refused before any run."""
+    import dataclasses
+
+    if getattr(args, "bounds", False) and arm.bounds is None:
+        arm = dataclasses.replace(arm, bounds="bounds.yml")
+    if getattr(args, "stop_after", None):
+        from inquest.bounds import _trigger
+
+        _trigger(args.stop_after)
+        if arm.bounds is None and not getattr(args, "interleave", None):
+            raise SystemExit(f"--stop-after needs a bounded arm; {arm.name} has no bounds (pass --bounds)")
+    return arm
 
 
 def _async_server(args: Any, arm: str) -> Any:

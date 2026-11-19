@@ -266,6 +266,11 @@ class RunRecord:
     # decision, who answered and how fast, whether it expired, and which actions ran
     # before the answer.
     approvals: dict[str, Any] = field(default_factory=dict)
+    # Chapter 14: on a bounded run, the budget it ran under, what it spent by unit and
+    # by agent, the bound that fired (if one did), and what landed after the stop. The
+    # ledger's own.run_budget, own.subagent_budget, own.run_deadline and own.stop_reach
+    # rows describe the build that writes it.
+    bounds: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

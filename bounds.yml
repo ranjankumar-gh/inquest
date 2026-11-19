@@ -1,0 +1,56 @@
+# Chapter 14: the run's budget. One file for what one run may spend, beside
+# authority.yml, compiled by inquest.bounds into one meter per run, a check before
+# every model call, a per-task bound, and one stop. Every number is derived from the
+# work Inquest declares, not from what past runs spent: `inquest bounds show` prints
+# each derivation, and a number below its derivation is refused at load.
+# The committed records are the check, by replay (`inquest bounds replay`).
+version: 1
+
+# What the derivations read. The model whose rates price a call; the largest prompt
+# Chapter 4's profile lets any agent send (context_budget.yml: summarization at
+# 70,000 tokens, plus one tool result up to the 20,000-token offload); the output a
+# call may ask for (ChatAnthropic's max_tokens for this model, from its profile);
+# the main agent's own turns; and Chapter 9's launch budget as the delegations.
+derive:
+  model: claude-haiku-5-5
+  largest_prompt: 90000
+  max_output_tokens: 128000
+  main_turns: 25
+  delegations: 6
+  concurrent: 3
+  main_seconds: 60
+
+run:
+  model_calls: 100       # 25 main turns + 6 delegations x 12 = 97
+  tokens: 21800000       # 100 calls x (90,000 prompt + 128,000 output)
+  dollars: 7.53          # 100 calls x $0.07525, the dearest call (prompt at the cache-write rate)
+  active_seconds: 300    # 2 waves of 3 delegations x 120 s + 60 s of main turns; approval waits excluded
+
+task:                    # per task call, counted from its first step
+  model_calls: 12
+  seconds: 120           # async_policy.yml's deadline_seconds
+
+call:
+  request_timeout: 60    # seconds; the client's default is none
+
+# The main agent's recursion limit, derived from run.model_calls: steps per model
+# call on Inquest's build (measured in the drill), plus a margin. The backstop under
+# the meter, never set beside it. Every subagent keeps the harness's 9,999.
+recursion:
+  steps_per_call: 4
+  margin: 20
+
+# Per tenant: overrides of any run value (each still checked against its own
+# derivation), and a daily spend window, checked before a run starts against the
+# tenant's spend that day plus the run's own dollar bound.
+tenants:
+  brightwater:           # smaller bundles: fewer turns, one wave of delegations
+    derive:
+      main_turns: 20
+      delegations: 3
+    run:
+      model_calls: 60      # 20 + 3 x 12 = 56
+      tokens: 13080000     # 60 x 218,000
+      dollars: 4.52        # 60 x $0.07525
+      active_seconds: 180  # 1 wave x 120 s + 60 s
+    daily_dollars: 20.00

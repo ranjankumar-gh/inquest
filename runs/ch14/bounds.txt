@@ -1,0 +1,15 @@
+bounds.yml 5cc9ea036e83: derived from the declared work; the records are the check
+every run:
+  model_calls              100  >= 25 main turns + 6 delegations x 12 = 97
+  tokens            21,800,000  >= 100 calls x (90,000 prompt + 128,000 output)
+  dollars                 7.53  >= 100 calls x $0.07525 (the dearest call on claude-haiku-5-5)
+  active_seconds           300  >= 2 waves x 120 s + 60 s of main turns
+per task call: model_calls 12, seconds 120
+per model call: request timeout 60 s
+main's recursion limit: 100 calls x 4 steps + 20 = 420; every subagent keeps 9,999
+tenant brightwater:
+  model_calls               60  >= 20 main turns + 3 delegations x 12 = 56
+  tokens            13,080,000  >= 60 calls x (90,000 prompt + 128,000 output)
+  dollars                 4.52  >= 60 calls x $0.07525 (the dearest call on claude-haiku-5-5)
+  active_seconds           180  >= 1 wave x 120 s + 60 s of main turns
+  daily window           20.00  dollars a day for the tenant
