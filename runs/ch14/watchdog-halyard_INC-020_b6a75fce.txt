@@ -1,0 +1,266 @@
+watchdog: wall-clock 600s
+run halyard:INC-020:b6a75fce, 600.1s, 14 model calls
+limits {'wall_seconds': 600.0, 'max_model_calls': 200}
+
+model calls 13, tool calls 26; last 60:
+    1 main               in=8026    ['read_file', 'read_file', 'read_file', 'read_file', 'glob']
+    2 main               in=8951    ['read_file', 'task', 'task', 'task']
+    3 log-analyst        in=3632    ['read_file']
+    4 metrics-reader     in=4061    ['read_file']
+    5 deploy-historian   in=3727    ['read_file', 'read_file']
+    6 deploy-historian   in=4195    ['list_deploys', 'list_changes']
+    7 log-analyst        in=13240   ['search_logs', 'search_logs', 'search_logs', 'search_logs', 'search_logs']
+    8 log-analyst        in=14411   ['read_file']
+    9 deploy-historian   in=4669    []
+   10 log-analyst        in=15502   []
+   11 metrics-reader     in=6524    []
+   12 main               in=12585   ['grep', 'read_file', 'read_file']
+   13 main               in=16305   ['write_file', 'page_oncall']
+
+--- thread 5300 ThreadPoolExecutor-125_3
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1014, in _bootstrap
+    self._bootstrap_inner()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
+
+--- thread 21760 ThreadPoolExecutor-125_2
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1014, in _bootstrap
+    self._bootstrap_inner()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
+
+--- thread 17624 ThreadPoolExecutor-125_1
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1014, in _bootstrap
+    self._bootstrap_inner()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
+
+--- thread 3988 ThreadPoolExecutor-125_0
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1014, in _bootstrap
+    self._bootstrap_inner()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
+
+--- thread 14872 deepagents-glob_0
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1014, in _bootstrap
+    self._bootstrap_inner()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
+
+--- thread 6944 run halyard:INC-020:b6a75fce
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1014, in _bootstrap
+    self._bootstrap_inner()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+  File "D:\books\companions\inquest\inquest\watchdog.py", line 195, in work
+    box["value"] = context.run(fn)
+  File "D:\books\companions\inquest\inquest\run.py", line 358, in go
+    return loop.run(agent, state, config_, **invoke)
+  File "D:\books\companions\inquest\inquest\approvals.py", line 555, in run
+    result = agent.invoke(Command(resume=resume), config=config, **kw)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langgraph\pregel\main.py", line 4023, in invoke
+    for chunk in self.stream(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langgraph\pregel\main.py", line 3083, in stream
+    for _ in runner.tick(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langgraph\pregel\_runner.py", line 204, in tick
+    run_with_retry(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langgraph\pregel\_retry.py", line 637, in run_with_retry
+    return task.proc.invoke(task.input, config)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langgraph\_internal\_runnable.py", line 794, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langgraph\_internal\_runnable.py", line 479, in invoke
+    ret = self.func(*args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 1546, in model_node
+    result = wrap_model_call_handler(request, _execute_model_sync)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\filesystem.py", line 3501, in wrap_model_call
+    response = handler(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\subagents.py", line 1166, in wrap_model_call
+    return handler(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\_parent_notifier.py", line 59, in wrap_model_call
+    return handler(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\summarization.py", line 1689, in wrap_model_call
+    return handler(request.override(messages=truncated_messages))
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\middleware\model_retry.py", line 243, in wrap_model_call
+    return handler(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\inquest\authority.py", line 307, in wrap_model_call
+    return handler(self._scoped(request))
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\skills.py", line 1340, in wrap_model_call
+    return ExtendedModelResponse(model_response=handler(request), command=Command(update={_SKILL_TOOLS_DISCLOSED_KEY: record}))
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\_prompt_caching.py", line 77, in wrap_model_call
+    return delegate.wrap_model_call(request, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_anthropic\middleware\prompt_caching.py", line 184, in wrap_model_call
+    return handler(self._apply_caching(request))
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\memory.py", line 399, in wrap_model_call
+    return handler(modified_request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 360, in composed
+    outer_result = outer(request, inner_handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\deepagents\middleware\unsupported_content.py", line 199, in wrap_model_call
+    return handler(self._filter_request(request))
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 350, in inner_handler
+    inner_result = inner(req, handler)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langsmith\run_helpers.py", line 798, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\middleware\model_refusal.py", line 60, in wrap_model_call
+    response = handler(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain\agents\factory.py", line 1509, in _execute_model_sync
+    output = model_.invoke(messages)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_core\runnables\base.py", line 6001, in invoke
+    return self.bound.invoke(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 529, in invoke
+    self.generate_prompt(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1920, in generate_prompt
+    return self.generate(prompt_messages, stop=stop, callbacks=callbacks, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 1727, in generate
+    self._generate_with_cache(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_core\language_models\chat_models.py", line 2065, in _generate_with_cache
+    result = self._generate(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_anthropic\chat_models.py", line 2611, in _generate
+    raw_response = self._create(payload)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\langchain_anthropic\chat_models.py", line 2182, in _create
+    return self._client.messages.with_raw_response.create(**payload)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\anthropic\_response.py", line 799, in wrapped
+    return cast(APIResponse[R], func(*args, **kwargs))
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\anthropic\_utils\_utils.py", line 294, in wrapper
+    return func(*args, **kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\anthropic\resources\messages\messages.py", line 1247, in create
+    return self._post(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\anthropic\_base_client.py", line 1687, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\anthropic\_base_client.py", line 1238, in request
+    return self._request(cast_to, options, stream=stream, stream_cls=stream_cls)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\anthropic\_base_client.py", line 1272, in _request
+    response, prepared = self._attempt_request(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\anthropic\_base_client.py", line 1447, in _attempt_request
+    response = self._client.send(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpx2\_client.py", line 979, in send
+    response = self._send_handling_auth(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpx2\_client.py", line 1007, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpx2\_client.py", line 1042, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpx2\_client.py", line 1075, in _send_single_request
+    response = transport.handle_request(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpx2\_transports\default.py", line 245, in handle_request
+    resp = self._pool.handle_request(req)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpcore2\_sync\connection_pool.py", line 224, in handle_request
+    response = connection.handle_request(pool_request.request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpcore2\_sync\connection.py", line 96, in handle_request
+    return self._connection.handle_request(request)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpcore2\_sync\http11.py", line 97, in handle_request
+    ) = self._receive_response_headers(**kwargs)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpcore2\_sync\http11.py", line 167, in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpcore2\_sync\http11.py", line 200, in _receive_event
+    data = self._network_stream.read(self.READ_NUM_BYTES, timeout=timeout)
+  File "D:\books\companions\inquest\.venv\Lib\site-packages\httpcore2\_backends\sync.py", line 127, in read
+    return self._sock.recv(max_bytes)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1285, in recv
+    return self.read(buflen)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\ssl.py", line 1140, in read
+    return self._sslobj.read(len)
+
+--- thread 7608 deepagents-glob_0
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1014, in _bootstrap
+    self._bootstrap_inner()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\thread.py", line 90, in _worker
+    work_item = work_queue.get(block=True)
+
+--- thread 27612 MainThread
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "D:\books\companions\inquest\.venv\Scripts\inquest.exe\__main__.py", line 10, in <module>
+    sys.exit(main())
+  File "D:\books\companions\inquest\inquest\cli.py", line 532, in main
+    run_arm(
+  File "D:\books\companions\inquest\inquest\diff.py", line 734, in run_arm
+    record = run_incident(
+  File "D:\books\companions\inquest\inquest\run.py", line 371, in run_incident
+    result = guarded(go, dog)
+  File "D:\books\companions\inquest\inquest\watchdog.py", line 211, in guarded
+    dog.trip(f"watchdog: wall-clock {dog.wall_seconds:g}s")
+  File "D:\books\companions\inquest\inquest\watchdog.py", line 125, in trip
+    self.dumped = self.dump(reason)
+  File "D:\books\companions\inquest\inquest\watchdog.py", line 154, in dump
+    lines += [x.rstrip("\n") for x in traceback.format_stack(frame)]

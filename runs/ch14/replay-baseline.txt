@@ -1,0 +1,7 @@
+replay of bounds.yml 5cc9ea036e83 over 1 files: a run bound stops the run before the call that would cross it; a task segment is a subagent's calls between two main-agent calls; active_seconds is read from the run's total seconds
+runs/ch14/baseline.jsonl: 60 runs; stopped none; task segments ended 0
+all: 60 runs; stopped none; task segments ended 0
+runs a bound would have stopped:
+  none
+runs with a task segment over the per-task bound (on an async arm, each subagent type's server calls count as one segment, so this is an upper bound):
+  none
