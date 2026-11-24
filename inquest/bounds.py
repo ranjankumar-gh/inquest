@@ -696,6 +696,88 @@ def refuse_window(bounds: Bounds, tenant: str, spent_today: float) -> str | None
     return WINDOW_REFUSED.format(tenant=tenant, daily=daily, spent=spent_today, run=run)
 
 
+# -- ledger readers (Chapter 14's own rows, read per build by inspect_defaults) --
+
+
+def task_budget_of(agent: Any) -> TaskBudget | None:
+    """The main agent's TaskBudget, read from its tool-call chain; None on a build
+    without the run's budget. Its meter holds the bounds and the stop."""
+    from inquest.ledger import tool_wrappers
+
+    return next((m for m in tool_wrappers(agent)["main"] if isinstance(m, TaskBudget)), None)
+
+
+def recursion_limit_value(agent: Any) -> str:
+    """own.recursion_limit: the step limit per graph, the main agent's derived from the
+    run's budget on a bounded build (set on every invoke), every subagent's as bound."""
+    from inquest.delegate import agent_graphs
+
+    budget = task_budget_of(agent)
+    bound = int(agent.config.get("recursion_limit") or 0)
+    if budget is None or budget.meter.bounds.recursion_limit is None:
+        return f"{bound:,}"
+    subs = sorted({int(g.config.get("recursion_limit") or 0)
+                   for name, g in agent_graphs(agent).items() if name != "main"})
+    held = ", ".join(f"{n:,}" for n in subs) or "none"
+    return (f"main's limit derived as {budget.meter.bounds.recursion_limit} on every invoke, "
+            f"every subagent at {held}")
+
+
+def run_bounds_value(agent: Any) -> str:
+    """own.run_bounds: what one run may spend, across every agent, task call and
+    resume."""
+    budget = task_budget_of(agent)
+    if budget is None:
+        return "none"
+    b = budget.meter.bounds
+    run = b.run
+    parts = [f"{run.model_calls} calls" if run.model_calls is not None else "",
+             f"{run.tokens:,} tokens" if run.tokens is not None else "",
+             f"${run.dollars:.2f}" if run.dollars is not None else "",
+             f"{run.active_seconds:g} active seconds" if run.active_seconds is not None else ""]
+    return (f"bounds.yml: {', '.join(p for p in parts if p)}, one meter for "
+            "every agent, task call, and resume, checked before each call")
+
+
+def subagent_budget_value(agent: Any) -> str:
+    """own.subagent_budget: what one task call may spend, ended with a stated result."""
+    budget = task_budget_of(agent)
+    if budget is None:
+        return "none"
+    task = budget.meter.bounds.task
+    parts = [f"{task.model_calls} calls" if task.model_calls is not None else "",
+             f"{task.seconds:g} seconds" if task.seconds is not None else ""]
+    if not any(parts):
+        return "none"
+    return f"{' and '.join(p for p in parts if p)} per task call, ended with a stated result"
+
+
+def run_deadline_value(model: Any, agent: Any) -> str:
+    """own.run_deadline: the run's agent-active clock and the chat client's request
+    timeout."""
+    budget = task_budget_of(agent)
+    seconds = budget.meter.bounds.run.active_seconds if budget is not None else None
+    timeout = getattr(model, "default_request_timeout", None)
+    parts = []
+    if seconds is not None:
+        parts.append(f"{seconds:g} agent-active seconds, approval waits excluded")
+    if isinstance(timeout, (int, float)):
+        parts.append(f"a {timeout:g}-second request timeout")
+    return ", and ".join(parts) if parts else "none"
+
+
+def stop_reach_value(agent: Any) -> str:
+    """own.stop_reach: what one pull of the run's stop reaches."""
+    from inquest.approvals import hitl_of
+
+    if task_budget_of(agent) is None:
+        return "none"
+    gated = any(m is not None for m in hitl_of(agent).values())
+    return ("one RunStop: a raise at every later callback, a drain, "
+            + ("the pending approval rejected, " if gated else "")
+            + "and the reap in a finally")
+
+
 # -- the replay --
 
 
@@ -837,5 +919,6 @@ __all__ = [
     "APPROVAL_STOPPED", "BOUNDS", "Bounds", "BoundsError", "BoundedLoop", "RunLimits", "RunMeter",
     "RunStop", "STOPPED", "Stopped", "TASK_STOPPED", "TaskBudget", "TaskLimits", "TaskStopped",
     "estimate_tokens", "outcome_lines", "refuse_window", "replay_lines", "replay_one",
-    "set_request_timeout", "show_lines", "worst_call",
+    "recursion_limit_value", "run_bounds_value", "run_deadline_value", "set_request_timeout",
+    "show_lines", "stop_reach_value", "subagent_budget_value", "task_budget_of", "worst_call",
 ]

@@ -13,9 +13,11 @@ supervision and where task status reaches the model, on the run's entrypoint
 bytes (inquest.skills), Chapter 11 which agents load memory and what stands
 between a write tool and a memory source (inquest.memory), Chapter 12 which
 agents may write the bundle, call each tool and run a command, and whether the
-policy reached every agent (inquest.authority), and Chapter 13 which calls wait for
+policy reached every agent (inquest.authority), Chapter 13 which calls wait for
 a person, whether the gates reached every agent, what the person is shown, and what
-happens to a request nobody answers (inquest.approvals). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+happens to a request nobody answers (inquest.approvals), and Chapter 14 each graph's
+step limit, what one run and one task call may spend, the run's clock and the
+request timeout, and what one stop reaches (inquest.bounds). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -121,6 +123,13 @@ def inspect_defaults(
         execute_visible_value,
         policy_reach_value,
         registered_tools_value,
+    )
+    from inquest.bounds import (
+        recursion_limit_value,
+        run_bounds_value,
+        run_deadline_value,
+        stop_reach_value,
+        subagent_budget_value,
     )
     from inquest.delegate import (
         general_purpose_value,
@@ -456,12 +465,50 @@ def inspect_defaults(
             _stop_condition(agent),
             "langchain create_agent loop; inquest.completion.CompletionCheck",
         ),
+        # Chapter 14: what bounds a run, and what stops one.
         Row(
             "own.recursion_limit",
             "own",
-            "a run may take up to the recursion limit in steps",
-            f"{agent.config.get('recursion_limit'):,}",
-            "create_deep_agent(...).with_config(recursion_limit=...)",
+            "per graph: 9,999 on the main agent and on every subagent graph, which the "
+            "caller's limit does not reach",
+            recursion_limit_value(agent),
+            "create_deep_agent(...).with_config(recursion_limit=...), on every graph; "
+            "inquest.bounds.Bounds.recursion_limit, bounds.yml",
+        ),
+        Row(
+            "own.run_bounds",
+            "own",
+            "no budget in model calls, tokens, dollars, or time; the limit middlewares "
+            "count one agent per invoke",
+            run_bounds_value(agent),
+            "ModelCallLimitMiddleware, ToolCallLimitMiddleware; inquest.bounds.RunMeter, "
+            "bounds.yml",
+        ),
+        Row(
+            "own.subagent_budget",
+            "own",
+            "each task call starts a subagent graph with its own 9,999 steps and no count "
+            "of the parent's",
+            subagent_budget_value(agent),
+            "the task tool; inquest.bounds.TaskBudget, bounds.yml",
+        ),
+        Row(
+            "own.run_deadline",
+            "own",
+            "no run deadline; a sync step_timeout raises after the step; the model client "
+            "has no request timeout",
+            run_deadline_value(model, agent),
+            "Pregel step_timeout, ChatAnthropic default_request_timeout; "
+            "inquest.bounds.RunMeter, bounds.yml",
+        ),
+        Row(
+            "own.stop_reach",
+            "own",
+            "no stop; a raise or a drain skips after_agent, so a server task's run "
+            "continues",
+            stop_reach_value(agent),
+            "langgraph RunControl, after_agent; inquest.bounds.RunStop, "
+            "inquest.run.run_incident",
         ),
     ]
 

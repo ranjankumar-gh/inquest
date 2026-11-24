@@ -781,7 +781,10 @@ def no_request_change() -> Result:
 
     a, b = (payloads(runs[n][1]) for n in ("approval", "bounds"))
     fa, fb = runs["approval"][0].fingerprint, runs["bounds"][0].fingerprint
-    moved = sorted(k for k in set(fa) | set(fb) if fa.get(k) != fb.get(k) and k != "incident")
+    # ledger_harness reads each build's own rows, so once Chapter 14's rows are in the
+    # ledger it moves with the bounds themselves; a harness diff allows it (ARM_FIELDS).
+    moved = sorted(k for k in set(fa) | set(fb)
+                   if fa.get(k) != fb.get(k) and k not in ("incident", "ledger_harness"))
     extra = [p for p in fb["middleware"].split(",") if p not in fa["middleware"].split(",")]
     checks = {
         "every model call's request body is byte-identical": a == b and len(a) == runs["bounds"][0].model_calls,

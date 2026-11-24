@@ -285,8 +285,10 @@ def run_incident(
     if bounds is not None:
         from inquest.bounds import RunMeter, RunStop, TaskBudget, set_request_timeout
 
-        # Chapter 14: one stop and one meter for the whole run, outermost on main, so
-        # a task stopped by its own budget is answered before any other layer sees it.
+        # Chapter 14: one stop and one meter for the whole run. TaskBudget is outermost
+        # of the arm's layers on the main agent, so a task stopped by its own budget is
+        # answered before any of them sees it; the harness's FilesystemMiddleware and
+        # Inquest's ReportsRecorder sit outside it and see only the stated result.
         stop = RunStop(actions=sink.counts)
         meter = RunMeter(bounds, stop, model_name, stop_after=stop_after)
         set_request_timeout(model, bounds.request_timeout)

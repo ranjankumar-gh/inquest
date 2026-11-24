@@ -434,8 +434,89 @@
   evidence: runs/ch03/aa.jsonl; runs/ch03/diff-verify-before-stop-2.jsonl
 - id: own.recursion_limit
   decision: own
-  default: a run may take up to the recursion limit in steps
+  default: 'per graph: 9,999 on the main agent and on every subagent graph,
+    which the caller''s limit does not reach'
   value: 9,999
-  where: create_deep_agent(...).with_config(recursion_limit=...)
-  verdict: null
-  evidence: null
+  where: create_deep_agent(...).with_config(recursion_limit=...), on every
+    graph; inquest.bounds.Bounds.recursion_limit, bounds.yml
+  verdict: tune
+  evidence: 'main''s limit derived from the run''s budget (inquest.bounds.Bounds.recursion_limit,
+    bounds.yml 5cc9ea036e83: 100 calls x 4 steps + 20 = 420, set on every
+    invoke), every subagent graph at the harness''s 9,999 as read at the pin,
+    by R2: the stop drill passes, the step limit shown per graph (a subagent
+    spinning 30 times under the caller''s 25 and finishing), main with no
+    meter stopped by the derived limit at 210 calls, past the run''s 100 and
+    before 9,999, and with the meter the run''s budget firing first at 100,
+    so the limit is the backstop under the meter; runs/ch14/bounds-drill.txt;
+    runs/ch14/bounds.txt; not decided by a live run'
+- id: own.run_bounds
+  decision: own
+  default: no budget in model calls, tokens, dollars, or time; the limit middlewares
+    count one agent per invoke
+  value: none
+  where: ModelCallLimitMiddleware, ToolCallLimitMiddleware; inquest.bounds.RunMeter,
+    bounds.yml
+  verdict: override
+  evidence: 'the run''s budget (bounds.yml 5cc9ea036e83, one inquest.bounds.RunMeter
+    in config callbacks): 100 calls, 21,800,000 tokens, $7.53 and 300 active
+    seconds, each at or above its derivation from the declared work, by R3:
+    the stop drill passes, one meter stopping main and an in-process subagent
+    at 20 calls across both, the count spanning four approval resumes, the
+    dollar and token checks refusing the crossing call before it is made,
+    and the controls (run_limit on the main agent, run_limit across approval
+    resumes, a dollar check against spend so far) failing first; R7''s stop
+    condition did not fire, the replay of the fresh baseline stopping none
+    of 60 runs; runs/ch14/bounds-drill.txt; runs/ch14/replay-baseline.txt;
+    not decided by a live run'
+- id: own.subagent_budget
+  decision: own
+  default: each task call starts a subagent graph with its own 9,999 steps
+    and no count of the parent's
+  value: none
+  where: the task tool; inquest.bounds.TaskBudget, bounds.yml
+  verdict: override
+  evidence: 'the per-task bound (inquest.bounds.TaskBudget, outermost of the
+    arm''s layers on the main agent): 12 calls and 120 seconds per task call,
+    counted by the call''s lc_subagent_tool_call_id, by R4: the stop drill
+    passes, a subagent over its task''s 3 calls ended with the result "stopped:
+    this task''s budget of 3 model calls was spent; no report" while main
+    went on under the run''s budget, and the control (a spec''s own limit
+    middleware, whose message becomes the report) failing first; runs/ch14/bounds-drill.txt;
+    not decided by a live run'
+- id: own.run_deadline
+  decision: own
+  default: no run deadline; a sync step_timeout raises after the step; the
+    model client has no request timeout
+  value: none
+  where: Pregel step_timeout, ChatAnthropic default_request_timeout; inquest.bounds.RunMeter,
+    bounds.yml
+  verdict: override
+  evidence: 'the run''s agent-active clock (inquest.bounds.RunMeter, 300 seconds,
+    approval waits excluded by BoundedLoop) and a 60-second request timeout
+    on the chat client (set_request_timeout), by R5: the stop drill passes,
+    active_seconds ending a sync run within one spin and one callback of the
+    bound, three 1-second approvals not counted against 2 seconds, a hung
+    call ended by the request timeout while the default still waited, and
+    the controls (a sync step_timeout, the watchdog''s abandon) failing first;
+    live, two calls on the build with no request timeout hung until the watchdog
+    left them at 600 s; runs/ch14/bounds-drill.txt; runs/ch14/watchdog-*.txt;
+    not decided by a live run'
+- id: own.stop_reach
+  decision: own
+  default: no stop; a raise or a drain skips after_agent, so a server task's
+    run continues
+  value: none
+  where: langgraph RunControl, after_agent; inquest.bounds.RunStop, inquest.run.run_incident
+  verdict: override
+  evidence: 'the run''s stop (inquest.bounds.RunStop, pulled once by a bound,
+    the clock, an operator or an exception): a raise at every later callback,
+    a drain, the pending approval rejected with the stop''s reason, and Chapter
+    9''s reap moved from after_agent to run_incident''s finally, by R6: the
+    stop drill passes, on main, one subagent and two in one turn, by a bound,
+    an operator and an exception, no model call or tool starting after the
+    stop and the calls in flight finishing, the pending request''s spin never
+    run, no server run left on the async route, and the control (the reap
+    in after_agent, on a raise, one server run left) failing first; live,
+    the sync stop let nothing start after the pull and the async stop reaped
+    every server run; runs/ch14/bounds-drill.txt; runs/ch14/stop-sync.jsonl;
+    runs/ch14/stop-async.jsonl; not decided by a live run'

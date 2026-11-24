@@ -219,3 +219,121 @@ def test_the_reap_runs_from_the_finally_on_the_server() -> None:
             assert _misses(drill.after_agent_control)
     finally:
         ASYNC.graph = before
+
+
+# -- the ledger readers, wired into inspect_defaults --
+
+OWN_ROWS = ("own.recursion_limit", "own.run_bounds", "own.subagent_budget", "own.run_deadline",
+            "own.stop_reach")
+
+
+def _report_model() -> Any:
+    from inquest.skills_drill import Recording, _report
+
+    return Recording(messages=iter([_report()]))
+
+
+def _bounds_build(model: Any) -> Any:
+    """The approval build with the bounds arm's TaskBudget on the main agent."""
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from inquest.agent import ACT_PROMPT
+    from inquest.approvals import shipped_gates
+    from inquest.authority import authority_build, shipped
+    from inquest.bounds import RunMeter, RunStop, TaskBudget
+
+    gates = shipped_gates()
+    meter = RunMeter(Bounds.load(), RunStop())
+    agent, _ = authority_build(
+        model, shipped(), middleware=[TaskBudget(meter)],
+        overrides={"interrupt_on": gates.per_agent["main"], "checkpointer": InMemorySaver(),
+                   "main_prompt": ACT_PROMPT},
+        spec_overrides=gates.spec_overrides(),
+    )
+    return agent
+
+
+def test_the_own_row_readers_read_the_built_graph() -> None:
+    from types import SimpleNamespace
+
+    from inquest.approvals import approval_build
+    from inquest.bounds import (
+        recursion_limit_value,
+        run_bounds_value,
+        run_deadline_value,
+        stop_reach_value,
+        subagent_budget_value,
+    )
+
+    bounded = _bounds_build(_report_model())
+    plain = approval_build(_report_model())
+    timed = SimpleNamespace(default_request_timeout=60)
+    assert recursion_limit_value(bounded) == (
+        "main's limit derived as 420 on every invoke, every subagent at 9,999")
+    assert run_bounds_value(bounded) == (
+        "bounds.yml: 100 calls, 21,800,000 tokens, $7.53, 300 active seconds, one meter for "
+        "every agent, task call, and resume, checked before each call")
+    assert subagent_budget_value(bounded) == (
+        "12 calls and 120 seconds per task call, ended with a stated result")
+    assert run_deadline_value(timed, bounded) == (
+        "300 agent-active seconds, approval waits excluded, and a 60-second request timeout")
+    assert stop_reach_value(bounded) == (
+        "one RunStop: a raise at every later callback, a drain, the pending approval "
+        "rejected, and the reap in a finally")
+    assert [recursion_limit_value(plain), run_bounds_value(plain), subagent_budget_value(plain),
+            run_deadline_value(_report_model(), plain), stop_reach_value(plain)] == [
+        "9,999", "none", "none", "none", "none"]
+
+
+def test_the_ledger_reads_the_five_own_rows_per_build() -> None:
+    import tempfile
+
+    from inquest.agent import build_inquest
+    from inquest.diff import MODEL_ROWS
+    from inquest.fixtures import load_bundle
+    from inquest.ledger import inspect_defaults
+    from inquest.tools import Sink
+
+    rows = {r.id: r for r in inspect_defaults(_report_model(), _bounds_build(_report_model()))}
+    assert len(rows) == 40
+    assert sum(i not in MODEL_ROWS for i in rows) == 35
+    for row_id in OWN_ROWS:
+        assert rows[row_id].decision == "own" and row_id not in MODEL_ROWS
+    assert rows["own.recursion_limit"].value.startswith("main's limit derived as 420")
+    assert rows["own.run_bounds"].value.startswith("bounds.yml: 100 calls")
+    # The plain build, which `inquest ledger` reads: the defaults, as the chapter prints.
+    plain = build_inquest(_report_model(), load_bundle("INC-001"), Sink(Path(tempfile.mkdtemp())))
+    values = {r.id: r.value for r in inspect_defaults(_report_model(), plain)}
+    assert [values[i] for i in OWN_ROWS] == ["9,999", "none", "none", "none", "none"]
+    assert list(rows)[-5:] == list(OWN_ROWS)
+
+
+def test_the_bounds_arm_moves_ledger_harness_from_approval() -> None:
+    a, b = drill._scripted("approval")[0].fingerprint, drill._scripted("bounds")[0].fingerprint
+    moved = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k) and k != "incident")
+    assert moved == ["arm", "ledger_harness", "middleware"]
+
+
+def test_the_committed_ledger_has_the_five_own_rows_decided() -> None:
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+
+    root = Path(__file__).parents[1]
+    rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
+    assert len(rows) == 40
+    assert sum(i not in MODEL_ROWS for i in rows) == 35
+    assert sum(i in MODEL_ROWS for i in rows) == 5
+    verdicts = ("tune", "override", "override", "override", "override")
+    for row_id, rule, verdict in zip(OWN_ROWS, ("R2", "R3", "R4", "R5", "R6"), verdicts):
+        row = rows[row_id]
+        assert row["decision"] == "own" and row["verdict"] == verdict, row_id
+        assert f"by {rule}" in row["evidence"], row_id
+        assert "runs/ch14/bounds-drill.txt" in row["evidence"], row_id
+        assert row["evidence"].endswith("not decided by a live run"), row_id
+        assert not row.get("stale"), row_id
+    assert [rows[i]["value"] for i in OWN_ROWS] == ["9,999", "none", "none", "none", "none"]
+    # The four new rows follow own.recursion_limit, in the chapter's order.
+    ids = list(rows)
+    start = ids.index("own.recursion_limit")
+    assert tuple(ids[start:start + 5]) == OWN_ROWS
