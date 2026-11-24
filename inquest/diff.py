@@ -774,7 +774,7 @@ def run_arm(
                     + (f" ERROR {record.error}" if record.error else ""),
                     flush=True,
                 )
-                if not record.error:
+                if finished(records[-1:]):
                     break
     return records
 

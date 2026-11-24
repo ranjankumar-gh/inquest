@@ -99,6 +99,30 @@ def test_a_stopped_run_records_no_answer_and_is_not_rerun() -> None:
     assert not finished([{"error": "Tripped: watchdog: step limit 200 model calls"}])
 
 
+@pytest.mark.parametrize("error, runs", [
+    ("Stopped: operator: stop_after task+3s", 1),
+    ("Tripped: watchdog: step limit 200 model calls", 2),
+])
+def test_run_arm_reruns_a_failed_run_but_not_a_stopped_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: str, runs: int
+) -> None:
+    import inquest.run
+    from inquest.diff import run_arm
+    from inquest.records import read
+    from tests.fakes import final_report, scripted
+
+    def model() -> Any:
+        return scripted(final_report("INC-001", "config_change", "checkout-api", "deploys.json"))
+
+    base = inquest.run.run_incident(model, "scripted", "INC-001", budget_path=None)
+    fired = {"fired": "operator"} if error.startswith("Stopped: ") else {}
+    monkeypatch.setattr(inquest.run, "run_incident",
+                        lambda *a, **k: replace(base, error=error, bounds=fired))
+    out = tmp_path / "batch.jsonl"
+    run_arm(model, "scripted", ARMS["defaults"], out, ["INC-001"], [1], budget_path=None)
+    assert len(read(out)) == runs
+
+
 # -- the meter, the check and the stop --
 
 
