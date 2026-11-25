@@ -110,6 +110,15 @@ class Stores:
                 conn.close()
 
 
+def marker_bytes(root: Path, marks: Sequence[str]) -> dict[str, int]:
+    """Chapter 15: how many times any of MARKS occurs in the raw bytes of each SQLite
+    file under a durable deployment's ROOT, its write-ahead log and shared-memory
+    files included. A row the census no longer finds can still be here."""
+    needles = [m.encode("utf-8") for m in marks]
+    return {p.name: sum(p.read_bytes().count(n) for n in needles)
+            for p in sorted(root.glob("*.sqlite*")) if p.is_file()}
+
+
 def slug(thread_id: str) -> str:
     """A thread id as a file or container name: `halyard:INC-018:ab12` ->
     `halyard-INC-018-ab12`."""
@@ -431,16 +440,17 @@ def plant(routes: RoutingMap, stores: Stores, tenant: str = "brightwater") -> Li
     return out
 
 
-def census_drill(routes: RoutingMap | None = None) -> dict[str, Any]:
+def census_drill(routes: RoutingMap | None = None, stores: Stores | None = None) -> dict[str, Any]:
     """Deleting for real. Brightwater's run (offload and summary fired), then the
     same thread asked to `delete` every file that holds a marker, then `purge`:
-    the census after each."""
+    the census after each. STORES defaults to new in-memory ones; Chapter 15 hands
+    it durable ones."""
     from inquest.backends import census, purge
     from inquest.drills import Scripted
     from inquest.fixtures import load_bundle
 
     routes = routes or RoutingMap.load()
-    stores = Stores.memory()
+    stores = stores or Stores.memory()
     build = Build(routes)
     marks = markers()
     log = load_bundle("BW-001", tenant="brightwater")["logs/booking-api.log"]

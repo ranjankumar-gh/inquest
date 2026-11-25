@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import sqlite3
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -289,8 +290,7 @@ def census(
             sum(_holds(h.get("messages"), markers) for h in history), len(history)
         )
     if saver is not None:
-        entries = [*getattr(saver, "blobs", {}).values(),
-                   *getattr(saver, "writes", {}).values()]
+        entries = _saver_entries(saver)
         places["checkpointer entries"] = (
             sum(_holds(e, markers) for e in entries), len(entries)
         )
@@ -305,6 +305,20 @@ def census(
             len(paths),
         )
     return Census(places)
+
+
+def _saver_entries(saver: Any) -> list[Any]:
+    """Every entry a checkpointer stores. In memory, its snapshot blobs and its write
+    log. On SQLite (Chapter 15), every row of its `checkpoints` and `writes` tables:
+    the in-memory saver's attributes are not there, and reading them would count
+    nothing."""
+    conn = getattr(saver, "conn", None)
+    if isinstance(conn, sqlite3.Connection):
+        with saver.lock:
+            rows = [*conn.execute("SELECT checkpoint, metadata FROM checkpoints"),
+                    *conn.execute("SELECT value FROM writes")]
+        return rows
+    return [*getattr(saver, "blobs", {}).values(), *getattr(saver, "writes", {}).values()]
 
 
 def _all_items(store: BaseStore, namespace: tuple[str, ...] = ()) -> list[Any]:
@@ -326,12 +340,35 @@ def tenant_threads(routes: RoutingMap, tenant: str, saver: Any) -> list[str]:
     })
 
 
+def _erase(saver: Any, store: Any) -> None:
+    """Chapter 15: on SQLite a DELETE frees pages and leaves the deleted rows' bytes
+    in them, and in the checkpointer's write-ahead log, until something overwrites
+    them. So after a purge, VACUUM rewrites each file with no free page, and a
+    TRUNCATE checkpoint copies the log into the checkpointer's file and empties it,
+    its older frames included. Both are needed: VACUUM alone leaves the old frames
+    in the log, and a checkpoint alone copies the free pages, bytes and all, back
+    into the file. PRAGMA secure_delete is not needed on top. In memory, nothing
+    to do."""
+    for held in (saver, store):
+        conn = getattr(held, "conn", None)
+        if not isinstance(conn, sqlite3.Connection):
+            continue
+        with held.lock:
+            conn.commit()
+            conn.execute("VACUUM")
+            busy = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+        if busy:
+            raise RuntimeError("purge: another connection holds the write-ahead log; "
+                               "the purged rows' bytes may still be in it")
+
+
 def purge(
     routes: RoutingMap, tenant: str, *, saver: Any, store: BaseStore, base: Path
 ) -> dict[str, int]:
     """Delete TENANT from every place the map puts its files: each of its threads
     from the checkpointer, its items from each store namespace (exact match only,
-    because a store search is a prefix search), and its disk roots."""
+    because a store search is a prefix search), and its disk roots. On SQLite it
+    then erases what the deletes left in the files (`_erase`)."""
     threads = tenant_threads(routes, tenant, saver)
     for thread in threads:
         saver.delete_thread(thread)
@@ -352,6 +389,7 @@ def purge(
                 files += sum(1 for p in root.rglob("*") if p.is_file())
                 shutil.rmtree(root)
     out = {"threads": len(threads), "store_items": items, "disk_files": files}
+    _erase(saver, store)
     # Chapter 6: a file's provenance tag goes with the file.
     tags = _purge_tags(store, tenant)
     return {**out, "tags": tags} if tags else out

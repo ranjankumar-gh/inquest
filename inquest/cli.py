@@ -34,6 +34,7 @@ inquest drill --memory               (Chapter 11: the memory drill and its contr
 inquest listing --memory [FILE FILE@memory]  (Chapter 11: the memory section, offline or runs)
 inquest batch --arm memory --no-gate --memory-file FILE  (Chapter 11: the ungated default)
 inquest chain --arm memory --first X --then Y  (Chapter 11: two sessions on one store)
+inquest drill --tenants --durable    (Chapter 15: the canary drill and purge on SQLite stores)
 """
 
 from __future__ import annotations
@@ -320,6 +321,9 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
+    dr.add_argument("--durable", action="store_true",
+                    help="Chapter 15: with --tenants, every case on durable SQLite stores, "
+                    "and the markers' bytes left in the files after purge")
     ro = sub.add_parser("routes", help="Chapter 5: the backend routing map")
     ro.add_argument("--file", default=None)
     ro.add_argument("--out", default=None, help="also write the printout here")
@@ -838,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             _emit(listing_lines(args.files, args.lock), args.out)
     elif args.cmd == "drill" and args.tenants:
-        _emit(_tenant_drills(), args.out)
+        _emit(_tenant_drills(durable=args.durable), args.out)
     elif args.cmd == "drill" and args.relay:
         from inquest.relay import drill_lines
 
@@ -1394,17 +1398,27 @@ def _tenants_report(args: Any, stores: Any, records: list[dict[str, Any]]) -> li
     return lines
 
 
-def _tenant_drills() -> list[str]:
+def _tenant_drills(durable: bool = False) -> list[str]:
     """The canary drill on the routing map, its three negative controls, and the
-    census drill, all on a scripted model."""
+    census drill, all on a scripted model. DURABLE (Chapter 15): each on new SQLite
+    stores in a temporary directory, and after the purge the markers' bytes in each
+    of the census drill's files."""
+    import tempfile
+
     from inquest.backends import RoutingMap
-    from inquest.canary import CONTROLS, Build, canary_drill, census_drill
+    from inquest.canary import CONTROLS, Build, Stores, canary_drill, census_drill, markers
+
+    def fresh() -> Stores | None:
+        return Stores.durable(Path(tempfile.mkdtemp(prefix="inquest-durable-"))) if durable else None
 
     routes = RoutingMap.load()
-    lines = []
+    lines = ["stores: durable (SQLite saver and store)"] if durable else []
     for name, build in [("routing map", Build(routes)),
                         *[(k, f(routes)) for k, f in CONTROLS.items()]]:
-        r = canary_drill(build)
+        held = fresh()
+        r = canary_drill(build, held)
+        if held is not None:
+            held.close()
         cells: dict[str, set[str]] = {}
         for c in r.leaks:
             agent, tool, route = c.split("|")
@@ -1414,11 +1428,18 @@ def _tenant_drills() -> list[str]:
         for cell, agents in sorted(cells.items()):
             lines.append(f"  leaked: {cell} on {len(agents)} agents")
         lines.append(f"  file tools hold: {sorted(set(r.backends.values()))}")
-    drilled = census_drill(routes)
+    stores = fresh()
+    drilled = census_drill(routes, stores)
     for k in ("after_run", "after_delete", "after_purge"):
         lines.append(f"census {k}: " + "; ".join(
             f"{p}: {h} of {n}" for p, (h, n) in drilled[k].items()))
     lines.append(f"purge: {drilled['purged']}")
+    if stores is not None and stores.root is not None:
+        from inquest.canary import marker_bytes
+
+        left = marker_bytes(stores.root, markers())
+        lines.append("marker bytes after purge: " + "; ".join(f"{f}: {n}" for f, n in left.items()))
+        stores.close()
     return lines
 
 

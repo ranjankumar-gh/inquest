@@ -210,3 +210,50 @@ def test_a_key_held_by_another_process_is_not_acted_on(tmp_path: Path) -> None:
 
     assert sink.once("page_oncall", "t:call_9", effect) == UNKNOWN.format(action="page_oncall")
     assert ran == []
+
+
+def _plant_durable(stores: Stores, mark: str) -> str:
+    """A Brightwater thread whose checkpoint and pending write hold MARK, and a
+    store item that holds it, on durable stores."""
+    from langgraph.checkpoint.base import empty_checkpoint
+
+    from inquest.backends import RoutingMap
+
+    routes = RoutingMap.load()
+    thread = routes.thread_prefix("brightwater") + "BW-001:1"
+    checkpoint = empty_checkpoint()
+    checkpoint["channel_values"] = {"messages": [f"note {mark}"]}
+    config = stores.saver.put(
+        {"configurable": {"thread_id": thread, "checkpoint_ns": ""}}, checkpoint,
+        {"source": "input", "step": 0}, {})
+    stores.saver.put_writes(config, [("messages", f"write {mark}")], "task-1")
+    route = next(r for r in routes.routes if r.kind == "store")
+    stores.store.put(routes.namespace(route, "brightwater"), "/note.md", {"content": mark})
+    return thread
+
+
+def test_the_census_counts_a_durable_checkpointers_rows(tmp_path: Path) -> None:
+    from inquest.backends import census
+
+    stores = Stores.durable(tmp_path)
+    _plant_durable(stores, "BW-CANARY-test")
+    held, total = census(["BW-CANARY-test"], saver=stores.saver).places["checkpointer entries"]
+    stores.close()
+    assert (held, total) == (2, 2)
+
+
+def test_purge_on_durable_stores_leaves_no_marker_byte(tmp_path: Path) -> None:
+    from inquest.backends import RoutingMap, census, purge
+    from inquest.canary import marker_bytes
+
+    mark = "BW-CANARY-test"
+    stores = Stores.durable(tmp_path)
+    _plant_durable(stores, mark)
+    assert sum(marker_bytes(tmp_path, [mark]).values()) > 0
+    purge(RoutingMap.load(), "brightwater", saver=stores.saver, store=stores.store,
+          base=stores.base)
+    after = census([mark], saver=stores.saver, store=stores.store)
+    left = marker_bytes(tmp_path, [mark])
+    stores.close()
+    assert after.holding() == 0
+    assert left and set(left.values()) == {0}
