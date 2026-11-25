@@ -271,4 +271,13 @@ def _keyed_actions(sink: Sink, keys: Callable[[str], str]) -> dict[str, BaseTool
         """Set the incident's status (investigating, mitigated, resolved)."""
         return act("set_incident_status", tool_call_id, {"status": status}, f"status set to {status}")
 
-    return {t.name: t for t in (post_postmortem, page_oncall, set_incident_status)}
+    # What the ledger reads off the build (inquest.resume.replay_effects_value): how
+    # the actions are keyed and, with keys from inquest.resume.action_keys, the
+    # durability mode their run passes. The model never sees a tool's metadata.
+    durable = getattr(keys, "durable", None)
+    marks = {"inquest_keyed": str(getattr(durable, "keyed", "tool_call_id")),
+             "inquest_durability": str(getattr(durable, "mode", ""))}
+    tools = (post_postmortem, page_oncall, set_incident_status)
+    for t in tools:
+        t.metadata = {**(t.metadata or {}), **marks}
+    return {t.name: t for t in tools}

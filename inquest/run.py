@@ -230,6 +230,7 @@ def run_incident(
     label = load_label(incident, tenant=tenant)
     if durable is not None:
         from inquest.canary import slug
+        from inquest.resume import action_keys
 
         if routes is None or stores is None or stores.root is None:
             raise ValueError("a durable run needs a routing map and durable stores (Stores.durable)")
@@ -345,7 +346,7 @@ def run_incident(
         middleware=[*harness, reports, *middleware],
         subagent_middleware=[*harness, *subagent_middleware],
         subagent_overrides=subagent_overrides,
-        **({"keys": durable.keys(thread_id)} if durable is not None else {}),
+        keys=action_keys(durable, thread_id) if durable is not None else None,
         **{k: v for k, v in overrides.items() if k != "authority"},
     )
     prints = fingerprint(

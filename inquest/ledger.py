@@ -15,9 +15,11 @@ between a write tool and a memory source (inquest.memory), Chapter 12 which
 agents may write the bundle, call each tool and run a command, and whether the
 policy reached every agent (inquest.authority), Chapter 13 which calls wait for
 a person, whether the gates reached every agent, what the person is shown, and what
-happens to a request nobody answers (inquest.approvals), and Chapter 14 each graph's
+happens to a request nobody answers (inquest.approvals), Chapter 14 each graph's
 step limit, what one run and one task call may spend, the run's clock and the
-request timeout, and what one stop reaches (inquest.bounds). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+request timeout, and what one stop reaches (inquest.bounds), and Chapter 15 the
+saver and the store and the files they hold, the durability mode each invoke
+passes, what keys an action, and what a resume checks (inquest.resume). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -131,6 +133,13 @@ def inspect_defaults(
         stop_reach_value,
         subagent_budget_value,
     )
+    from inquest.resume import (
+        checkpointer_value,
+        durability_value,
+        replay_effects_value,
+        resume_reconcile_value,
+        store_value,
+    )
     from inquest.delegate import (
         general_purpose_value,
         main_tools_value,
@@ -240,9 +249,18 @@ def inspect_defaults(
         Row(
             "context.checkpointer",
             "context",
-            "no checkpointer: files and messages live for one invoke",
-            _checkpointer_value(agent),
-            "create_deep_agent(checkpointer=...)",
+            "none passed; on the routed build an InMemorySaver per deployment",
+            checkpointer_value(agent),
+            "create_deep_agent(checkpointer=...); inquest.canary.Stores.durable, "
+            "checkpoints.sqlite",
+        ),
+        # Chapter 15: the store, beside the saver.
+        Row(
+            "context.store",
+            "context",
+            "no store; on the routed build an InMemoryStore that dies with the process",
+            store_value(agent),
+            "create_deep_agent(store=...); inquest.canary.Stores.durable, store.sqlite",
         ),
         Row(
             "context.read_framing",
@@ -510,6 +528,31 @@ def inspect_defaults(
             "langgraph RunControl, after_agent; inquest.bounds.RunStop, "
             "inquest.run.run_incident",
         ),
+        # Chapter 15: what survives a kill, and what a resume does again.
+        Row(
+            "own.durability",
+            "own",
+            "async: a finished task's write can be lost at a kill; Inquest passes none",
+            durability_value(agent),
+            "invoke(..., durability=...); inquest.resume.Durable, the durable arm",
+        ),
+        Row(
+            "own.replay_effects",
+            "own",
+            "a call cut after its effect runs again on resume, an approved one with the "
+            "same answer; no key",
+            replay_effects_value(agent),
+            "the action tools; inquest.tools.Sink.once, inquest.resume.Durable.keys",
+        ),
+        Row(
+            "own.resume_reconcile",
+            "own",
+            "nothing re-checks the workspace, store, container, server, budget, or stop "
+            "at a resume; no lease",
+            resume_reconcile_value(agent),
+            "inquest.resume.resume_run (inquest resume): Lease, carry, reconcile, "
+            "DurableLoop",
+        ),
     ]
 
 
@@ -635,11 +678,6 @@ def _write_value(agent: Any) -> str:
             for name, layers in tool_wrappers(agent).items()
         }
     )
-
-
-def _checkpointer_value(agent: Any) -> str:
-    saver = getattr(agent, "checkpointer", None)
-    return type(saver).__name__ if saver else "none"
 
 
 def _stop_condition(agent: Any) -> str:

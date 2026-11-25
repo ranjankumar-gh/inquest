@@ -295,8 +295,8 @@ def test_the_ledger_reads_the_five_own_rows_per_build() -> None:
     from inquest.tools import Sink
 
     rows = {r.id: r for r in inspect_defaults(_report_model(), _bounds_build(_report_model()))}
-    assert len(rows) == 40
-    assert sum(i not in MODEL_ROWS for i in rows) == 35
+    assert len(rows) == 44
+    assert sum(i not in MODEL_ROWS for i in rows) == 39
     for row_id in OWN_ROWS:
         assert rows[row_id].decision == "own" and row_id not in MODEL_ROWS
     assert rows["own.recursion_limit"].value.startswith("main's limit derived as 420")
@@ -305,7 +305,9 @@ def test_the_ledger_reads_the_five_own_rows_per_build() -> None:
     plain = build_inquest(_report_model(), load_bundle("INC-001"), Sink(Path(tempfile.mkdtemp())))
     values = {r.id: r.value for r in inspect_defaults(_report_model(), plain)}
     assert [values[i] for i in OWN_ROWS] == ["9,999", "none", "none", "none", "none"]
-    assert list(rows)[-5:] == list(OWN_ROWS)
+    ids = list(rows)
+    start = ids.index(OWN_ROWS[0])
+    assert ids[start:start + 5] == list(OWN_ROWS)
 
 
 def test_the_bounds_arm_moves_ledger_harness_from_approval() -> None:
@@ -321,8 +323,8 @@ def test_the_committed_ledger_has_the_five_own_rows_decided() -> None:
 
     root = Path(__file__).parents[1]
     rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
-    assert len(rows) == 40
-    assert sum(i not in MODEL_ROWS for i in rows) == 35
+    assert len(rows) == 44
+    assert sum(i not in MODEL_ROWS for i in rows) == 39
     assert sum(i in MODEL_ROWS for i in rows) == 5
     verdicts = ("tune", "override", "override", "override", "override")
     for row_id, rule, verdict in zip(OWN_ROWS, ("R2", "R3", "R4", "R5", "R6"), verdicts):

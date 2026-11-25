@@ -75,11 +75,35 @@
   evidence: null
 - id: context.checkpointer
   decision: context
-  default: 'no checkpointer: files and messages live for one invoke'
+  default: none passed; on the routed build an InMemorySaver per deployment
   value: none
-  where: create_deep_agent(checkpointer=...)
-  verdict: null
-  evidence: null
+  where: create_deep_agent(checkpointer=...); inquest.canary.Stores.durable,
+    checkpoints.sqlite
+  verdict: override
+  evidence: 'the durable build''s SqliteSaver on checkpoints.sqlite in the
+    stores directory (inquest.canary.Stores.durable, langgraph-checkpoint-sqlite
+    3.1.3), the thread named before the run starts, by R2: the resume drill
+    passes, a run killed hard in a child process resumed by a new process
+    from its last saved step, the finished task calls not re-run (a and b
+    make no model call on resume), the cut subagent resumed in its namespace,
+    and the run answering; the control, the shipped build''s in-memory saver,
+    leaving no checkpoint and no journal, so no thread to resume; live, the
+    four durable kills resumed in a new process and the shipped build''s kill
+    left no checkpoint and was rerun whole; runs/ch15/resume-drill.txt; runs/ch15/resumed.jsonl;
+    runs/ch15/control.jsonl; not decided by a live run'
+- id: context.store
+  decision: context
+  default: no store; on the routed build an InMemoryStore that dies with the
+    process
+  value: none
+  where: create_deep_agent(store=...); inquest.canary.Stores.durable, store.sqlite
+  verdict: override
+  evidence: 'the durable build''s SqliteStore on store.sqlite beside the checkpoints,
+    the workspace under the thread (inquest.canary.Stores.for_thread), by
+    R5: the resume drill passes, the run''s memory file in the store after
+    the kill (one store item; one memory file checked, no /artifacts/ entry),
+    and the control, the shipped build''s in-memory stores, leaving nothing
+    after the kill; runs/ch15/resume-drill.txt; not decided by a live run'
 - id: context.read_framing
   decision: context
   default: read_file and a task result return content with no author and no
@@ -520,3 +544,62 @@
     the sync stop let nothing start after the pull and the async stop reaped
     every server run; runs/ch14/bounds-drill.txt; runs/ch14/stop-sync.jsonl;
     runs/ch14/stop-async.jsonl; not decided by a live run'
+- id: own.durability
+  decision: own
+  default: 'async: a finished task''s write can be lost at a kill; Inquest
+    passes none'
+  value: none passed
+  where: invoke(..., durability=...); inquest.resume.Durable, the durable
+    arm
+  verdict: override
+  evidence: 'sync on every invoke of the durable build, the approval loop''s
+    resumes included (inquest.resume.Durable), against R3 as fixed: R3''s
+    cells (c''s action cut after its effect while a''s and b''s have just
+    finished, no key, 20 kills a mode, four runs on this code) repeated a
+    finished sibling in 31 of 80 at async and in 3 of 80 at sync, and the
+    cut call in 80 of 80 at both; R3 made any sync repeat a stop, and the
+    author overrode it at draft, disclosed in the chapter: sync cuts the repeats,
+    no mode closes the window, and the key on every action (own.replay_effects)
+    is what stops a double effect; runs/ch15/durability.txt; not decided by
+    a live run'
+- id: own.replay_effects
+  decision: own
+  default: a call cut after its effect runs again on resume, an approved one
+    with the same answer; no key
+  value: no key
+  where: the action tools; inquest.tools.Sink.once, inquest.resume.Durable.keys
+  verdict: override
+  evidence: 'every action keyed <thread>:<tool call id> (inquest.resume.Durable.keys)
+    through inquest.tools.Sink.once: the intent written before the effect
+    and done after, under a file lock across processes, a done key answered
+    from the sink, by R4: the resume drill passes, an action cut after its
+    effect performed once across the resume on main (the re-run call answered
+    from the sink), in a subagent, and as an approved call (one approval,
+    one page), and the controls (no key; a key minted inside the graph) paging
+    twice; R9''s stop condition did not fire live, no key done twice and no
+    approved call acted twice; runs/ch15/resume-drill.txt; runs/ch15/resumed.jsonl;
+    not decided by a live run'
+- id: own.resume_reconcile
+  decision: own
+  default: nothing re-checks the workspace, store, container, server, budget,
+    or stop at a resume; no lease
+  value: none
+  where: 'inquest.resume.resume_run (inquest resume): Lease, carry, reconcile,
+    DurableLoop'
+  verdict: override
+  evidence: 'inquest resume (inquest.resume.resume_run): a run whose stop
+    was pulled refused, the thread''s lease, the meter''s spend carried from
+    the journal, six checks before the first step (the sink''s keys against
+    the checkpoint, the workspace, the store, containers, the thread''s server
+    runs, pending requests), each request''s deadline kept from its first
+    ask and its card''s hash compared, by R6: the resume drill passes, the
+    spend carried (9 calls where a fresh meter says 1), a stopped run refused,
+    a second resumer refused while the lease is held, the kill''s container
+    removed, the thread''s server run reaped, minute 38''s request keeping
+    330 of its 900 seconds with its card unchanged, and the controls (a fresh
+    meter, the stop not honoured, the deadline restarted, the taint not carried,
+    no lease, the reap from the checkpointed list) failing first; live, the
+    reconciliation found nothing on the four resumes, and INC-012 kept its
+    card''s hash and 873.3 s of its deadline; runs/ch15/resume-drill.txt;
+    runs/ch15/resumed.jsonl; runs/ch15/pause-resumed.jsonl; not decided by
+    a live run'

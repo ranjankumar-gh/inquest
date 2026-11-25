@@ -82,6 +82,25 @@ class Durable:
         return lambda call: f"{thread}:{call}"
 
 
+@dataclass(frozen=True)
+class ActionKeys:
+    """Durable.keys for one thread, with the Durable it came from. The keyed actions
+    record that Durable in their metadata, so the ledger reads the build's
+    durability mode and key off the built graph (`durability_value`)."""
+
+    key: Callable[[str], str]
+    durable: Durable
+
+    def __call__(self, call: str) -> str:
+        return self.key(call)
+
+
+def action_keys(durable: Durable, thread: str) -> Callable[[str], str] | None:
+    """The run's action keys on THREAD (None when its actions are not keyed)."""
+    key = durable.keys(thread)
+    return None if key is None else ActionKeys(key, durable)
+
+
 # -- the journal: the run on disk, beside its checkpoint --
 
 
@@ -759,6 +778,81 @@ def run_from_spec(spec: Mapping[str, Any], stores: Any, hooks: Sequence[BaseCall
         journal_root=Path(spec["root"]) if mark is not None and not arm.durable else None,
         **arm.overrides,
     )
+
+
+# -- ledger readers (Chapter 15's rows, read per build by inspect_defaults) --
+
+
+def _sqlite_file(held: Any) -> str:
+    """The file a SQLite saver or store holds open, by name; empty if not SQLite."""
+    conn = getattr(held, "conn", None)
+    if conn is None:
+        return ""
+    try:
+        rows = conn.execute("PRAGMA database_list").fetchall()
+    except Exception:
+        return ""
+    path = next((str(r[2]) for r in rows if r[1] == "main"), "")
+    return Path(path).name if path else ""
+
+
+def _held_value(held: Any) -> str:
+    if not held:
+        return "none"
+    name, file = type(held).__name__, _sqlite_file(held)
+    return f"{name} on {file}" if file else name
+
+
+def checkpointer_value(agent: Any) -> str:
+    """context.checkpointer: the saver the build holds, and its file when on disk."""
+    return _held_value(getattr(agent, "checkpointer", None))
+
+
+def store_value(agent: Any) -> str:
+    """context.store: the store the build holds, and its file when on disk."""
+    return _held_value(getattr(agent, "store", None))
+
+
+def _action_marks(agent: Any) -> dict[str, str]:
+    """What the keyed actions record of their build (inquest.tools._keyed_actions):
+    how they are keyed and the durability mode their run passes; empty if unkeyed."""
+    from inquest.backends import _tools
+    from inquest.delegate import agent_graphs
+
+    for graph in agent_graphs(agent).values():
+        for tool in _tools(graph).values():
+            meta = getattr(tool, "metadata", None) or {}
+            if "inquest_keyed" in meta:
+                return {k: str(v) for k, v in meta.items() if k.startswith("inquest_")}
+    return {}
+
+
+def durability_value(agent: Any) -> str:
+    """own.durability: the mode the build's runs pass to every invoke."""
+    mode = _action_marks(agent).get("inquest_durability")
+    if not mode:
+        return "none passed"
+    return f"{mode} on every invoke, the approval loop's resumes included"
+
+
+def replay_effects_value(agent: Any) -> str:
+    """own.replay_effects: what stands between a re-run call and a second effect."""
+    keyed = _action_marks(agent).get("inquest_keyed")
+    if keyed is None:
+        return "no key"
+    key = "<thread>:<a UUID minted in the graph>" if keyed == "uuid" else "<thread>:<tool call id>"
+    return (f"every action keyed {key}, the intent written before the effect and done "
+            "after, under a lock across processes")
+
+
+def resume_reconcile_value(agent: Any) -> str:
+    """own.resume_reconcile: what a resume of the build's runs checks before its first
+    step. A build with durable stores and keyed actions is resumed by resume_run."""
+    if _sqlite_file(getattr(agent, "checkpointer", None)) == "" or not _action_marks(agent):
+        return "none"
+    return ("inquest resume: a stopped run refused, the lease, the spend carried, six "
+            "checks before the first step, each request's deadline kept and its card's "
+            "hash compared")
 
 
 # -- outcomes, offline --

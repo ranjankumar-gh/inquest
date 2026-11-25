@@ -1,0 +1,270 @@
+arm defaults
+  arm: defaults
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 439cdde43426
+  ledger_model: bf87683eb891
+  middleware: 
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm completion-check
+  arm: completion-check
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 439cdde43426
+  ledger_model: bf87683eb891
+  middleware: 
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm verify-before-stop
+  arm: verify-before-stop
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 439cdde43426
+  ledger_model: bf87683eb891
+  middleware: 
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm context-budget
+  arm: context-budget
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 439cdde43426
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm summarize-early
+  arm: summarize-early
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 439cdde43426
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm backend-routes
+  arm: backend-routes
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: e99e89504b3b
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm workspace-provenance
+  arm: workspace-provenance
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 1bea2be9afac
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm quarantine
+  arm: quarantine
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 38785f0a07b3
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,QuarantineMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:QuarantineMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm todo-list
+  arm: todo-list
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 1f7b3c0e2a7c
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,TodoListMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:9186756a4482
+arm plan-validator
+  arm: plan-validator
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 74fe35ca799c
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,TodoListMiddleware,PlanValidatorMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:b48b313f1c04
+arm scoped-main
+  arm: scoped-main
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 8682bbdd87c5
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,main_tools=scoped,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm inline
+  arm: inline
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 9c0e3803d7ee
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,delegate=False,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:e802448697d2
+arm delegate-verdicts
+  arm: delegate-verdicts
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 70523208143b
+  ledger_model: bf87683eb891
+  middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:dd2c9fba4454
+arm skills
+  arm: skills
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 26455ef92f04
+  ledger_model: bf87683eb891
+  middleware: SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,skills=lock:5f10d7aed1b3,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:849560db19e4
+arm memory
+  arm: memory
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: a780199de1e7
+  ledger_model: bf87683eb891
+  middleware: MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,memory=lock:b201a61c1b78,skills=lock:5f10d7aed1b3,store=InMemoryStore
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:fe76b3387c02
+arm authority
+  arm: authority
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: ad29e97d8813
+  ledger_model: bf87683eb891
+  middleware: ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,authority=policy:a866f05fec24,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=InMemoryStore,deploy-historian.permissions=list,log-analyst.permissions=list,metrics-reader.permissions=list
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:eb01e243de4f
+arm approval
+  arm: approval
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: f6d172fe693a
+  ledger_model: bf87683eb891
+  middleware: ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,interrupt_on=gates:page_oncall,post_postmortem,set_incident_status,main_prompt=prompt:c50a977831fb,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=InMemoryStore,deploy-historian.interrupt_on=gates:none,deploy-historian.permissions=list,log-analyst.interrupt_on=gates:none,log-analyst.permissions=list,metrics-reader.interrupt_on=gates:none,metrics-reader.permissions=list
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: 85bf8a483f6c
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:ce4135c39749
+arm bounds
+  arm: bounds
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 6e8c18e37970
+  ledger_model: bf87683eb891
+  middleware: TaskBudget,ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,bounds=bounds:5cc9ea036e83,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,interrupt_on=gates:page_oncall,post_postmortem,set_incident_status,main_prompt=prompt:c50a977831fb,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=InMemoryStore,deploy-historian.interrupt_on=gates:none,deploy-historian.permissions=list,log-analyst.interrupt_on=gates:none,log-analyst.permissions=list,metrics-reader.interrupt_on=gates:none,metrics-reader.permissions=list
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: 85bf8a483f6c
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:ce4135c39749

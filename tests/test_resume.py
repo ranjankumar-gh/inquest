@@ -257,3 +257,73 @@ def test_purge_on_durable_stores_leaves_no_marker_byte(tmp_path: Path) -> None:
     stores.close()
     assert after.holding() == 0
     assert left and set(left.values()) == {0}
+
+
+# -- the ledger's rows (Chapter 15's own and context rows, read per build) --
+
+CH15_ROWS = ("own.durability", "own.replay_effects", "own.resume_reconcile")
+
+
+def _ledger_build(tmp_path: Path, durable: Durable | None = None, stores: Any = None) -> Any:
+    from inquest.agent import build_inquest
+    from inquest.fixtures import load_bundle
+    from inquest.skills_drill import _model
+
+    extra: dict[str, Any] = {}
+    if stores is not None:
+        extra = {"checkpointer": stores.saver, "store": stores.store}
+    if durable is not None:
+        from inquest.resume import action_keys
+
+        extra["keys"] = action_keys(durable, "halyard:INC-001:ledger")
+    return build_inquest(_model(), load_bundle("INC-001"), Sink(tmp_path / "sink"), **extra)
+
+
+def _values(agent: Any) -> dict[str, str]:
+    from inquest.ledger import inspect_defaults
+    from inquest.skills_drill import _model
+
+    return {r.id: r.value for r in inspect_defaults(_model(), agent)}
+
+
+def test_the_ledger_reads_the_five_rows_per_build(tmp_path: Path) -> None:
+    plain = _values(_ledger_build(tmp_path / "plain"))
+    assert len(plain) == 44
+    assert [plain[i] for i in ("context.checkpointer", "context.store", *CH15_ROWS)] == [
+        "none", "none", "none passed", "no key", "none"]
+    routed = _values(_ledger_build(tmp_path / "routed", stores=Stores.memory()))
+    assert (routed["context.checkpointer"], routed["context.store"]) == ("InMemorySaver", "InMemoryStore")
+    assert routed["own.resume_reconcile"] == "none"
+    stores = Stores.durable(tmp_path / "stores").for_thread("halyard:INC-001:ledger")
+    durable = _values(_ledger_build(tmp_path / "durable", Durable(), stores))
+    assert durable["context.checkpointer"] == "SqliteSaver on checkpoints.sqlite"
+    assert durable["context.store"] == "SqliteStore on store.sqlite"
+    assert durable["own.durability"] == "sync on every invoke, the approval loop's resumes included"
+    assert durable["own.replay_effects"].startswith("every action keyed <thread>:<tool call id>")
+    assert durable["own.resume_reconcile"].startswith("inquest resume: a stopped run refused")
+    # The drill's control key is read as what it is, not as the shipped key.
+    minted = _values(_ledger_build(tmp_path / "minted", Durable(keyed="uuid"), stores))
+    assert "a UUID minted in the graph" in minted["own.replay_effects"]
+
+
+def test_the_committed_ledger_has_the_five_rows_decided() -> None:
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+
+    root = Path(__file__).parents[1]
+    rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
+    assert len(rows) == 44
+    assert sum(i not in MODEL_ROWS for i in rows) == 39
+    decided = ("context.checkpointer", "context.store", *CH15_ROWS)
+    for row_id, rule in zip(decided, ("R2", "R5", "R3", "R4", "R6")):
+        row = rows[row_id]
+        assert row["verdict"] == "override" and row_id not in MODEL_ROWS, row_id
+        assert rule in row["evidence"], row_id
+        assert row["evidence"].endswith("not decided by a live run"), row_id
+        assert not row.get("stale"), row_id
+    assert "against R3 as fixed" in rows["own.durability"]["evidence"]
+    assert [rows[i]["value"] for i in decided] == ["none", "none", "none passed", "no key", "none"]
+    ids = list(rows)
+    assert ids[ids.index("context.checkpointer") + 1] == "context.store"
+    assert tuple(ids[-3:]) == CH15_ROWS

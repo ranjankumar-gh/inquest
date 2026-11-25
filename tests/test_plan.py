@@ -468,7 +468,7 @@ def test_the_ledger_reads_what_checks_a_todo_list_per_agent(tmp_path: Path) -> N
 
     model = scripted(_report())
     rows = {r.id: r for r in inspect_defaults(model, _built(tmp_path))}
-    assert len(rows) == 40 and "plan.todo_validation" not in MODEL_ROWS
+    assert len(rows) == 44 and "plan.todo_validation" not in MODEL_ROWS
     row = rows["plan.todo_validation"]
     assert row.value == "no write_todos on all 5 agents"
     assert row.default == (
@@ -494,7 +494,7 @@ def test_the_committed_ledger_has_both_plan_rows_decided() -> None:
         r["id"]: r
         for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
     }
-    assert len(rows) == 40
+    assert len(rows) == 44
     assert rows["plan.todo_list"]["value"] == "off"
     assert rows["plan.todo_list"]["verdict"] == "keep"
     assert rows["plan.todo_validation"]["value"] == "no write_todos on all 5 agents"

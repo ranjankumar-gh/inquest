@@ -198,7 +198,7 @@ def test_the_ledger_gains_three_context_rows() -> None:
     # remember.skills_loading and remember.skills_integrity; Chapter 11
     # remember.memory_loading and remember.memory_writes; Chapter 12
     # act.policy_reach.
-    assert len(rows) == 40
+    assert len(rows) == 44
     assert rows["context.read_page"] == "100 lines; clipped at 80,000 characters"
     assert rows["context.summarization_keep"].startswith("100,000 tokens")
     assert rows["context.overflow_fallback"].startswith("on")
