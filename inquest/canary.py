@@ -65,11 +65,55 @@ class Stores:
     saver: Any
     store: BaseStore
     base: Path
+    # Chapter 15: the directory a durable deployment keeps everything in; None in memory.
+    root: Path | None = None
 
     @classmethod
     def memory(cls, base: Path | None = None) -> "Stores":
         return cls(InMemorySaver(), InMemoryStore(),
                    base or Path(tempfile.mkdtemp(prefix="inquest-tenants-")))
+
+    @classmethod
+    def durable(cls, root: Path) -> "Stores":
+        """Chapter 15: the same three stores, on disk under ROOT, so a process that
+        starts later finds what a killed one wrote: the checkpoints in
+        checkpoints.sqlite, the store in store.sqlite, the disk routes under
+        workspace/, a directory per thread (`for_thread`)."""
+        import sqlite3
+
+        from langgraph.checkpoint.sqlite import SqliteSaver
+        from langgraph.store.sqlite import SqliteStore
+
+        root.mkdir(parents=True, exist_ok=True)
+        # Both classes hold a lock around their connection, so one connection may
+        # serve the subagents' threads.
+        saver = SqliteSaver(sqlite3.connect(root / "checkpoints.sqlite", check_same_thread=False))
+        saver.setup()
+        store = SqliteStore(sqlite3.connect(root / "store.sqlite", check_same_thread=False,
+                                            isolation_level=None))
+        store.setup()
+        return cls(saver, store, root / "workspace", root)
+
+    def for_thread(self, thread_id: str) -> "Stores":
+        """Chapter 15: a durable deployment's stores with the disk base of one thread,
+        so a resumed process finds the files under a name it can work out. In memory,
+        the stores as they are."""
+        if self.root is None:
+            return self
+        return replace(self, base=self.base / slug(thread_id))
+
+    def close(self) -> None:
+        """Chapter 15: close a durable deployment's connections (a test's tidy-up)."""
+        for held in (self.saver, self.store):
+            conn = getattr(held, "conn", None)
+            if conn is not None and self.root is not None:
+                conn.close()
+
+
+def slug(thread_id: str) -> str:
+    """A thread id as a file or container name: `halyard:INC-018:ab12` ->
+    `halyard-INC-018-ab12`."""
+    return "".join(c if c.isalnum() or c in "-_." else "-" for c in thread_id)
 
 
 class ToolOutputs(BaseCallbackHandler):

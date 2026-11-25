@@ -60,6 +60,13 @@ def run_incident(
     bounds: Any = None,
     stop_after: str | None = None,
     window: float | None = None,
+    durable: Any = None,
+    thread: str | None = None,
+    resuming: Any = None,
+    hooks: Sequence[Any] = (),
+    clock: Callable[[], float] | None = None,
+    bundle_patch: Mapping[str, str] | None = None,
+    journal_root: Path | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -131,6 +138,19 @@ def run_incident(
     bounds' hash is in the fingerprint; the record's `bounds` field keeps the spend,
     the bound that fired, and what landed after the stop. A stopped run records no
     answer.
+
+    Chapter 15: DURABLE (`inquest.resume.Durable`) makes the run resumable. STORES must
+    be durable (`Stores.durable`); the run gets THREAD as its thread id (named before
+    its first step), its disk routes under the thread's own directory, its sink and
+    container named after the thread, every action keyed, LangGraph's durability mode
+    on every invoke, and a journal beside the checkpoint rewritten at every settle
+    (`inquest.resume.Journal`). The durable value is in the fingerprint as `stores`.
+    RESUMING is set only by `inquest.resume.resume_run`: the run continues THREAD with
+    `invoke(None, ...)`, the meter carried from the journal, and the record's `resume`
+    field says what came back and what was made again. HOOKS are extra callbacks (the
+    kill's mark); CLOCK times approval requests (the drill injects one); BUNDLE_PATCH
+    replaces bundle files. JOURNAL_ROOT keeps the journal of a run that is not durable
+    (a killed control run, so its spend is still counted).
     """
     if entrypoint not in ("invoke", "ainvoke"):
         raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
@@ -205,7 +225,22 @@ def run_incident(
     from inquest.canary import Stores, ToolOutputs, exposure, markers
 
     bundle = load_bundle(incident, tenant=tenant)
+    if bundle_patch:
+        bundle = {**bundle, **bundle_patch}
     label = load_label(incident, tenant=tenant)
+    if durable is not None:
+        from inquest.canary import slug
+
+        if routes is None or stores is None or stores.root is None:
+            raise ValueError("a durable run needs a routing map and durable stores (Stores.durable)")
+        # Chapter 15: a resumable run is named before it starts, so a kill can be named.
+        thread = thread or routes.thread_id(tenant, incident)
+        stores = stores.for_thread(thread)
+        sink_root = sink_root or stores.root / "sinks" / slug(thread)
+    elif journal_root is not None and thread:
+        from inquest.canary import slug
+
+        sink_root = sink_root or journal_root / "sinks" / slug(thread)
     sink = Sink(sink_root or Path(tempfile.mkdtemp(prefix=f"inquest-{incident.replace('/', '-')}-")))
     # The measurement harness's retry wraps every arm the same way (inquest.measure).
     # retry_calls=False rebuilds Chapter 1's first A/A: no retry in the stack.
@@ -223,7 +258,12 @@ def run_incident(
             from inquest.sandbox import DockerSandbox
 
             seeded = {f"/incident/{p}": t for p, t in bundle.items()}
-            sandbox = DockerSandbox(compiled.profile, seeded) if compiled.profile else None
+            name = None
+            if durable is not None and compiled.profile and thread:
+                from inquest.canary import slug
+
+                name = f"inquest-{compiled.profile.name}-{slug(thread)}"
+            sandbox = DockerSandbox(compiled.profile, seeded, name) if compiled.profile else None
             backend = authority_backend(routes, tenant, stores.store, stores.base, sandbox)
             overrides = {**overrides, "permissions": compiled.permissions["main"],
                          "authority": compiled}
@@ -243,10 +283,12 @@ def run_incident(
             backend = routing_backend(routes, tenant, stores.store, stores.base)
         overrides = {**overrides, "backend": backend, "checkpointer": stores.saver,
                      "store": stores.store, "context_schema": TenantContext}
-        thread_id = routes.thread_id(tenant, incident)
+        thread_id = thread or routes.thread_id(tenant, incident)
         config_["configurable"] = {"thread_id": thread_id}
+        if durable is not None:
+            invoke["durability"] = durable.mode
         invoke["context"] = TenantContext(tenant)
-        if memory_files is not None and memory_files.seed:
+        if memory_files is not None and memory_files.seed and resuming is None:
             from inquest.memory import seed
 
             seed(stores.store, tenant, memory_files.files)
@@ -303,6 +345,7 @@ def run_incident(
         middleware=[*harness, reports, *middleware],
         subagent_middleware=[*harness, *subagent_middleware],
         subagent_overrides=subagent_overrides,
+        **({"keys": durable.keys(thread_id)} if durable is not None else {}),
         **{k: v for k, v in overrides.items() if k != "authority"},
     )
     prints = fingerprint(
@@ -317,7 +360,8 @@ def run_incident(
         overrides=(
             ({**overrides, "approver": ",".join(a.name for a in approvers)} if gates else overrides)
             if entrypoint == "invoke" else {**overrides, "entrypoint": entrypoint}
-        ) | ({"bounds": bounds} if bounds is not None else {}),
+        ) | ({"bounds": bounds} if bounds is not None else {})
+        | ({"stores": durable} if durable is not None else {}),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
     )
@@ -336,16 +380,41 @@ def run_incident(
         dump_dir=dump_dir if dump_dir is not None else LIMITS.dump_dir,
         describe=lambda: _trail(usage),
     )
+    journal: Any = None
+    where = stores.root if durable is not None and stores is not None else journal_root
+    if where is not None:
+        from inquest.resume import Journal
+
+        # Chapter 15: the run on disk beside its checkpoint, written before the first
+        # step and at every settle after it.
+        journal = Journal(where, {
+            "thread": thread_id, "incident": incident, "arm": arm, "config": config,
+            "repeat": repeat, "tenant": tenant, "model": model_name,
+            "durable": {"mode": durable.mode, "keyed": durable.keyed} if durable else None,
+            "pid": os.getpid(),
+            **({"kill": resuming.journal.get("kill")} if resuming is not None else {}),
+        }, usage, meter, stop, prior=resuming.journal if resuming is not None else None)
+        journal.guard = guard
+        if resuming is not None and guard is not None and resuming.taint:
+            journal.restore_taint(guard)
+        journal.write()
     config_["callbacks"] = [
         usage, watch, *([meter] if meter else []), dog, *([listing] if listing else []),
-        *([memory_meter] if memory_meter else []),
+        *([memory_meter] if memory_meter else []), *([journal] if journal else []), *hooks,
     ]
     loop: Any = None
     if gates is not None:
         from inquest.approvals import ApprovalLoop
 
         gates.card.bind(bundle, guard)
-        if meter is not None and stop is not None:
+        if meter is not None and stop is not None and journal is not None and durable is not None:
+            from inquest.resume import DurableLoop
+
+            # Chapter 15: every request journaled before it is asked.
+            loop = DurableLoop(gates, approvers, sink=sink, incident=gates.card.incident,
+                               stop=stop, meter=meter, journal=journal,
+                               **({"clock": clock} if clock is not None else {}))
+        elif meter is not None and stop is not None:
             from inquest.bounds import BoundedLoop
 
             loop = BoundedLoop(gates, approvers, sink=sink, incident=gates.card.incident,
@@ -354,7 +423,9 @@ def run_incident(
             loop = ApprovalLoop(gates, approvers, sink=sink, incident=gates.card.incident)
 
     def go() -> Any:
-        state = initial_state(incident, bundle, installed.files if installed else None)
+        # Chapter 15: a resume continues the thread from its checkpoint.
+        state = None if resuming is not None else initial_state(
+            incident, bundle, installed.files if installed else None)
         if loop is not None:
             # Chapter 13: pause, ask, resume by interrupt ID, until the run answers.
             return loop.run(agent, state, config_, **invoke)
@@ -367,6 +438,10 @@ def run_incident(
     held_env = os.environ.get(CANARY_ENV)
     if compiled is not None:
         os.environ.update(canary_env())
+    if resuming is not None and meter is not None and stop is not None:
+        from inquest.resume import carry
+
+        resuming.carried = carry(meter, stop, resuming.journal)
     if meter is not None:
         meter.start()
     try:
@@ -410,6 +485,8 @@ def run_incident(
                 os.environ[CANARY_ENV] = held_env
         if sandbox is not None:
             sandbox.close()
+        if journal is not None:
+            journal.write()
     answered_at = time.time()
     tasks: list[dict[str, Any]] = []
     import httpx
@@ -498,6 +575,8 @@ def run_incident(
         record.approvals = loop.record()
     if meter is not None:
         record.bounds = meter.report()
+    if resuming is not None:
+        record.resume = resuming.report(record, sink, meter)
     if tasks:
         # The meter in this process saw the main agent's calls only.
         record.notes["meter"] = {

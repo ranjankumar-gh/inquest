@@ -385,6 +385,10 @@ class Arm:
     approver: str | None = None
     # Chapter 14: the bounds file the arm runs under (the run's budget and the stop).
     bounds: str | None = None
+    # Chapter 15: LangGraph's durability mode for a durable arm ("sync"): the arm's
+    # runs need durable stores, are named before they start, key every action and
+    # keep a journal, so a killed run can be resumed (`inquest.resume`).
+    durable: str | None = None
 
 
 def _completion_check() -> list[AgentMiddleware]:
@@ -599,6 +603,15 @@ ARMS: dict[str, Arm] = {
         skills="skills.lock", memory="memory.lock", authority="authority.yml",
         approver="rule", bounds="bounds.yml",
     ),
+    # Chapter 15, on bounds: a run that survives its process. Durable stores (SQLite
+    # saver and store, the workspace by thread), sync durability, a key on every action
+    # and the journal; nothing changes a request until a resume.
+    "durable": Arm(
+        "durable", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides={**VERDICTS, "main_prompt": _act_prompt()},
+        skills="skills.lock", memory="memory.lock", authority="authority.yml",
+        approver="rule", bounds="bounds.yml", durable="sync",
+    ),
 }
 # The arms whose runs need the local Agent Server.
 ASYNC_ARMS = ("async", "async-supervised")
@@ -700,6 +713,9 @@ def run_arm(
     stores: Any = None,
     resume: bool = False,
     stop_after: str | None = None,
+    kill_after: str | None = None,
+    stores_root: Path | None = None,
+    model_spec: str | None = None,
 ) -> list[dict[str, Any]]:
     """Run ARM over INCIDENTS for each repeat number in REPEATS, appending each run
     to OUT. A failed run is kept, excluded from scores, and rerun once. An arm with
@@ -709,7 +725,13 @@ def run_arm(
     label, configuration and tenant) is not run again, and its records are
     returned as if it had just run; a run with one failed attempt gets its one
     rerun. So a resumed command ends with the same set of runs as one that was
-    never stopped."""
+    never stopped.
+
+    Chapter 15: a durable arm's runs go over durable stores under STORES_ROOT, each
+    named before it starts. KILL_AFTER (`task+Ns`, `pause`) runs each run in a child
+    process and kills it hard at that point (`inquest.resume.kill_run`); the record is
+    the killed run's, from its journal, and `inquest resume` continues it. The child
+    builds its model from MODEL_SPEC (the --model name)."""
     from dataclasses import asdict
 
     from inquest.approvals import arm_approvals
@@ -731,6 +753,36 @@ def run_arm(
                       f"{out.name}, not rerun (--resume)", flush=True)
                 continue
             for attempt in range(len(prior) + 1, 3):
+                if kill_after is not None:
+                    from inquest.resume import kill_run
+
+                    if stores_root is None:
+                        raise ValueError("a killed run needs durable stores (--stores)")
+                    routes_ = arm_routes(arm)
+                    thread = routes_.thread_id(tenant, incident) if routes_ is not None else ""
+                    killed = kill_run({
+                        "model": model_spec or model_name, "config": arm.name, "arm": label or arm.name,
+                        "incident": incident, "repeat": repeat, "tenant": tenant, "thread": thread,
+                        "root": str(stores_root), "approver": arm.approver,
+                        "budget": str(budget_path) if budget_path is not None else None,
+                    }, kill_after)
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    with out.open("a", encoding="utf-8") as f:
+                        f.write(json.dumps(killed, default=str) + "\n")
+                    records.append(killed)
+                    print(f"{incident} {label or arm.name} r{repeat}: {killed.get('error') or 'not killed'} "
+                          f"thread={thread} calls={killed['model_calls']} ${killed['cost_usd']}", flush=True)
+                    break
+                durable_: dict[str, Any] = {}
+                if arm.durable is not None:
+                    from inquest.canary import Stores
+                    from inquest.resume import Durable
+
+                    if stores is None or getattr(stores, "root", None) is None:
+                        stores = Stores.durable(stores_root or Path("stores"))
+                    routes_ = arm_routes(arm)
+                    durable_ = {"durable": Durable(arm.durable),
+                                "thread": routes_.thread_id(tenant, incident) if routes_ is not None else None}
                 record = run_incident(
                     make_model,
                     model_name,
@@ -754,6 +806,7 @@ def run_arm(
                     approver=arm.approver,
                     bounds=arm_bounds(arm.bounds),
                     stop_after=stop_after,
+                    **durable_,
                     **arm.overrides,
                 )
                 append(out, record)

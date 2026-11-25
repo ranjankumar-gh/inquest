@@ -10,6 +10,7 @@ requires-python = ">=3.11"
 dependencies = [
     "deepagents==0.7.37",
     "langchain-ollama==1.1.0",
+    "langgraph-checkpoint-sqlite==3.1.3",
     "pyyaml>=6.0",
 ]
 

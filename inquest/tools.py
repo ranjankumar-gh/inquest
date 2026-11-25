@@ -7,14 +7,17 @@ which is what lets Chapter 15 count whether a resumed run acted twice.
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
 import json
+import os
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Annotated, Any, Callable, Iterator, Mapping
 
-from langchain_core.tools import BaseTool, tool
+from langchain_core.tools import BaseTool, InjectedToolCallId, tool
 
 
 def _parse(ts: str) -> datetime:
@@ -88,16 +91,76 @@ def _opened_at(bundle: Mapping[str, str]) -> str:
     raise ValueError("bundle has no incident.yml with opened_at")
 
 
+@contextlib.contextmanager
+def file_lock(path: Path) -> Iterator[None]:
+    """Chapter 15: an exclusive lock across processes on PATH's sidecar `.lock` file,
+    waited for. An append is not atomic between processes on Windows, so two resumers
+    writing one file could interleave their lines; every sink write, and every read and
+    check of the key log, takes this lock."""
+    lock = path.with_name(path.name + ".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a+b") as f:
+        if os.fstat(f.fileno()).st_size == 0:
+            f.write(b"L")
+            f.flush()
+        f.seek(0)
+        if sys.platform == "win32":
+            import msvcrt
+
+            while True:
+                try:
+                    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:  # LK_LOCK gives up after ten tries; keep waiting
+                    continue
+        else:
+            import fcntl
+
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            f.seek(0)
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
+
+def append_line(path: Path, line: str, *, locked: bool = False) -> None:
+    """Chapter 15: one whole line appended under the file's lock (LOCKED: the caller
+    holds it), flushed to disk."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with contextlib.nullcontext() if locked else file_lock(path), path.open("a", encoding="utf-8") as f:
+        f.write(line + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+# Chapter 15: the key log sits in a directory of its own, so `counts` still counts
+# effects only.
+KEYS = Path("keys") / "keys.jsonl"
+UNKNOWN = ("{action} was started before a restart and its result is unknown; check whether it "
+           "took effect before acting again")
+
+
 class Sink:
     """Where actions land: one JSONL file per action, under a run's own directory."""
 
     def __init__(self, root: Path) -> None:
         self.root = root
         root.mkdir(parents=True, exist_ok=True)
+        # Chapter 15: keys answered from the sink, and keys found cut mid-effect.
+        self.repeats: list[str] = []
+        self.unknown: list[str] = []
 
     def append(self, action: str, payload: dict[str, Any]) -> None:
-        with (self.root / f"{action}.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps(payload) + "\n")
+        # Chapter 15: under a lock across processes, so two writers never interleave.
+        append_line(self.root / f"{action}.jsonl", json.dumps(payload))
 
     def counts(self) -> dict[str, int]:
         return {p.stem: sum(1 for _ in p.open(encoding="utf-8")) for p in sorted(self.root.glob("*.jsonl"))}
@@ -107,9 +170,58 @@ class Sink:
         return {p.stem: [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
                 for p in sorted(self.root.glob("*.jsonl"))}
 
+    # -- Chapter 15: a key on every action --
 
-def action_tools(sink: Sink) -> dict[str, BaseTool]:
-    """The three actions that leave the workspace. Chapter 13 puts a human in front of each."""
+    def keys(self) -> dict[str, dict[str, Any]]:
+        """Every key the sink has seen: its action, whether it is done, and the result
+        the first run returned. A key with an intent line and no done line was cut
+        between the two."""
+        out: dict[str, dict[str, Any]] = {}
+        path = self.root / KEYS
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        # A line another process is writing has no newline yet: it is not a line.
+        whole = text if text.endswith("\n") else text.rsplit("\n", 1)[0] if "\n" in text else ""
+        for line in whole.splitlines():
+            if line.strip():
+                entry = json.loads(line)
+                out.setdefault(entry["key"], {"action": entry["action"], "done": False, "result": None})
+                if entry.get("done"):
+                    out[entry["key"]].update(done=True, result=entry.get("result"))
+        return out
+
+    def _log(self, entry: dict[str, Any], locked: bool = False) -> None:
+        append_line(self.root / KEYS, json.dumps(entry), locked=locked)
+
+    def once(self, action: str, key: str, effect: Callable[[], str]) -> str:
+        """Perform EFFECT once per KEY. The intent is written before the effect and the
+        result after it, so a resumed run that calls again with the same key is
+        answered from the sink and acts nothing."""
+        # The check and the intent are one step under the key log's lock, so a second
+        # process with the same key finds the intent and does not act.
+        with file_lock(self.root / KEYS):
+            seen = self.keys().get(key)
+            if seen is None:
+                self._log({"key": key, "action": action}, locked=True)
+        if seen is not None and seen["done"]:
+            self.repeats.append(key)
+            return str(seen["result"])
+        if seen is not None:
+            self.unknown.append(key)
+            return UNKNOWN.format(action=action)
+        result = effect()
+        self._log({"key": key, "action": action, "done": True, "result": result})
+        return result
+
+
+def action_tools(sink: Sink, keys: Callable[[str], str] | None = None) -> dict[str, BaseTool]:
+    """The three actions that leave the workspace. Chapter 13 puts a human in front of each.
+
+    Chapter 15: with KEYS (a tool call ID to a key), each action is keyed. The tool
+    call ID is injected by the harness and is not in the schema the model sees, so the
+    request bytes do not change; the key goes into the effect's line and the sink's
+    key log, and a repeat is answered from the sink."""
+    if keys is not None:
+        return _keyed_actions(sink, keys)
 
     @tool
     def post_postmortem(markdown: str) -> str:
@@ -128,5 +240,35 @@ def action_tools(sink: Sink) -> dict[str, BaseTool]:
         """Set the incident's status (investigating, mitigated, resolved)."""
         sink.append("set_incident_status", {"status": status})
         return f"status set to {status}"
+
+    return {t.name: t for t in (post_postmortem, page_oncall, set_incident_status)}
+
+
+def _keyed_actions(sink: Sink, keys: Callable[[str], str]) -> dict[str, BaseTool]:
+    """The same three actions, each through `Sink.once` under its key."""
+
+    def act(action: str, call: str, payload: dict[str, Any], result: str) -> str:
+        key = keys(call)
+
+        def effect() -> str:
+            sink.append(action, {**payload, "key": key})
+            return result
+
+        return sink.once(action, key, effect)
+
+    @tool
+    def post_postmortem(markdown: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> str:
+        """Post the postmortem to the incident channel."""
+        return act("post_postmortem", tool_call_id, {"chars": len(markdown)}, "posted")
+
+    @tool
+    def page_oncall(team: str, message: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> str:
+        """Page a team's on-call engineer."""
+        return act("page_oncall", tool_call_id, {"team": team, "message": message[:200]}, f"paged {team}")
+
+    @tool
+    def set_incident_status(status: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> str:
+        """Set the incident's status (investigating, mitigated, resolved)."""
+        return act("set_incident_status", tool_call_id, {"status": status}, f"status set to {status}")
 
     return {t.name: t for t in (post_postmortem, page_oncall, set_incident_status)}

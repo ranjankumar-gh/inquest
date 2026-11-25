@@ -1,0 +1,14 @@
+﻿durability cells: c's action cut after its effect while a's and b's have just finished, no key, 20 kills a mode; every kill a child process, every resume in this one
+run 1:
+  async: a finished sibling repeated in 6 of 20; the cut call repeated in 20 of 20
+  sync: a finished sibling repeated in 2 of 20; the cut call repeated in 20 of 20
+run 2:
+  async: a finished sibling repeated in 5 of 20; the cut call repeated in 20 of 20
+  sync: a finished sibling repeated in 1 of 20; the cut call repeated in 20 of 20
+run 3:
+  async: a finished sibling repeated in 8 of 20; the cut call repeated in 20 of 20
+  sync: a finished sibling repeated in 0 of 20; the cut call repeated in 20 of 20
+run 4:
+  async: a finished sibling repeated in 12 of 20; the cut call repeated in 20 of 20
+  sync: a finished sibling repeated in 0 of 20; the cut call repeated in 20 of 20
+total: async a finished sibling repeated in 31 of 80; sync in 3 of 80; the cut call repeated in 80 of 80 at both

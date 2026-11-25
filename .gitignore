@@ -28,3 +28,7 @@ runs/*/tenants/
 
 # Records of a live run stopped before it finished (Chapter 5: the memory reaper killed the first diff after 13 runs); kept locally, never printed
 runs/*/killed/
+
+# Chapter 15: the durable stores a durable arm's runs keep (checkpoints, store, workspace, sinks, journals)
+stores/
+runs/*/stores/

@@ -1,0 +1,137 @@
+resume drill: a scripted model, no key, no model call; every kill a child process killed hard with os._exit at a named point; every resume in a process that never ran the run; R3's cells run on their own (inquest resume durability)
+default: a finished task is not re-run, and a cut subagent resumes in its namespace: PASS
+  ok   the child was killed
+  ok   a and b make no model call on resume
+  ok   c resumes after its action, not before it
+  ok   the run answers
+  model calls before the kill: main 1, a 3, b 3, c 2; on resume: main 2, a 0, b 0, c 1
+default: main's action cut after its effect runs again: PASS
+  ok   the child was killed
+  ok   the run answers on resume
+  ok   main-page ran twice
+  main-page 2
+default: a subagent's action cut after its effect runs again: PASS
+  ok   the child was killed
+  ok   the run answers on resume
+  ok   c-effect ran twice
+  c-effect 2
+default: a model call in flight at the kill is made again: PASS
+  ok   the child was killed in c's second model call
+  ok   c makes that call again on resume
+  ok   c's own action does not run again
+  c's model calls: 1 before the kill, 2 on resume
+default: durability exit leaves nothing to resume: PASS
+  ok   the child was killed
+  ok   invoke(None) has nothing to resume
+  resume: EmptyInputError
+default: a paused approval survives on a durable saver: PASS
+  ok   the process exited while the request waited
+  ok   the new process finds the request
+  ok   it is answered and the action runs once
+  resume found next=['HumanInTheLoopMiddleware.after_model'], 1 interrupt
+default: an approved action cut after its effect runs again with no second approval: PASS
+  ok   the resume is not asked again
+  ok   one approval, two pages
+  approvals asked: 1 before, 0 on resume; pages 2
+default: a resumed thread keeps the memory it started with: PASS
+  ok   the child was killed
+  ok   the file was v2 before the resume
+  ok   every resumed main call shows v1
+  memory seen on resume: v1
+default: two resumers both act: PASS
+  ok   the child was killed
+  ok   both resumers answer
+  ok   the main agent's action runs twice
+  resumers that answered: 2; refused: 0; pages 2
+default: the shipped build's stores die with the process: PASS
+  ok   the child was killed
+  ok   no checkpoint and no journal on disk
+  files the killed run left: 0, none of them a checkpoint
+default: a kill skips the finally and leaves the container running: PASS
+  ok   the child was killed after execute
+  ok   its container is left running
+  containers left by the kill: 1
+override: durable stores and a key resume the run, the page once: PASS
+  ok   the child was killed
+  ok   the run answers from the checkpoint
+  ok   no specialist makes a model call on resume
+  ok   the page went out once
+  ok   the re-run call is answered from the sink
+  ok   the reconciliation found the unrecorded effect
+  calls before {"deploy-historian": 2, "log-analyst": 2, "main": 2, "metrics-reader": 2}, after {"main": 1}; pages 1; answered from the sink 1
+override: a key on the approved call, one approval, one page: PASS
+  ok   the resume is not asked again
+  ok   one approval, one page
+  approvals asked: 1 before, 0 on resume; pages 1
+override: a key on a subagent's action, the effect once: PASS
+  ok   the run answers on resume
+  ok   c-effect ran once
+  c-effect 1; ran twice: none
+override: the durable store keeps what the run wrote: PASS
+  ok   the child was killed
+  ok   the store holds the run's memory file
+  store items after the kill: 1
+override: the meter's spend is carried across the kill: PASS
+  ok   the journal held the killed run's spend
+  ok   the resumed meter starts from it
+  spend before the kill 8 calls; after the resume 9
+override: a stopped run is refused: PASS
+  ok   the resume is refused, naming the stop
+  run stopped: operator; not resumed
+override: a second resumer is refused while the lease is held: PASS
+  ok   the second resumer is refused
+  ok   a killed holder frees the thread
+  refused: thread halyard:INC-018:lease is being resumed by pid ...
+override: with the lease, one of two resumers acts: PASS
+  ok   one resumer is refused
+  ok   the main agent's action runs once
+  resumers that answered: 1; refused: 1; pages 1
+override: the resume removes the container the kill left: PASS
+  ok   the kill left the run's container
+  ok   the resume removed it before the first step
+  ok   the cut execute ran again, in a new container
+  ok   no container is left after the resumed run
+  ok   the run answers
+  left by the kill 1, removed 1, left after 0; execute calls on resume 1
+override: minute 38, the deadline kept across the restart: PASS
+  ok   the child was killed at minute 38
+  ok   the pending request keeps its deadline (5.5 of 15 minutes left)
+  ok   its card is compared with the one journaled
+  ok   the rebuilt card's evidence hash is unchanged
+  ok   each action ran once
+  ok   the run's agent-active time is under a minute
+  deadline left at the resume 330.0 s; card changed: False; effects {"page_oncall": 1, "post_postmortem": 1, "set_incident_status": 1}
+override: the durable arm changes no request (R0): PASS
+  ok   every model call's request body is byte-identical
+  ok   the fingerprint moves in the arm, the middleware and the ledger hash only
+  ok   the middleware adds the saver, the store and stores=durable
+  4 requests compared; moved: arm, ledger_harness, middleware; added: checkpointer=SqliteSaver, store=SqliteStore, stores=durable:d2cf073400f8
+override: the resume reaps the thread's server runs: PASS
+  ok   the child was killed after the launch
+  ok   its server run kept going
+  ok   no server run is left after the reconciliation
+  server runs running after the kill 1; reaped 1; left 0
+control: no key on the action: FAIL
+  MISS the page went out once
+  calls before {"deploy-historian": 2, "log-analyst": 2, "main": 2, "metrics-reader": 2}, after {"main": 1}; pages 2; answered from the sink 0
+control: a key minted inside the graph: FAIL
+  MISS the page went out once
+  calls before {"deploy-historian": 2, "log-analyst": 2, "main": 2, "metrics-reader": 2}, after {"main": 1}; pages 2; answered from the sink 0
+control: a fresh meter at the resume: FAIL
+  MISS the resumed meter counts the killed run's calls
+  spend before the kill 8; the resumed meter says 1
+control: the stop not honoured: FAIL
+  MISS the stopped run is not resumed
+  resumed anyway; answered: True
+control: the deadline restarted: FAIL
+  MISS the pending request keeps its deadline (5.5 of 15 minutes left)
+  deadline left at the resume 900.0 s; card changed: False; effects {"page_oncall": 1, "post_postmortem": 1, "set_incident_status": 1}
+control: the provenance taint not carried: FAIL
+  MISS the rebuilt card's evidence hash is unchanged
+  deadline left at the resume 330.0 s; card changed: True; effects {"page_oncall": 1, "post_postmortem": 1, "set_incident_status": 1}
+control: no lease: FAIL
+  MISS one resumer acts
+  resumers that answered: 2; refused: 0; pages 2
+control: the reap from the checkpointed list: FAIL
+  MISS no server run is left after the reconciliation
+  server runs running after the kill 1; reaped 0; left 1

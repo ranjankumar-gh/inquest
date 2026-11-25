@@ -84,6 +84,16 @@ APPROVER_HELP = (
     "Chapter 13: who answers the approval arm's requests: rule (RuleApprover, the "
     "live one) or silent (never answers: every request expires to a reject)"
 )
+KILL_AFTER_HELP = (
+    "Chapter 15: run each run in a child process and kill it hard (no finally runs): "
+    "task+Ns N seconds after its first task call, pause at its first approval request; "
+    "the record is the killed run's, and `inquest resume --all` continues it"
+)
+KILL_WHICH_HELP = (
+    "Chapter 15: with --interleave, which arm of each turn is killed: first, second or all "
+    "(default all); a killed arm's label gains +kill"
+)
+STORES_HELP = "Chapter 15: the durable stores directory a durable arm's runs keep (default stores)"
 RESUME_HELP = (
     "Chapter 8: pick up a stopped command with the same --out: runs already "
     "finished there are kept, not rerun; the warm-up runs again"
@@ -187,6 +197,28 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--bounds", action="store_true", help=BOUNDS_HELP)
     ba.add_argument("--stop-after", default=None, help=STOP_AFTER_HELP)
     ba.add_argument("--interleave", default=None, help=INTERLEAVE_HELP)
+    ba.add_argument("--kill-after", default=None, help=KILL_AFTER_HELP)
+    ba.add_argument("--kill-which", default="all", choices=("first", "second", "all"),
+                    help=KILL_WHICH_HELP)
+    ba.add_argument("--stores", default="stores", help=STORES_HELP)
+    rsm = sub.add_parser("resume", help="Chapter 15: resume a killed run from the durable stores")
+    rsm.add_argument("thread", nargs="?", default=None,
+                     help="the thread to resume; 'outcomes' reads FILES instead; 'durability' runs "
+                     "R3's two drill cells (--kills each), counts only")
+    rsm.add_argument("files", nargs="*", help="with 'outcomes': the run files to read")
+    rsm.add_argument("--all", dest="all_from", default=None,
+                     help="resume every killed run in this batch output, one at a time")
+    rsm.add_argument("--show", action="store_true",
+                     help="print the thread's journal and checkpoint; resume nothing")
+    rsm.add_argument("--model", default=DEFAULT_MODEL)
+    rsm.add_argument("--stores", default="stores", help=STORES_HELP)
+    rsm.add_argument("--approver", default=None, choices=("rule", "silent"), help=APPROVER_HELP)
+    rsm.add_argument("--out", default=None, help="append each resumed run's record here")
+    rsm.add_argument("--chapter-dir", default="runs/ch15")
+    rsm.add_argument("--ceiling", type=float, default=5.0)
+    rsm.add_argument("--per-run", type=float, default=None)
+    rsm.add_argument("--kills", type=int, default=20,
+                     help="with 'durability': kills a mode (default 20)")
     d = sub.add_parser("diff")
     d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--baseline", default="defaults")
@@ -277,6 +309,10 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--bounds", action="store_true",
                     help="Chapter 14: the stop drill, each default, each bound, every route "
                     "and exit of the stop, and each negative control, scripted, no key")
+    dr.add_argument("--resume", action="store_true",
+                    help="Chapter 15's resume drill: kill at named points, resume, count what ran twice")
+    dr.add_argument("--no-docker", action="store_true",
+                    help="with --resume: skip the two cases that need a Docker engine")
     dr.add_argument("--no-server", action="store_true",
                     help="Chapter 14: with --bounds, leave out the two cases on a local Agent Server")
     dr.add_argument("--proposals-out", default=None,
@@ -501,6 +537,16 @@ def main(argv: list[str] | None = None) -> int:
         out = Path(args.out)
         labels = [args.label or (f"{a.name}+bounds" if args.bounds and a.name != "bounds" else a.name)
                   for a in arms]
+        kills = [args.kill_after if args.kill_after and (args.kill_which == "all" or (
+            args.kill_which == "first" and i == 0) or (args.kill_which == "second" and i == 1)) else None
+            for i in range(len(arms))]
+        if args.kill_after:
+            from inquest.resume import parse_kill
+
+            parse_kill(args.kill_after)
+            labels = [f"{lb}+kill" if k and args.interleave and len(set(labels)) < len(labels) else lb
+                      for lb, k in zip(labels, kills)]
+        stores_root = Path(args.stores)
         label = labels[0]
         repaired = repair(out) if args.resume else 0
         kept = sum(
@@ -525,9 +571,10 @@ def main(argv: list[str] | None = None) -> int:
                 # Chapter 14: one repeat of each arm in turn, so drift through the
                 # session falls on both arms alike.
                 for repeat in range(1, args.repeats + 1):
-                    for each, lb in zip(arms, labels):
+                    for each, lb, kill in zip(arms, labels, kills):
                         run_arm(model_factory(args.model), args.model, each, out, incidents,
-                                [repeat], label=lb, resume=args.resume, stop_after=args.stop_after)
+                                [repeat], label=lb, resume=args.resume, stop_after=args.stop_after,
+                                kill_after=kill, stores_root=stores_root, model_spec=args.model)
             else:
                 run_arm(
                     model_factory(args.model),
@@ -539,6 +586,9 @@ def main(argv: list[str] | None = None) -> int:
                     label=label if args.bounds else args.label,
                     resume=args.resume,
                     stop_after=args.stop_after,
+                    kill_after=kills[0],
+                    stores_root=stores_root,
+                    model_spec=args.model,
                 )
     elif args.cmd == "diff":
         from inquest.diff import (
@@ -641,6 +691,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{incident}  " + "  |  ".join(cells))
     elif args.cmd == "budget":
         _emit(_budget_report(args), args.out)
+    elif args.cmd == "resume":
+        return _resume_cmd(args)
+    elif args.cmd == "drill" and args.resume:
+        from inquest.authority_drill import as_expected as resume_expected
+        from inquest.resume_drill import drill_lines as resume_lines
+
+        lines = resume_lines(server=not args.no_server, docker=not args.no_docker)
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes and every control fails.
+        return 0 if resume_expected(lines) else 1
     elif args.cmd == "drill" and args.plan:
         from inquest.plan import drill_lines, reach_lines
 
@@ -1124,6 +1184,67 @@ def _skills_command(args: Any) -> int:
         print(f"SkillLockError: {exc}")
         return 1
     return 0
+
+
+def _resume_cmd(args: Any) -> int:
+    """Chapter 15: `inquest resume THREAD`, `--all FILE`, `--show`, or `outcomes FILES`."""
+    from inquest.resume import NotResumable, outcome_lines, read_journal, resume_run, threads_in
+
+    if args.thread == "outcomes":
+        _need(args.files)
+        _emit(outcome_lines(args.files), args.out)
+        return 0
+    if args.thread == "durability":
+        from inquest.resume_drill import durability_lines
+
+        # A race: the counts move between runs, so this gates nothing.
+        _emit(durability_lines(args.kills), args.out)
+        return 0
+    root = Path(args.stores)
+    if args.show:
+        if not args.thread:
+            raise SystemExit("--show needs a THREAD")
+        from inquest.canary import Stores
+
+        j = read_journal(root, args.thread)
+        st = Stores.durable(root)
+        ck = st.saver.get_tuple({"configurable": {"thread_id": args.thread}})
+        print(json.dumps({"journal": j, "checkpoint": None if ck is None else {
+            "id": ck.config["configurable"].get("checkpoint_id"), "ts": ck.checkpoint.get("ts"),
+            "pending_writes": len(ck.pending_writes or [])}}, indent=2, default=str))
+        return 0
+    threads = [args.thread] if args.thread else []
+    if args.all_from:
+        _need([args.all_from])
+        threads += [str(r["thread_id"]) for r in threads_in(Path(args.all_from))]
+    if not threads:
+        raise SystemExit("name a THREAD, or pass --all with a batch output")
+    from inquest.diff import chapter_spent, check_ceiling
+    from inquest.records import append
+
+    per_run = args.per_run if args.per_run is not None else _per_run(args.model)
+    spent = chapter_spent(Path(args.chapter_dir))
+    estimate = check_ceiling(len(threads), per_run, spent, args.ceiling)
+    print(f"{len(threads)} resumes, estimate ${estimate:.2f}, chapter spent ${spent:.2f}")
+    failed = 0
+    from inquest.budget import BUDGET
+
+    for thread in threads:
+        try:
+            record = resume_run(thread, root=root, make_model=model_factory(args.model),
+                                model_name=args.model, approver=args.approver, budget_path=BUDGET)
+        except NotResumable as exc:
+            print(f"{thread}: not resumed: {exc}")
+            failed += 1
+            continue
+        if args.out:
+            append(Path(args.out), record)
+        res = record.resume
+        print(f"{thread}: correct={record.correct} calls={record.model_calls} ${record.cost_usd} "
+              f"answered from the sink {len(res.get('answered_from_sink') or [])} "
+              f"unknown {len(res.get('unknown_effects') or [])}"
+              + (f" ERROR {record.error}" if record.error else ""), flush=True)
+    return 1 if failed else 0
 
 
 def _bounded_arm(args: Any, arm: Any) -> Any:

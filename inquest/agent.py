@@ -8,7 +8,7 @@ default back.
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence, cast
+from typing import Any, Callable, Mapping, Sequence, cast
 
 from deepagents import create_deep_agent
 from deepagents.backends.utils import create_file_data
@@ -125,6 +125,7 @@ def build_inquest(
     skills: Any = None,
     memory: Any = None,
     main_prompt: Any = None,
+    keys: Callable[[str], str] | None = None,
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
@@ -158,7 +159,10 @@ def build_inquest(
     The harness gives memory to the main agent only: no declared subagent loads it.
 
     Chapter 13: MAIN_PROMPT replaces the main agent's prompt (the approval arm's
-    ACT_PROMPT, which lets the agent call the action tools behind the gate)."""
+    ACT_PROMPT, which lets the agent call the action tools behind the gate).
+
+    Chapter 15: KEYS (a tool call ID to a key) keys the three actions
+    (`inquest.tools.action_tools`); the schemas the model sees do not change."""
     from inquest.delegate import inline_prompt, no_general_purpose, scope_main
     from inquest.memory import MEMORY_PATH
     from inquest.memory import Installed as Memory
@@ -183,7 +187,7 @@ def build_inquest(
         if subagent_middleware:
             s["middleware"] = list(subagent_middleware)
         subagents.append(cast(SubAgent, s))
-    tools = [*reads.values(), *action_tools(sink).values()]
+    tools = [*reads.values(), *action_tools(sink, keys).values()]
     if main_tools == "scoped":
         tools = scope_main(tools, subagents)
     elif main_tools != "all":

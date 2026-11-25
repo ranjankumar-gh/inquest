@@ -271,6 +271,11 @@ class RunRecord:
     # ledger's own.run_bounds, own.subagent_budget, own.run_deadline and own.stop_reach
     # rows describe the build that writes it.
     bounds: dict[str, Any] = field(default_factory=dict)
+    # Chapter 15: on a killed run, where it was killed and what was in flight; on a
+    # resumed one, what came back, what was made again by agent, the effects answered
+    # from the sink, what the reconciliation found, the approvals re-asked and the
+    # spend carried. Empty on a run that was never killed or resumed.
+    resume: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

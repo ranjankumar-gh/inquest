@@ -134,10 +134,13 @@ class DockerSandbox(BaseSandbox):
     ({bundle path: text}) are the run's bundle; the profile's uploads choose which of
     them enter the container."""
 
-    def __init__(self, profile: SandboxProfile, files: Mapping[str, str] | None = None) -> None:
+    def __init__(self, profile: SandboxProfile, files: Mapping[str, str] | None = None,
+                 name: str | None = None) -> None:
         self.profile = profile
         self.files = dict(files or {})
-        self.container = f"inquest-{profile.name}-{uuid.uuid4().hex[:10]}"
+        # Chapter 15: a durable run names its container after its thread, so the
+        # process that resumes it can find the one a kill left running.
+        self.container = name or f"inquest-{profile.name}-{uuid.uuid4().hex[:10]}"
         self.started = False
         self.commands: list[str] = []
 
