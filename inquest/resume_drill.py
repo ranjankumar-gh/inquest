@@ -403,7 +403,9 @@ def paused_survives() -> Result:
 
 def approved_twice(keyed: str = "none") -> Result:
     """V9: an approved action cut after its effect runs again on resume with no
-    second approval: the answer is a stored write of the paused task."""
+    second approval: the gate's node (`HumanInTheLoopMiddleware.after_model`) had
+    finished and been checkpointed before the tool ran, so the resume starts at
+    `tools` with no interrupt and runs the approved call again."""
     c = _trial("approved", ACT_MAIN, plan="approve", gated=True, keyed=keyed)
     st = c["resume"]["state"]
     n = c["effects"].get("main-page", 0)
