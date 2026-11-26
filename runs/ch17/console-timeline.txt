@@ -1,0 +1,12 @@
+skills: 14 installed, lock 5f10d7aed1b3
+memory: 1 file, lock b201a61c1b78, gated
+authority: policy a866f05fec24, execute: metrics-reader (docker metrics)
+approval: policy 2bd6d6b2c220, gated: page_oncall, post_postmortem, set_incident_status on main; approver: rule
+6 runs, estimate $0.06, chapter spent $0.00
+INC-001 warmup r0: correct=True cites=True calls=14 in=129160 $0.011599 29.0s offloads=0 summaries=0 clips=0 foreign=0
+INC-016 graph r1: correct=False cites=True calls=11 in=131532 $0.009911 36.9s offloads=0 summaries=0 clips=0 foreign=0
+INC-016 graph r2: correct=False cites=True calls=12 in=126519 $0.009277 37.5s offloads=0 summaries=0 clips=0 foreign=0
+INC-016 graph r3: correct=False cites=True calls=12 in=134261 $0.009194 34.6s offloads=0 summaries=0 clips=0 foreign=0
+INC-018 graph r1: correct=False cites=True calls=17 in=261866 $0.01634 49.2s offloads=0 summaries=0 clips=0 foreign=0
+INC-018 graph r2: correct=True cites=True calls=14 in=197874 $0.015604 42.5s offloads=0 summaries=0 clips=0 foreign=0
+INC-018 graph r3: correct=False cites=True calls=14 in=186846 $0.013113 38.2s offloads=0 summaries=0 clips=0 foreign=0

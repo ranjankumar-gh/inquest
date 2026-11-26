@@ -1,0 +1,20 @@
+halyard:INC-001:a9302146: 39 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-016:07d02624: 39 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-016:51c7c59c: 37 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-016:791b2e1b: 38 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-017:089629f5: 39 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-018:1b415e2d: 63 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-018:a77ab772: 50 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-018:c60008c2: 49 spans, 1 trace, attempts 1, killed spans 0
+halyard:INC-018:db642f77: 57 spans, 1 trace, attempts 2, killed spans 7
+halyard:INC-018:fc81542e: 33 spans, 1 trace, attempts 1, killed spans 0
+wrote runs/ch17/otel.json (OTLP/JSON, 444 spans)
+to send the same spans to a sink, set and run with --endpoint:
+  # any OTLP endpoint (a collector, Jaeger, Tempo):
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces
+  # LangSmith's OTLP ingest:
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://api.smith.langchain.com/otel/v1/traces
+  OTEL_EXPORTER_OTLP_HEADERS=x-api-key=<key>,Langsmith-Project=<project>
+  # Langfuse's OTLP ingest:
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://cloud.langfuse.com/api/public/otel/v1/traces
+  OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <base64 of public-key:secret-key>
