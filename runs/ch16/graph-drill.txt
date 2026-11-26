@@ -9,7 +9,7 @@ default: a graph with no saver runs the node with none: PASS
   ok   Inquest's own SQLite file holds no checkpoint
   ok   the node ran with no saver
   own SQLite rows 0; main saw NoneType
-default: a configurable in the node's call takes the loan back: PASS
+default: a thread_id in the node's call takes the loan back: PASS
   ok   Inquest checkpoints to its own file
   ok   the graph's saver holds nothing of the node
   ok   the node ran as a root run
@@ -52,7 +52,7 @@ override: the wrapper refuses a build with its own saver and a graph without a d
   graph: the graph's checkpointer is InMemorySaver: the node runs on it, so it must be durable
 override: the wrapper refuses a configurable in the node's call: PASS
   ok   the detach is refused
-  a configurable in the node's own call takes the node out of the graph's checkpoint; pass the recursion limit only
+  a thread_id in the node's own call takes the node out of the graph's checkpoint; pass the recursion limit only
 override: the incident-response graph on INC-018, end to end: PASS
   ok   the run answers
   ok   the node's checkpoints are in the graph's file under its namespace

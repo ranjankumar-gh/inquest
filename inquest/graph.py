@@ -10,11 +10,12 @@ checkpointer, store, durability mode and callbacks replace its own, and none of 
 raises. `investigate_node` is the deep-agent node wrapper: it takes the loan on purpose
 (a build with its own saver or store is refused, and so is a graph whose saver is not
 durable or whose store is not the one Inquest's store routes hold), passes Chapter 14's
-derived recursion limit and nothing else (a `configurable` in the node's own call would
-take the node out of the graph's checkpoint), maps the incident in, validates the report
-out, carries across what the approval card needs, and refuses a parent `Command` from
-inside the node. The graph's state holds the contract and nothing else: the agent's
-messages, files and todos stay under the node's own checkpoint namespace.
+derived recursion limit and nothing else (a `thread_id` in the node's own call would
+take the node out of the graph's checkpoint, so any `configurable` is refused), maps
+the incident in, validates the report out, carries across what the approval card
+needs, and refuses a parent `Command` from inside the node. The graph's state holds
+the contract and nothing else: the agent's messages, files and todos stay under the
+node's own checkpoint namespace.
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ OWN_RUNTIME = ("the graph lends this node its checkpointer and store; build Inqu
 NOT_DURABLE = "the graph's checkpointer is {saver}: the node runs on it, so it must be durable"
 STORE_SPLIT = ("Inquest's store routes hold a different store from the graph's: the checkpoint "
                "and the store would part company on a restore")
-DETACHED = ("a configurable in the node's own call takes the node out of the graph's checkpoint; "
+DETACHED = ("a thread_id in the node's own call takes the node out of the graph's checkpoint; "
             "pass the recursion limit only")
 ROUTED = "a node may not route the graph; the graph routes on the report (goto {goto})"
 NO_REPORT = "the reply holds no report; nothing to approve"
@@ -587,3 +588,82 @@ def outcome_lines(paths: Sequence[str]) -> list[str]:
                              f"{json.dumps(res.get('in_flight_at_kill'), sort_keys=True)}")
     lines.append(f"R9: effects without an approve decision {unapproved}; keys with two effects {doubled}")
     return lines
+
+
+# -- ledger readers (Chapter 16's rows, read per build by inspect_defaults) --
+
+NODE_MARK = "inquest_node"
+
+
+class NodeBuild:
+    """What the graph arm records on the node's build before its fingerprint is read
+    (inquest.run.run_incident): the saver and store the graph is compiled on and lends
+    the node, and whether publish keys its effects. The wrapper and the graph are built
+    from the same values, after the fingerprint."""
+
+    def __init__(self, saver: Any, store: Any, keyed: bool) -> None:
+        self.saver, self.store, self.keyed = saver, store, keyed
+
+
+def as_node(agent: Any, *, saver: Any, store: Any, keyed: bool) -> Any:
+    """Record on AGENT that it runs as the incident-response graph's investigate node."""
+    setattr(agent, NODE_MARK, NodeBuild(saver, store, keyed))
+    return agent
+
+
+def node_build(agent: Any) -> NodeBuild | None:
+    mark = getattr(agent, NODE_MARK, None)
+    return mark if isinstance(mark, NodeBuild) else None
+
+
+def node_runtime_value(agent: Any) -> str:
+    """own.node_runtime: what the node runs on, and what the wrapper refuses."""
+    from inquest.resume import _held_value
+
+    mark = node_build(agent)
+    if mark is None:
+        return "none"
+    own = [w for w in ("checkpointer", "store") if getattr(agent, w, None) not in (None, False)]
+    built = "built with no saver or store" if not own else \
+        f"built with its own {' and '.join(own)}, which the wrapper refuses"
+    graph = (f"the graph on {_held_value(mark.saver)} and {_held_value(mark.store)}"
+             if durable_saver(mark.saver) else
+             f"the graph's saver is {_held_value(mark.saver)}, which the wrapper refuses")
+    return (f"{built}; {graph}; the wrapper refuses its own saver or store, a non-durable "
+            "graph saver, a split store and a detach")
+
+
+def node_boundary_value(agent: Any) -> str:
+    """own.node_boundary: what crosses into the node and back, read off the contract."""
+    if node_build(agent) is None:
+        return "none"
+    keys = list(IncidentState.__annotations__)
+    held = [k for k in ("messages", "files", "todos") if k in keys]
+    tail = f"; the graph's state also holds {', '.join(held)}" if held else \
+        "; no messages, files or todos in the graph's state"
+    return (f"the wrapper: the incident in, the reply, the validated report, the evidence, and "
+            f"the requests out; {len(keys)} contract keys{tail}")
+
+
+def approval_location_value(agent: Any) -> str:
+    """own.approval_location: where an action is asked about and where it runs."""
+    mark = node_build(agent)
+    if mark is None:
+        return "none"
+    held = sorted({t for tools in graph_tools(agent).values() for t in tools if t in ACTIONS})
+    inside = "the node holds no action" if not held else f"the node holds {', '.join(held)}"
+    keyed = "keyed <thread>:<request>" if mark.keyed else "unkeyed"
+    return (f"{inside}; approve asks with the card from what crossed; publish alone acts, "
+            f"{keyed}; a parent Command refused")
+
+
+def run_bounds_reach_value(agent: Any) -> str:
+    """own.run_bounds, re-read: Chapter 14's value, and on the graph arm where the meter
+    and the stop sit."""
+    from inquest.bounds import run_bounds_value
+
+    value = run_bounds_value(agent)
+    if node_build(agent) is None or value == "none":
+        return value
+    return (f"{value}; the meter and stop on the graph's invoke, reaching the node and its "
+            "subagents, the spend carried across a graph resume")

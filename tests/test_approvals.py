@@ -225,8 +225,8 @@ def test_the_ledger_reads_the_four_approval_rows_per_build() -> None:
 
     gated = approval_build(_scripted())
     rows = {r.id: r for r in inspect_defaults(_scripted(), gated)}
-    assert len(rows) == 44
-    assert sum(i not in MODEL_ROWS for i in rows) == 39
+    assert len(rows) == 47
+    assert sum(i not in MODEL_ROWS for i in rows) == 42
     for row_id in APPROVAL_ROWS:
         assert rows[row_id].decision == "act" and row_id not in MODEL_ROWS
     assert rows["act.approval_gates"].value == approval_gates_value(gated)
@@ -249,8 +249,8 @@ def test_the_committed_ledger_has_the_four_approval_rows_decided() -> None:
 
     root = Path(__file__).parents[1]
     rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
-    assert len(rows) == 44
-    assert sum(i not in MODEL_ROWS for i in rows) == 39
+    assert len(rows) == 47
+    assert sum(i not in MODEL_ROWS for i in rows) == 42
     assert sum(i in MODEL_ROWS for i in rows) == 5
     matrix = shipped_gates().matrix.hash
     for row_id, rule in zip(APPROVAL_ROWS, ("R2", "R3", "R4", "R5")):

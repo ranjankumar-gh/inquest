@@ -491,6 +491,11 @@
     resumes, a dollar check against spend so far) failing first; R7''s stop
     condition did not fire, the replay of the fresh baseline stopping none
     of 60 runs; runs/ch14/bounds-drill.txt; runs/ch14/replay-baseline.txt;
+    re-read at Chapter 16, verdict unchanged, by its R5: on the graph arm
+    the meter and stop sit on the graph''s invoke, the drill''s meter counting
+    all 8 model calls of the node and its subagents (the record 8), a graph-level
+    stop at 3 calls raising inside the node with nothing asked or published,
+    and the spend carried across a graph resume (8 calls); runs/ch16/graph-drill.txt;
     not decided by a live run'
 - id: own.subagent_budget
   decision: own
@@ -603,3 +608,74 @@
     card''s hash and 873.3 s of its deadline; runs/ch15/resume-drill.txt;
     runs/ch15/resumed.jsonl; runs/ch15/pause-resumed.jsonl; not decided by
     a live run'
+- id: own.node_runtime
+  decision: own
+  default: a compiled deep agent run as a node runs on the graph's checkpointer,
+    store, durability, and callbacks; its own saver and store are replaced,
+    by none when the graph has none; a configurable in the node's call that
+    names a thread or checkpoint detaches it
+  value: none
+  where: a compiled graph run inside a node (the parent's config); inquest.graph.investigate_node,
+    LentRuntime
+  verdict: override
+  evidence: 'the deep-agent node wrapper (inquest.graph.investigate_node):
+    Inquest built with no saver or store, the incident-response graph compiled
+    on the durable stores (SqliteSaver on checkpoints.sqlite, SqliteStore
+    on store.sqlite) and lending them to the node, the wrapper refusing a
+    build with its own saver or store, a non-durable graph saver, a split
+    store and any configurable in the node''s call, by R2: the graph drill
+    passes, the loan by default on Inquest (0 rows in its own SQLite file
+    under a graph saver, no saver under a saver-less graph, the graph''s store
+    and sync durability seen), the build with its own saver and the in-memory
+    graph saver refused with no model call, the node''s checkpoints in the
+    graph''s file under its namespace, and a kill inside the node resumed
+    at the graph with the finished specialists making no call; the controls,
+    Inquest''s own saver accepted silently and the detached node resumed as
+    a second turn, failing first; live, two kills inside the node resumed
+    at the graph without main''s finished calls made again; runs/ch16/graph-drill.txt;
+    runs/ch16/kill.jsonl; runs/ch16/resumed.jsonl; not decided by a live run'
+- id: own.node_boundary
+  decision: own
+  default: 'a direct mount shares every key both schemas declare: the graph''s
+    messages in as the prompt, the agent''s transcript out; a reduced key
+    returns twice'
+  value: none
+  where: StateGraph.add_node(compiled agent); inquest.graph.IncidentState,
+    validate, evidence
+  verdict: override
+  evidence: 'the contract (inquest.graph.IncidentState, 13 keys): the incident
+    in; the reply, the report validated against the bundle (inquest.graph.validate),
+    the evidence the card needs and the requests out; the agent''s messages,
+    files and todos left under the node''s own namespace, by R3: the graph
+    drill passes, a direct mount sharing messages (the triage note as Inquest''s
+    only user message, its transcript back in the graph''s state) and a reduced
+    key returned twice, the graph arm''s state holding the contract keys only,
+    an invalid report''s two bad requests dropped and recorded with nothing
+    asked, and a reply with no report routed to the end; runs/ch16/graph-drill.txt;
+    not decided by a live run'
+- id: own.approval_location
+  decision: own
+  default: gates inside the agent; a request surfaces at the graph's invoke
+    with no node name; a parent Command from inside can schedule a node beside
+    a pending approval
+  value: none
+  where: HumanInTheLoopMiddleware inside the node, Command(graph=Command.PARENT);
+    inquest.graph.approve_node, publish_node, node_gates
+  verdict: override
+  evidence: 'the approve and publish nodes (inquest.graph.approve_node, publish_node):
+    the node holds no action (Chapter 12''s policy without the three, inquest.graph.node_policy),
+    approve raises one request per action with Chapter 13''s card built from
+    what crossed, publish alone acts, each effect keyed <thread>:<request>
+    through inquest.tools.Sink.once, and a parent Command from inside the
+    node is caught and recorded, by R4: the graph drill passes, a gate inside
+    the node pausing the graph with no node named and a parent Command running
+    publish while approve waited (the defaults); on the graph arm no agent
+    in the node holding an action, every effect in publish after an approve
+    decision, each effect once per key across a kill after publish, every
+    card''s hash unchanged across a kill while approve waits, and the parent
+    Command refused (publish ran 0 times while approve waited); the controls,
+    the card with nothing from the node and publish without keys (each effect
+    twice), failing; live, R9''s stop condition did not fire, 29 effects over
+    24 graph runs, none without an approve decision and no key with two effects;
+    runs/ch16/graph-drill.txt; runs/ch16/outcomes.txt; not decided by a live
+    run'

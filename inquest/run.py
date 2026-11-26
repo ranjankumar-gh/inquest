@@ -374,6 +374,14 @@ def run_incident(
         actions=graph is None,
         **{k: v for k, v in overrides.items() if k not in held},
     )
+    if graph is not None:
+        from inquest.graph import as_node
+
+        # Chapter 16: what the graph will lend the node, recorded on the build so the
+        # ledger reads the node's rows off it (inquest.graph.node_runtime_value).
+        as_node(agent, saver=stores.saver if stores is not None else None,
+                store=stores.store if stores is not None else None,
+                keyed=durable is None or durable.keyed != "none")
     prints = fingerprint(
         model_name,
         model,

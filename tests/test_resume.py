@@ -288,7 +288,7 @@ def _values(agent: Any) -> dict[str, str]:
 
 def test_the_ledger_reads_the_five_rows_per_build(tmp_path: Path) -> None:
     plain = _values(_ledger_build(tmp_path / "plain"))
-    assert len(plain) == 44
+    assert len(plain) == 47
     assert [plain[i] for i in ("context.checkpointer", "context.store", *CH15_ROWS)] == [
         "none", "none", "none passed", "no key", "none"]
     routed = _values(_ledger_build(tmp_path / "routed", stores=Stores.memory()))
@@ -313,8 +313,8 @@ def test_the_committed_ledger_has_the_five_rows_decided() -> None:
 
     root = Path(__file__).parents[1]
     rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
-    assert len(rows) == 44
-    assert sum(i not in MODEL_ROWS for i in rows) == 39
+    assert len(rows) == 47
+    assert sum(i not in MODEL_ROWS for i in rows) == 42
     decided = ("context.checkpointer", "context.store", *CH15_ROWS)
     for row_id, rule in zip(decided, ("R2", "R5", "R3", "R4", "R6")):
         row = rows[row_id]
@@ -326,4 +326,5 @@ def test_the_committed_ledger_has_the_five_rows_decided() -> None:
     assert [rows[i]["value"] for i in decided] == ["none", "none", "none passed", "no key", "none"]
     ids = list(rows)
     assert ids[ids.index("context.checkpointer") + 1] == "context.store"
-    assert tuple(ids[-3:]) == CH15_ROWS
+    start = ids.index(CH15_ROWS[0])
+    assert tuple(ids[start:start + 3]) == CH15_ROWS

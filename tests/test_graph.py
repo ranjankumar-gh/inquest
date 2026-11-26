@@ -141,3 +141,73 @@ def test_a_kill_while_approve_waits_resumes_at_the_graph() -> None:
 
     checks, _ = kill_at_approve()
     assert all(checks.values()), checks
+
+
+# -- the ledger's rows (Chapter 16's own rows, read per build) --
+
+CH16_ROWS = ("own.node_runtime", "own.node_boundary", "own.approval_location")
+
+
+def _ledger_values(agent: object) -> dict[str, str]:
+    from inquest.ledger import inspect_defaults
+    from inquest.skills_drill import _model
+
+    return {r.id: r.value for r in inspect_defaults(_model(), agent)}
+
+
+def test_the_ledger_reads_the_four_rows_per_build(tmp_path: Path) -> None:
+    from inquest.agent import build_inquest
+    from inquest.bounds import Bounds, RunMeter, RunStop, TaskBudget
+    from inquest.canary import Stores
+    from inquest.graph import as_node
+    from inquest.skills_drill import _model
+    from inquest.tools import Sink
+
+    bundle = load_bundle("INC-001")
+    plain = _ledger_values(build_inquest(_model(), bundle, Sink(tmp_path / "plain")))
+    assert len(plain) == 47
+    assert [plain[i] for i in (*CH16_ROWS, "own.run_bounds")] == ["none"] * 4
+    stores = Stores.durable(tmp_path / "stores").for_thread("halyard:INC-001:ledger")
+    try:
+        bounds = Bounds.load()
+        meter = RunMeter(bounds, RunStop(), "scripted")
+        node = build_inquest(_model(), bundle, Sink(tmp_path / "node"), actions=False,
+                             middleware=[TaskBudget(meter)])
+        values = _ledger_values(as_node(node, saver=stores.saver, store=stores.store, keyed=True))
+        assert values["own.node_runtime"].startswith(
+            "built with no saver or store; the graph on SqliteSaver on checkpoints.sqlite and "
+            "SqliteStore on store.sqlite; the wrapper refuses")
+        assert values["own.node_boundary"].endswith(
+            f"{len(CONTRACT)} contract keys; no messages, files or todos in the graph's state")
+        assert values["own.approval_location"].startswith("the node holds no action;")
+        assert "keyed <thread>:<request>" in values["own.approval_location"]
+        assert values["own.run_bounds"].startswith("bounds.yml: 100 calls")
+        assert values["own.run_bounds"].endswith("the spend carried across a graph resume")
+        # A build that still holds the actions is read as what it is.
+        acting = build_inquest(_model(), bundle, Sink(tmp_path / "acting"))
+        held = _ledger_values(as_node(acting, saver=stores.saver, store=stores.store, keyed=False))
+        assert held["own.approval_location"].startswith("the node holds page_oncall, post_postmortem")
+        assert "unkeyed" in held["own.approval_location"]
+    finally:
+        stores.close()
+
+
+def test_the_committed_ledger_has_the_four_rows_decided() -> None:
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+
+    root = Path(__file__).parents[1]
+    rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
+    assert len(rows) == 47
+    assert sum(i not in MODEL_ROWS for i in rows) == 42
+    for row_id, rule in zip(CH16_ROWS, ("R2", "R3", "R4")):
+        row = rows[row_id]
+        assert row["decision"] == "own" and row["verdict"] == "override", row_id
+        assert f"by {rule}:" in row["evidence"] and "runs/ch16/graph-drill.txt" in row["evidence"], row_id
+        assert row["evidence"].endswith("not decided by a live run"), row_id
+        assert row["value"] == "none" and not row.get("stale"), row_id
+    bounds = rows["own.run_bounds"]
+    assert bounds["verdict"] == "override" and not bounds.get("stale")
+    assert "re-read at Chapter 16, verdict unchanged, by its R5" in bounds["evidence"]
+    assert tuple(list(rows)[-3:]) == CH16_ROWS

@@ -19,7 +19,9 @@ happens to a request nobody answers (inquest.approvals), Chapter 14 each graph's
 step limit, what one run and one task call may spend, the run's clock and the
 request timeout, and what one stop reaches (inquest.bounds), and Chapter 15 the
 saver and the store and the files they hold, the durability mode each invoke
-passes, what keys an action, and what a resume checks (inquest.resume). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+passes, what keys an action, and what a resume checks (inquest.resume), and Chapter 16
+what a deep agent run as a node runs on, what crosses its boundary, where an action is
+asked about and run, and where the run's meter sits (inquest.graph). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -128,7 +130,6 @@ def inspect_defaults(
     )
     from inquest.bounds import (
         recursion_limit_value,
-        run_bounds_value,
         run_deadline_value,
         stop_reach_value,
         subagent_budget_value,
@@ -139,6 +140,12 @@ def inspect_defaults(
         replay_effects_value,
         resume_reconcile_value,
         store_value,
+    )
+    from inquest.graph import (
+        approval_location_value,
+        node_boundary_value,
+        node_runtime_value,
+        run_bounds_reach_value,
     )
     from inquest.delegate import (
         general_purpose_value,
@@ -498,7 +505,7 @@ def inspect_defaults(
             "own",
             "no budget in model calls, tokens, dollars, or time; the limit middlewares "
             "count one agent per invoke",
-            run_bounds_value(agent),
+            run_bounds_reach_value(agent),
             "ModelCallLimitMiddleware, ToolCallLimitMiddleware; inquest.bounds.RunMeter, "
             "bounds.yml",
         ),
@@ -552,6 +559,37 @@ def inspect_defaults(
             resume_reconcile_value(agent),
             "inquest.resume.resume_run (inquest resume): Lease, carry, reconcile, "
             "DurableLoop",
+        ),
+        # Chapter 16: a deep agent as one node of the incident-response graph.
+        Row(
+            "own.node_runtime",
+            "own",
+            "a compiled deep agent run as a node runs on the graph's checkpointer, store, "
+            "durability, and callbacks; its own saver and store are replaced, by none when "
+            "the graph has none; a configurable in the node's call that names a thread or "
+            "checkpoint detaches it",
+            node_runtime_value(agent),
+            "a compiled graph run inside a node (the parent's config); "
+            "inquest.graph.investigate_node, LentRuntime",
+        ),
+        Row(
+            "own.node_boundary",
+            "own",
+            "a direct mount shares every key both schemas declare: the graph's messages in "
+            "as the prompt, the agent's transcript out; a reduced key returns twice",
+            node_boundary_value(agent),
+            "StateGraph.add_node(compiled agent); inquest.graph.IncidentState, validate, "
+            "evidence",
+        ),
+        Row(
+            "own.approval_location",
+            "own",
+            "gates inside the agent; a request surfaces at the graph's invoke with no node "
+            "name; a parent Command from inside can schedule a node beside a pending "
+            "approval",
+            approval_location_value(agent),
+            "HumanInTheLoopMiddleware inside the node, Command(graph=Command.PARENT); "
+            "inquest.graph.approve_node, publish_node, node_gates",
         ),
     ]
 

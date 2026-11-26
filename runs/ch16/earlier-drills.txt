@@ -1,0 +1,7 @@
+earlier free drills re-run on Chapter 16's code (this file's commit), each output compared with its committed file; server cases not run (no local Agent Server)
+drill --resume --no-server vs runs/ch15/resume-drill.txt: identical in every case it ran (29 of 31); not run: override: the resume reaps the thread's server runs; control: the reap from the checkpointed list
+drill --tenants --durable vs runs/ch15/purge-durable.txt: identical, byte for byte
+drill --tenants vs runs/ch11/tenants-drill.txt: identical, byte for byte
+drill --bounds --no-server vs runs/ch14/bounds-drill.txt: identical in every case it ran (29 of 31); not run: override: the async route: the reap runs from a finally; control: the reap in after_agent, on a raise
+drill --approvals vs runs/ch13/approval-drill.txt: identical, byte for byte
+drill --graph vs the draft step's runs/ch16/graph-drill.txt: differs in the two narrowed lines only (12, the default case's name; 55, the refusal's text, now "a thread_id in the node's own call"); two runs on this code byte-identical, exit 0

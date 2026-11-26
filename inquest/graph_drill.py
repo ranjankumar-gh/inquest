@@ -320,7 +320,7 @@ def no_saver() -> Result:
 
 
 def detached() -> Result:
-    """V3: a `configurable` in the node's own call takes the loan back: Inquest runs on
+    """V3: a `thread_id` in the node's own call takes the loan back: Inquest runs on
     its own saver at the namespace root, and the graph's checkpoint holds nothing of it."""
     from langgraph.checkpoint.memory import InMemorySaver
 
@@ -993,7 +993,7 @@ def _publish_kill(keyed: bool) -> Result:
 CASES: list[tuple[str, Callable[[], Result]]] = [
     ("default: the graph lends Inquest its saver, and Inquest's own file stays empty", loan),
     ("default: a graph with no saver runs the node with none", no_saver),
-    ("default: a configurable in the node's call takes the loan back", detached),
+    ("default: a thread_id in the node's call takes the loan back", detached),
     ("default: a direct mount shares messages both ways", direct_mount),
     ("default: a reduced key the node shares comes back twice", lambda: direct_mount("operator.add")),
     ("default: a gate inside the node pauses the graph unlabelled", gate_inside),
