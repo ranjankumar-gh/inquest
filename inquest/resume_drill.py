@@ -1078,6 +1078,11 @@ def main(path: Path) -> int:
         inquest_phase(spec)
     elif spec["kind"] == "async":
         async_phase(spec)
+    elif spec["kind"] == "graph":
+        # Chapter 16's graph drill kills its runs with this module's child.
+        from inquest.graph_drill import graph_phase
+
+        graph_phase(spec)
     return 0
 
 

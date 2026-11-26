@@ -276,6 +276,11 @@ class RunRecord:
     # from the sink, what the reconciliation found, the approvals re-asked and the
     # spend carried. Empty on a run that was never killed or resumed.
     resume: dict[str, Any] = field(default_factory=dict)
+    # Chapter 16: the incident-response graph's run: the contract the graph's state
+    # ended with (route, requests, decisions, what publish did, every refusal), the
+    # evidence that crossed the node boundary, and the checkpoints by namespace.
+    # Empty on a run that is not the graph's.
+    graph: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

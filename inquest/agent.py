@@ -126,6 +126,8 @@ def build_inquest(
     memory: Any = None,
     main_prompt: Any = None,
     keys: Callable[[str], str] | None = None,
+    actions: bool = True,
+    extra_tools: Sequence[Any] = (),
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
@@ -162,7 +164,12 @@ def build_inquest(
     ACT_PROMPT, which lets the agent call the action tools behind the gate).
 
     Chapter 15: KEYS (a tool call ID to a key) keys the three actions
-    (`inquest.tools.action_tools`); the schemas the model sees do not change."""
+    (`inquest.tools.action_tools`); the schemas the model sees do not change.
+
+    Chapter 16: ACTIONS=False builds the investigation node of the incident-response
+    graph: the read tools only, no action tool on any agent (the graph's publish node
+    acts). EXTRA_TOOLS go on the main agent after the others (the graph drill's
+    handoff tool)."""
     from inquest.delegate import inline_prompt, no_general_purpose, scope_main
     from inquest.memory import MEMORY_PATH
     from inquest.memory import Installed as Memory
@@ -187,7 +194,7 @@ def build_inquest(
         if subagent_middleware:
             s["middleware"] = list(subagent_middleware)
         subagents.append(cast(SubAgent, s))
-    tools = [*reads.values(), *action_tools(sink, keys).values()]
+    tools = [*reads.values(), *(action_tools(sink, keys).values() if actions else ()), *extra_tools]
     if main_tools == "scoped":
         tools = scope_main(tools, subagents)
     elif main_tools != "all":

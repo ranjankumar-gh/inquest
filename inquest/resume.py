@@ -43,6 +43,8 @@ REFUSED = "run stopped: {reason}; not resumed"
 NO_RECORD = "no record of thread {thread} in {root}; nothing to resume"
 NO_CHECKPOINT = "no checkpoint for thread {thread}; the run is rerun from its start, not resumed"
 LEASE_HELD = "thread {thread} is being resumed by pid {pid} since {since}"
+GRAPH_MISMATCH = ("thread {thread}'s journal and arm {arm} disagree on whether the run is a graph; "
+                  "not resumed")
 
 
 class NotResumable(RuntimeError):
@@ -418,6 +420,9 @@ def reconcile(stores: Any, thread: str, checkpoint: Any, sink: Any, journal: Map
     found = Findings()
     messages = _messages(checkpoint)
     results = {str(getattr(m, "tool_call_id", "")) for m in messages if type(m).__name__ == "ToolMessage"}
+    # Chapter 16: a graph's publish node records what it did in the graph's state.
+    values = (checkpoint.checkpoint.get("channel_values") or {}) if checkpoint else {}
+    results |= {str(p.get("id")) for p in values.get("published") or [] if isinstance(p, dict)}
     for key, seen in sorted((sink.keys() if sink is not None else {}).items()):
         call = key.rsplit(":", 1)[-1]
         if not seen["done"]:
@@ -558,6 +563,10 @@ def resume_run(
     stopped = stop.get("reason") if stop.get("bound") not in (None, "exception") else None
     if stopped and honour_stop:
         raise NotResumable(REFUSED.format(reason=stopped))
+    # Chapter 16: the journal says whether the run is the incident-response graph; the
+    # resume continues the graph's thread, and the node inside it from its namespace.
+    if bool(journal.get("graph")) != bool(ARMS[str(journal["config"])].overrides.get("graph")):
+        raise NotResumable(GRAPH_MISMATCH.format(thread=thread, arm=journal["config"]))
     held = Lease(root, thread).acquire() if lease else None
     try:
         stores = Stores.durable(root)

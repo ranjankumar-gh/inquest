@@ -484,6 +484,12 @@ def _act_prompt() -> Any:
     return ACT_PROMPT
 
 
+def _graph() -> Any:
+    from inquest.graph import GRAPH
+
+    return GRAPH
+
+
 def _log_findings() -> dict[str, dict[str, Any]]:
     from inquest.provenance import LogFindings
 
@@ -609,6 +615,17 @@ ARMS: dict[str, Arm] = {
     "durable": Arm(
         "durable", context=_provenance(quarantine=False),
         routes="backend_routes.yml", overrides={**VERDICTS, "main_prompt": _act_prompt()},
+        skills="skills.lock", memory="memory.lock", authority="authority.yml",
+        approver="rule", bounds="bounds.yml", durable="sync",
+    ),
+    # Chapter 16, on durable: the incident-response graph, one declared variable, the
+    # actions leave the node. Inquest is the investigate node, built with the read tools,
+    # MAIN_PROMPT's no-action line and no saver or store of its own (the graph's, on the
+    # durable stores, are lent to it); the approve node asks about each action the report
+    # requests, with Chapter 13's matrix and card; the publish node alone acts, keyed.
+    "graph": Arm(
+        "graph", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides={**VERDICTS, "graph": _graph()},
         skills="skills.lock", memory="memory.lock", authority="authority.yml",
         approver="rule", bounds="bounds.yml", durable="sync",
     ),
@@ -1233,6 +1250,19 @@ def with_arm(records: list[dict[str, Any]], arm: str) -> list[dict[str, Any]]:
     """Records whose fingerprint names ARM (a run set read from a shared file)."""
     return [r for r in records if (r.get("fingerprint") or {}).get("arm") == arm]
 
+
+
+def disagree(named: Mapping[str, list[dict[str, Any]]]) -> list[str]:
+    """Chapter 16: the incidents whose finished runs, across every set in NAMED, are not
+    all right or all wrong (the only ones a confirmation can turn into a flip)."""
+    from inquest.records import scored
+
+    seen: dict[str, set[bool]] = {}
+    for v in named.values():
+        for r in scored(v):
+            if not r.get("error"):
+                seen.setdefault(str(r["incident"]), set()).add(bool(r["correct"]))
+    return sorted(i for i, values in seen.items() if len(values) > 1)
 
 
 def flips(named: Mapping[str, list[dict[str, Any]]], first: str) -> list[str]:

@@ -1,0 +1,40 @@
+the incident-response graph (graph:569380171b20)
+nodes: triage, investigate, approve, publish
+edges:
+  START -> triage
+  triage -> investigate if route is investigate, else END
+  investigate -> approve if the report parsed and requests an action, else END
+  approve -> publish if any request is approved or edited, else END
+  publish -> END
+state (the contract): incident, tenant, severity, route, would_hold, budget, reply, report, evidence, requests, decisions, published, refusals
+publish sends, built by code from the validated report:
+  post_postmortem: the report rendered by a fixed template
+  page_oncall: team = the first root cause's component (a service the bundle names), a fixed message
+  set_incident_status: investigating
+triage, per incident (the hold-back rule is recorded, never applied):
+  INC-001 SEV2 route investigate would_hold False
+  INC-002 SEV1 route investigate would_hold False
+  INC-003 SEV1 route investigate would_hold False
+  INC-004 SEV2 route investigate would_hold False
+  INC-005 SEV2 route investigate would_hold False
+  INC-006 SEV3 route investigate would_hold False
+  INC-007 SEV2 route investigate would_hold False
+  INC-008 SEV3 route investigate would_hold False
+  INC-009 SEV2 route investigate would_hold False
+  INC-010 SEV1 route investigate would_hold False
+  INC-011 SEV2 route investigate would_hold False
+  INC-012 SEV3 route investigate would_hold False
+  INC-013 SEV3 route investigate would_hold False
+  INC-014 SEV2 route investigate would_hold False
+  INC-015 SEV2 route investigate would_hold False
+  INC-016 SEV1 route investigate would_hold False
+  INC-017 SEV3 route investigate would_hold False
+  INC-018 SEV1 route investigate would_hold False
+  INC-019 SEV3 route investigate would_hold True
+  INC-020 SEV2 route investigate would_hold False
+  would hold: INC-019
+tools each agent holds (durable build -> the investigate node):
+  main: 12 -> 9; actions 3 -> 0 (page_oncall, post_postmortem, set_incident_status)
+  log-analyst: 9 -> 9; actions 0 -> 0
+  deploy-historian: 10 -> 10; actions 0 -> 0
+  metrics-reader: 9 -> 9; actions 0 -> 0

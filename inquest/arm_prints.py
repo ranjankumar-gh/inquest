@@ -22,18 +22,61 @@ from pathlib import Path
 from typing import Any
 
 SET_ASIDE = ("ledger_harness",)
-# The arms Chapter 15 adds, and the two that need the local Agent Server.
-SKIPPED = ("async", "async-supervised", "durable")
+# The two arms that need the local Agent Server, and the two that need durable stores
+# (Chapter 15's, and Chapter 16's graph): run here, neither is durable.
+SKIPPED = ("async", "async-supervised", "durable", "graph")
 
 
 def earlier_arms() -> list[str]:
-    """The arms in diff.ARMS order, without the Agent Server's and Chapter 15's."""
+    """The arms in diff.ARMS order, without the Agent Server's and the durable ones."""
     from inquest.diff import ARMS
 
     return [name for name in ARMS if name not in SKIPPED]
 
 
-def arm_lines(names: list[str]) -> list[str]:
+def durable_arms() -> list[str]:
+    """Chapter 16: the arms that run on durable stores, in diff.ARMS order."""
+    from inquest.diff import ARMS
+
+    return [name for name, arm in ARMS.items() if arm.durable is not None]
+
+
+def _durable(name: str) -> tuple[Any, Any]:
+    """One scripted run of a durable arm on new durable stores, its thread fixed, so two
+    trees print the same request bytes for it."""
+    import shutil
+    import tempfile
+
+    from inquest.approvals import arm_approvals
+    from inquest.authority import arm_authority
+    from inquest.bounds_drill import MODEL
+    from inquest.canary import Stores
+    from inquest.diff import ARMS, arm_bounds, arm_routes
+    from inquest.memory import arm_memory
+    from inquest.resume import Durable
+    from inquest.run import run_incident
+    from inquest.skills import arm_skills
+    from inquest.skills_drill import Recording, _call, _report
+
+    arm = ARMS[name]
+    model = Recording(messages=iter([*[_call("read_file", i, file_path="/incident/incident.yml")
+                                       for i in range(3)], _report(), _report(), _report()]))
+    d = Path(tempfile.mkdtemp(prefix="inquest-prints-"))
+    stores = Stores.durable(d)
+    try:
+        record = run_incident(
+            lambda: model, MODEL, "INC-001", arm=name, config=arm.name, context=arm.context, budget_path=None,
+            routes=arm_routes(arm), stores=stores, skills=arm_skills(arm.skills, arm.skills_dir, arm.locked),
+            memory=arm_memory(arm.memory, arm.gated, arm.memory_file), authority=arm_authority(arm.authority),
+            approvals=arm_approvals(arm.approver), approver=arm.approver, bounds=arm_bounds(arm.bounds),
+            durable=Durable(str(arm.durable)), thread="halyard:INC-001:prints", **arm.overrides)
+    finally:
+        stores.close()
+        shutil.rmtree(d, ignore_errors=True)
+    return record, model
+
+
+def arm_lines(names: list[str], durable: bool = False) -> list[str]:
     from langchain_anthropic import ChatAnthropic
 
     from inquest.bounds_drill import MODEL, _scripted
@@ -42,7 +85,7 @@ def arm_lines(names: list[str]) -> list[str]:
     client = chat(model_name=MODEL, api_key="not-a-key")
     lines: list[str] = []
     for name in names:
-        record, model = _scripted(name)
+        record, model = _durable(name) if durable else _scripted(name)
         bodies = [json.dumps(client._get_request_payload(r), sort_keys=True, default=str)
                   for r in model.requests]
         digest = hashlib.sha256("\n".join(bodies).encode("utf-8")).hexdigest()[:12]
@@ -89,11 +132,13 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m inquest.arm_prints")
     p.add_argument("out", nargs="?", help="write the arms' prints here (default stdout)")
     p.add_argument("--compare", nargs=2, metavar=("BEFORE", "AFTER"))
+    p.add_argument("--durable", action="store_true",
+                   help="Chapter 16: the durable arms instead, each on new durable stores")
     args = p.parse_args(argv)
     if args.compare:
         lines = compare_lines(Path(args.compare[0]), Path(args.compare[1]))
     else:
-        lines = arm_lines(earlier_arms())
+        lines = arm_lines(durable_arms(), durable=True) if args.durable else arm_lines(earlier_arms())
     text = "\n".join(lines) + "\n"
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8", newline="\n")

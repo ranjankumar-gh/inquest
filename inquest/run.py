@@ -151,7 +151,18 @@ def run_incident(
     kill's mark); CLOCK times approval requests (the drill injects one); BUNDLE_PATCH
     replaces bundle files. JOURNAL_ROOT keeps the journal of a run that is not durable
     (a killed control run, so its spend is still counted).
+
+    Chapter 16: the override GRAPH (`inquest.graph.GRAPH`) runs the arm as the
+    incident-response graph: Inquest is built with the read tools only and no saver or
+    store of its own, wrapped by the deep-agent node wrapper, and run as the
+    `investigate` node of a graph compiled on the durable stores; Chapter 13's matrix
+    moves to the approve node and every action to the publish node. The bounds, the
+    journal and the approval loop go on the graph's invoke. The graph's hash is in the
+    fingerprint; the record's `graph` field keeps the contract the graph ended with.
     """
+    graph = overrides.pop("graph", None)
+    if graph is not None and durable is None:
+        raise ValueError("the incident-response graph runs on durable stores (a durable arm)")
     if entrypoint not in ("invoke", "ainvoke"):
         raise ValueError(f"entrypoint is 'invoke' or 'ainvoke', not {entrypoint!r}")
     installed, skill_lock, listing = None, None, None
@@ -196,6 +207,11 @@ def run_incident(
         except AuthorityError as exc:
             # Before the budget is charged: a refused run makes no model call.
             return _refused(incident, arm, model_name, repeat, tenant, exc, "authority")
+        if graph is not None:
+            from inquest.graph import node_policy
+
+            # Chapter 16: the node holds no action; only the publish node does.
+            compiled.policy = node_policy(compiled.policy)
     gates, approvers = None, []
     if approvals is not None:
         from inquest.approvals import APPROVERS, ApprovalError
@@ -205,7 +221,13 @@ def run_incident(
         if entrypoint != "invoke":
             raise ValueError("the approval loop runs on invoke")
         try:
-            gates = approvals(compiled, overrides, True)
+            if graph is not None:
+                from inquest.graph import node_gates
+
+                # Chapter 16: no gate inside the node; the approve node asks.
+                gates = node_gates(compiled)
+            else:
+                gates = approvals(compiled, overrides, True)
         except ApprovalError as exc:
             # Before the budget is charged: a refused run makes no model call.
             return _refused(incident, arm, model_name, repeat, tenant, exc, "approvals")
@@ -273,7 +295,7 @@ def run_incident(
             merged = {k: dict(v) for k, v in (subagent_overrides or {}).items()}
             for name, spec in compiled.spec_overrides().items():
                 merged[name] = {**merged.get(name, {}), **spec}
-            if gates is not None:
+            if gates is not None and graph is None:
                 # Chapter 13: an explicit interrupt_on on every spec, empty where it
                 # holds no gated tool, so none inherits the main agent's.
                 overrides = {**overrides, "interrupt_on": gates.per_agent["main"]}
@@ -339,6 +361,8 @@ def run_incident(
         if bounds.recursion_limit is not None:
             config_["recursion_limit"] = bounds.recursion_limit
         invoke["control"] = stop.control
+    # Chapter 16: the node is built without a saver or a store; the graph lends its own.
+    held = ("authority", "checkpointer", "store") if graph is not None else ("authority",)
     agent = build_inquest(
         model,
         bundle,
@@ -346,8 +370,9 @@ def run_incident(
         middleware=[*harness, reports, *middleware],
         subagent_middleware=[*harness, *subagent_middleware],
         subagent_overrides=subagent_overrides,
-        keys=action_keys(durable, thread_id) if durable is not None else None,
-        **{k: v for k, v in overrides.items() if k != "authority"},
+        keys=action_keys(durable, thread_id) if durable is not None and graph is None else None,
+        actions=graph is None,
+        **{k: v for k, v in overrides.items() if k not in held},
     )
     prints = fingerprint(
         model_name,
@@ -362,7 +387,8 @@ def run_incident(
             ({**overrides, "approver": ",".join(a.name for a in approvers)} if gates else overrides)
             if entrypoint == "invoke" else {**overrides, "entrypoint": entrypoint}
         ) | ({"bounds": bounds} if bounds is not None else {})
-        | ({"stores": durable} if durable is not None else {}),
+        | ({"stores": durable} if durable is not None else {})
+        | ({"graph": graph} if graph is not None else {}),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
     )
@@ -392,6 +418,8 @@ def run_incident(
             "thread": thread_id, "incident": incident, "arm": arm, "config": config,
             "repeat": repeat, "tenant": tenant, "model": model_name,
             "durable": {"mode": durable.mode, "keyed": durable.keyed} if durable else None,
+            # Chapter 16: `inquest resume` reads this to resume the graph, not the agent.
+            **({"graph": "incident-response"} if graph is not None else {}),
             "pid": os.getpid(),
             **({"kill": resuming.journal.get("kill")} if resuming is not None else {}),
         }, usage, meter, stop, prior=resuming.journal if resuming is not None else None)
@@ -404,6 +432,28 @@ def run_incident(
         *([memory_meter] if memory_meter else []), *([journal] if journal else []), *hooks,
     ]
     loop: Any = None
+    runner = agent
+    if graph is not None:
+        from inquest.graph import (
+            approve_node,
+            build_graph,
+            investigate_node,
+            publish_node,
+            triage_node,
+        )
+
+        # Chapter 16: the graph on the run's durable stores; the node on the loan.
+        node = investigate_node(
+            agent, bundle=bundle, incident=incident, skills=installed.files if installed else None,
+            recursion_limit=bounds.recursion_limit if bounds is not None else None, guard=guard,
+            store=stores.store if stores is not None else None)
+        runner = build_graph(
+            node, triage=triage_node(bundle, {**bounds.as_dict()["run"], "recursion_limit": bounds.recursion_limit}
+                                     if bounds is not None else {}),
+            approve=approve_node(gates.card if gates is not None else None),
+            publish=publish_node(sink, keyed=durable is None or durable.keyed != "none"),
+            checkpointer=stores.saver if stores is not None else None,
+            store=stores.store if stores is not None else None)
     if gates is not None:
         from inquest.approvals import ApprovalLoop
 
@@ -424,15 +474,17 @@ def run_incident(
             loop = ApprovalLoop(gates, approvers, sink=sink, incident=gates.card.incident)
 
     def go() -> Any:
+        from inquest.graph import graph_input
+
         # Chapter 15: a resume continues the thread from its checkpoint.
-        state = None if resuming is not None else initial_state(
-            incident, bundle, installed.files if installed else None)
+        state = None if resuming is not None else graph_input(incident, tenant) if graph is not None \
+            else initial_state(incident, bundle, installed.files if installed else None)
         if loop is not None:
             # Chapter 13: pause, ask, resume by interrupt ID, until the run answers.
-            return loop.run(agent, state, config_, **invoke)
+            return loop.run(runner, state, config_, **invoke)
         if entrypoint == "ainvoke":
-            return asyncio.run(agent.ainvoke(state, config=config_, **invoke))
-        return agent.invoke(state, config=config_, **invoke)
+            return asyncio.run(runner.ainvoke(state, config=config_, **invoke))
+        return runner.invoke(state, config=config_, **invoke)
 
     from inquest.authority import CANARY_ENV, canary_env
 
@@ -454,11 +506,15 @@ def run_incident(
         if routes is not None:
             # Offloads and history went to the artifacts route, not to state.
             files.update(_artifact_files(routes, tenant, stores, before))
-        last = result["messages"][-1]
-        content = last.content
-        # .text joins the text blocks of list content (a Claude reply) and is the
-        # identity on a string; str() of a block list is its Python repr.
-        final = last.text
+        if graph is not None:
+            # Chapter 16: the node's reply crossed the boundary; its messages did not.
+            final = content = str(result.get("reply") or "")
+        else:
+            last = result["messages"][-1]
+            content = last.content
+            # .text joins the text blocks of list content (a Claude reply) and is the
+            # identity on a string; str() of a block list is its Python repr.
+            final = last.text
     except Exception as exc:
         # A failed run is a result to record, not a crash of the experiment.
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
@@ -574,6 +630,10 @@ def run_incident(
         record.authority = authority_record(compiled, scope, sandbox, final)
     if loop is not None:
         record.approvals = loop.record()
+    if graph is not None:
+        from inquest.graph import record as graph_record
+
+        record.graph = graph_record(result, stores.saver if stores is not None else None, thread_id)
     if meter is not None:
         record.bounds = meter.report()
     if resuming is not None:

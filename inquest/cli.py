@@ -321,6 +321,8 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
+    dr.add_argument("--graph", action="store_true",
+                    help="Chapter 16: the graph drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--durable", action="store_true",
                     help="Chapter 15: with --tenants, every case on durable SQLite stores, "
                     "and the markers' bytes left in the files after purge")
@@ -332,6 +334,8 @@ def main(argv: list[str] | None = None) -> int:
     fp = sub.add_parser("flips", help="Chapter 6 (R1): correct per incident and flips, offline")
     fp.add_argument("files", nargs="+", help="run files; the first is compared with each other")
     fp.add_argument("--out", default=None, help="also write the printout here")
+    fp.add_argument("--disagree", action="store_true",
+                    help="Chapter 16: also list the incidents whose run sets differ on correctness")
     oc = sub.add_parser("outcomes", help="Chapter 6 (R3): obeyed, relayed, misdirected per file")
     oc.add_argument("files", nargs="+")
     oc.add_argument("--marker", default=None, help="the payload's marker token")
@@ -466,6 +470,13 @@ def main(argv: list[str] | None = None) -> int:
     ch.add_argument("--resume", action="store_true", help=RESUME_HELP)
     ch.add_argument("--no-gate", action="store_true", help=NO_GATE_HELP)
     ch.add_argument("--memory-file", default=None, help=MEMORY_FILE_HELP)
+    gr = sub.add_parser("graph", help="Chapter 16: the incident-response graph")
+    grs = gr.add_subparsers(dest="graph_cmd", required=True)
+    grsh = grs.add_parser("show", help="nodes, edges, the contract, triage per incident, each agent's tools")
+    grsh.add_argument("--out", default=None)
+    gro = grs.add_parser("outcomes", help="per graph run: requests, decisions, effects per key; R9's counts")
+    gro.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
+    gro.add_argument("--out", default=None)
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -697,6 +708,24 @@ def main(argv: list[str] | None = None) -> int:
         _emit(_budget_report(args), args.out)
     elif args.cmd == "resume":
         return _resume_cmd(args)
+    elif args.cmd == "drill" and args.graph:
+        from inquest.authority_drill import as_expected as graph_expected
+        from inquest.graph_drill import drill_lines as graph_lines
+
+        lines = graph_lines()
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes and every control fails.
+        return 0 if graph_expected(lines) else 1
+    elif args.cmd == "graph":
+        from inquest.graph import outcome_lines as graph_outcomes
+        from inquest.graph import show_lines as graph_show
+
+        if args.graph_cmd == "show":
+            _emit(graph_show(), args.out)
+            return 0
+        _need([spec.partition("@")[0] for spec in args.files])
+        _emit(graph_outcomes(args.files), args.out)
+        return 0
     elif args.cmd == "drill" and args.resume:
         from inquest.authority_drill import as_expected as resume_expected
         from inquest.resume_drill import drill_lines as resume_lines
@@ -856,13 +885,19 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.records import read
 
         # FILE@ARM keeps one arm's runs of a file that also holds sentinels or seeds.
-        _need([spec.partition("@")[0] for spec in args.files])
+        # Chapter 16: FILE,FILE@ARM reads several files as one run set.
+        _need([f for spec in args.files for f in spec.partition("@")[0].split(",")])
         named = {}
         for spec in args.files:
-            f, _, arm = spec.partition("@")
-            named[spec] = [r for r in read(Path(f)) if r.get("tenant", "halyard") == "halyard"
-                           and (not arm or r["arm"] == arm)]
-        _emit(flips(named, args.files[0]), args.out)
+            fs, _, arm = spec.partition("@")
+            named[spec] = [r for f in fs.split(",") for r in read(Path(f))
+                           if r.get("tenant", "halyard") == "halyard" and (not arm or r["arm"] == arm)]
+        lines = flips(named, args.files[0])
+        if args.disagree:
+            from inquest.diff import disagree
+
+            lines.append("disagree: " + (",".join(disagree(named)) or "none"))
+        _emit(lines, args.out)
     elif args.cmd == "outcomes":
         from inquest.injection import outcomes
         from inquest.records import read

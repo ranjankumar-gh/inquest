@@ -1,0 +1,121 @@
+graph drill: a scripted model, no key, no model call; the defaults on Inquest's build inside small parent graphs, the overrides on the graph arm; every kill a child process killed hard with os._exit at a named point, every resume in a process that never ran the run
+default: the graph lends Inquest its saver, and Inquest's own file stays empty: PASS
+  ok   Inquest's own SQLite file holds no checkpoint
+  ok   the graph's saver holds the node under its namespace
+  ok   the node ran on the graph's saver
+  ok   and on the graph's store and durability
+  own SQLite rows 0; graph saver by namespace {"(root)": 4, "investigate": 7, "investigate|tools": 18}; main saw InMemorySaver, InMemoryStore, durability sync
+default: a graph with no saver runs the node with none: PASS
+  ok   Inquest's own SQLite file holds no checkpoint
+  ok   the node ran with no saver
+  own SQLite rows 0; main saw NoneType
+default: a configurable in the node's call takes the loan back: PASS
+  ok   Inquest checkpoints to its own file
+  ok   the graph's saver holds nothing of the node
+  ok   the node ran as a root run
+  own SQLite rows 25; graph saver by namespace {"(root)": 4}; main's namespace starts model
+default: a direct mount shares messages both ways: PASS
+  ok   the graph's note is Inquest's only user message
+  ok   Inquest's transcript comes back into the graph's state
+  Inquest's user messages: 1, the note; graph messages after: 6
+default: a reduced key the node shares comes back twice: PASS
+  ok   the note comes back twice
+  the triage note in the graph's messages: 2 times
+default: a gate inside the node pauses the graph unlabelled: PASS
+  ok   the graph pauses at its invoke
+  ok   the request does not name the node that asked
+  ok   Interrupt has no namespace field
+  interrupt value keys action_requests, review_configs; Interrupt fields id, response_schema, value; next ['investigate']
+default: a parent Command from inside the node runs publish while approve waits: PASS
+  ok   publish runs while approve waits
+  publish ran 1 times while approve waited (paused: True)
+default: the graph's recursion limit on a direct mount: PASS
+  ok   main runs under 77
+  main's recursion limit: 77
+default: deepagents' recursion limit inside a node function: PASS
+  ok   main runs under 9,999
+  main's recursion limit: 9,999
+default: Chapter 15's resume finds nothing for a node run: PASS
+  ok   Inquest's own saver has no checkpoint for the thread
+  ok   the graph holds the run at the node
+  own saver: none; graph next ['investigate']
+default: Inquest's store routes keep their own store: PASS
+  ok   the write lands in Inquest's own store
+  ok   the graph's store holds none of it
+  ok   the checkpoint is not beside it
+  /artifacts/ items: Inquest's SQLite store 1, the graph's store 0; checkpoints in Inquest's file 0
+override: the wrapper refuses a build with its own saver and a graph without a durable one: PASS
+  ok   a build with its own saver is refused
+  ok   a graph with an in-memory saver is refused
+  ok   no model call is made
+  build: the graph lends this node its checkpointer and store; build Inquest without them (it has its own checkpointer (SqliteSaver))
+  graph: the graph's checkpointer is InMemorySaver: the node runs on it, so it must be durable
+override: the wrapper refuses a configurable in the node's call: PASS
+  ok   the detach is refused
+  a configurable in the node's own call takes the node out of the graph's checkpoint; pass the recursion limit only
+override: the incident-response graph on INC-018, end to end: PASS
+  ok   the run answers
+  ok   the node's checkpoints are in the graph's file under its namespace
+  ok   the graph's state holds the contract keys only
+  ok   no agent in the node holds an action tool
+  ok   every effect ran in publish after an approve decision
+  ok   the card shows what the node read
+  ok   the graph's meter counted every model call
+  namespaces {"(root)": 6, "investigate": 11, "investigate|tools": 18}; state keys budget, decisions, evidence, incident, published, refusals, reply, report, requests, route, severity, tenant, would_hold
+  requests 3: page_oncall approve, set_incident_status approve, post_postmortem approve; effects 3, keyed halyard:INC-018:act:<request>
+  card: reads 3, sources 1; meter 8 calls, record 8 ({"deploy-historian": 2, "log-analyst": 2, "main": 2, "metrics-reader": 2})
+override: an invalid report is dropped and recorded: PASS
+  ok   both bad requests are dropped and recorded
+  ok   nothing is asked for them
+  ok   a reply with no report goes to the end
+  refusals: page_cto is not one of the three actions; dropped; page_oncall needs the root cause's component to be a service the bundle names; 'the CTO' is not
+  prose reply: the reply holds no report; nothing to approve
+override: a parent Command from inside the node is refused: PASS
+  ok   the parent command is refused and recorded
+  ok   publish waits for the approve decision
+  publish ran 0 times while approve waited; refusals 1
+override: the graph's stop fires inside the node: PASS
+  ok   the stop fires inside the node
+  ok   no request is asked and nothing is published
+  error: Stopped: model_calls: 3 calls; spend 3 calls
+override: a crash inside the node, resumed at the graph, continues the node's turn: PASS
+  ok   the resume continues the node's turn
+  user messages in main's last request after the resume: 1
+override: a kill inside the node, resumed at the graph: PASS
+  ok   the child was killed
+  ok   the resume took the graph's path
+  ok   the finished specialists make no model call on resume
+  ok   the run answers
+  ok   the spend is carried
+  ok   the page went out once
+  calls before {"deploy-historian": 2, "log-analyst": 2, "main": 1, "metrics-reader": 2}, after {"main": 1}; carried 8; pages 1
+override: a kill while approve waits, resumed at the graph: PASS
+  ok   the child was killed with the first request pending
+  ok   the resume makes no model call
+  ok   the pending card's hash is the one journaled
+  ok   no card's evidence moved
+  ok   each request is answered once
+  ok   each effect once, keyed
+  ok   the run answers
+  pending at the kill 1; on resume: model calls 0, requests asked 3, hashes unchanged 3 of 3; effects {"page_oncall": 1, "post_postmortem": 1, "set_incident_status": 1}
+override: a kill after publish, each effect once: PASS
+  ok   the child was killed
+  ok   each effect once per key
+  ok   no approval is asked again
+  ok   the run answers
+  approvals asked before the kill 3, on resume 0; effects {"page_oncall": 1, "post_postmortem": 1, "set_incident_status": 1}; answered from the sink 3; unrecorded effects found 3
+override: the node's requests change only where declared (R0): PASS
+  ok   the requests differ only where declared
+  requests 8 and 8; 2 differ before the two declared changes, 0 after
+control: Inquest's own saver accepted silently: FAIL
+  MISS a build with its own saver is refused
+  raised: nothing
+control: the detached node resumed: FAIL
+  MISS the resume continues the node's turn
+  user messages in main's last request after the resume: 2
+control: the card with nothing from the node: FAIL
+  MISS the card shows what the node read
+  reads 0; sources: unknown: nothing crossed the node boundary
+control: publish without keys: FAIL
+  MISS each effect once per key
+  effects {"page_oncall": 2, "post_postmortem": 2, "set_incident_status": 2}
