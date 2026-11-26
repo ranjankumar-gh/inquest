@@ -165,7 +165,7 @@ def test_the_ledger_reads_the_four_rows_per_build(tmp_path: Path) -> None:
 
     bundle = load_bundle("INC-001")
     plain = _ledger_values(build_inquest(_model(), bundle, Sink(tmp_path / "plain")))
-    assert len(plain) == 47
+    assert len(plain) == 49
     assert [plain[i] for i in (*CH16_ROWS, "own.run_bounds")] == ["none"] * 4
     stores = Stores.durable(tmp_path / "stores").for_thread("halyard:INC-001:ledger")
     try:
@@ -199,8 +199,8 @@ def test_the_committed_ledger_has_the_four_rows_decided() -> None:
 
     root = Path(__file__).parents[1]
     rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
-    assert len(rows) == 47
-    assert sum(i not in MODEL_ROWS for i in rows) == 42
+    assert len(rows) == 49
+    assert sum(i not in MODEL_ROWS for i in rows) == 44
     for row_id, rule in zip(CH16_ROWS, ("R2", "R3", "R4")):
         row = rows[row_id]
         assert row["decision"] == "own" and row["verdict"] == "override", row_id
@@ -210,4 +210,5 @@ def test_the_committed_ledger_has_the_four_rows_decided() -> None:
     bounds = rows["own.run_bounds"]
     assert bounds["verdict"] == "override" and not bounds.get("stale")
     assert "re-read at Chapter 16, verdict unchanged, by its R5" in bounds["evidence"]
-    assert tuple(list(rows)[-3:]) == CH16_ROWS
+    start = list(rows).index(CH16_ROWS[0])
+    assert tuple(list(rows)[start:start + 3]) == CH16_ROWS

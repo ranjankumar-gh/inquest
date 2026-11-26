@@ -517,7 +517,7 @@ def rules_keyed() -> Result:
     unkeyed = row_for({"kind": "model", "agent": "main"})
     refused = ""
     try:
-        check_rows([*ROWS, Rule("own.event_stream", "model", agent="main")])
+        check_rows([*ROWS, Rule("model.fallback", "model", agent="main")])
     except StaleRule as exc:
         refused = str(exc)
     ids = ledger_ids()
@@ -736,7 +736,7 @@ def stale_control() -> Result:
     ledger does not hold."""
     from inquest.timeline import ROWS, Rule, ledger_ids, row_for
 
-    rules = [Rule("own.event_stream", "model", agent="main"), *ROWS]
+    rules = [Rule("model.fallback", "model", agent="main"), *ROWS]
     row = row_for({"kind": "model", "agent": "main"}, rules)
     return ({"every keyed row is in the ledger": row in ledger_ids()}, [f"main's model call -> {row}"])
 

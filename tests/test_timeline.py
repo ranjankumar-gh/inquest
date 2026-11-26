@@ -223,3 +223,63 @@ def test_the_timeline_changes_no_request() -> None:
 
     checks, info = no_request_change()
     assert all(checks.values()), (checks, info)
+
+
+# -- the ledger's rows (Chapter 17's own rows, read per build) --
+
+CH17_ROWS = ("own.event_stream", "own.trace_export")
+
+
+def test_the_ledger_reads_the_two_rows_per_build(tmp: Path) -> None:
+    from inquest.agent import build_inquest
+    from inquest.canary import Stores
+    from inquest.fixtures import load_bundle
+    from inquest.graph import as_node
+    from inquest.ledger import inspect_defaults
+    from inquest.skills_drill import _model
+    from inquest.tools import Sink
+
+    bundle = load_bundle("INC-001")
+    plain = {r.id: r.value for r in inspect_defaults(
+        _model(), build_inquest(_model(), bundle, Sink(tmp / "plain")))}
+    assert len(plain) == 49
+    assert [plain[i] for i in CH17_ROWS] == ["none", "none"]
+    stores = Stores.durable(tmp / "stores").for_thread("halyard:INC-001:ledger")
+    try:
+        node = build_inquest(_model(), bundle, Sink(tmp / "node"), actions=False)
+        values = {r.id: r.value for r in inspect_defaults(
+            _model(), as_node(node, saver=stores.saver, store=stores.store, keyed=True))}
+        assert values["own.event_stream"].startswith(
+            "the run timeline on every graph run: one callback handler on the graph's invoke")
+        assert f"{len(ROWS)} rules keyed to {len({r.row for r in ROWS})} ledger rows" in \
+            values["own.event_stream"]
+        assert values["own.trace_export"].startswith("the timeline file, exported on request")
+        # A graph with no saver keeps no timeline, so neither row is read as the timeline.
+        bare = build_inquest(_model(), bundle, Sink(tmp / "bare"), actions=False)
+        none = {r.id: r.value for r in inspect_defaults(
+            _model(), as_node(bare, saver=None, store=None, keyed=True))}
+        assert [none[i] for i in CH17_ROWS] == ["none", "none"]
+    finally:
+        stores.close()
+
+
+def test_the_committed_ledger_has_the_two_rows_decided() -> None:
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+    from inquest.timeline import LEDGER
+
+    rows = {r["id"]: r for r in yaml.safe_load(LEDGER.read_text(encoding="utf-8"))}
+    assert len(rows) == 49
+    assert sum(i not in MODEL_ROWS for i in rows) == 44
+    for row_id, rule in zip(CH17_ROWS, ("R1", "R2")):
+        row = rows[row_id]
+        assert row["decision"] == "own" and row["verdict"] == "override", row_id
+        assert f"by {rule}:" in row["evidence"] and "runs/ch17/timeline-drill.txt" in row["evidence"], row_id
+        assert row["evidence"].endswith("not decided by a live run"), row_id
+        assert row["value"] == "none" and not row.get("stale"), row_id
+    assert tuple(list(rows)[-2:]) == CH17_ROWS
+    # The drill's stale rule names a row the ledger does not hold, and never will:
+    # every row's ID starts with its decision, and "model" is not one.
+    assert "model.fallback" not in rows
+    assert check_rows() == ROWS

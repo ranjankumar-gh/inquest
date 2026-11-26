@@ -679,3 +679,49 @@
     24 graph runs, none without an approve decision and no key with two effects;
     runs/ch16/graph-drill.txt; runs/ch16/outcomes.txt; not decided by a live
     run'
+- id: own.event_stream
+  decision: own
+  default: the library streams the subagent tree through stream_events(version="v3"),
+    experimental; on a graph it carries no tool events; watching tokens switches
+    every model call to the streaming API
+  value: none
+  where: CompiledStateGraph.stream_events(version="v3"), BaseChatModel._should_stream;
+    inquest.timeline.Timeline, ROWS, check_rows
+  verdict: override
+  evidence: 'the run timeline (inquest.timeline.Timeline): one callback handler
+    on the graph''s invoke, after the meter and the journal, every event keyed
+    to its run, agent, task call and ledger row by the rule table checked
+    against ledger.yml, by R1: the timeline drill passes, the v3 stream on
+    Inquest naming each specialist with its task call as cause, the v3 stream
+    on the incident-response graph carrying 0 tool events, watching tokens
+    streaming 8 of 8 model calls (8 of 8 request bodies differ) and disable_streaming
+    none, and the timeline holding the same tree with 0 of 8 calls streamed
+    and the request bodies identical (the defaults); the controls, a recorder
+    that reads the token stream (8 of 8 streamed) and a second recorder on
+    the same invoke (16 model events for 8 model calls), failing; live, R3
+    reconciled 11 of 11 records with their timelines, mismatches 0; runs/ch17/timeline-drill.txt;
+    runs/ch17/reconcile.txt; not decided by a live run'
+- id: own.trace_export
+  decision: own
+  default: LangSmith tracing, off until LANGSMITH_TRACING is set; OpenTelemetry
+    only through its otel mode and extra; an async subagent with url is a
+    separate root
+  value: none
+  where: langsmith tracing_is_enabled, _resolve_tracing_mode; deepagents _trace_headers;
+    inquest.timeline.spans, export (inquest timeline export)
+  verdict: override
+  evidence: 'the timeline''s export (inquest.timeline.spans, export; inquest
+    timeline export): OTLP JSON spans, one trace per run across a kill and
+    its resume, the task call, the cost and the budget left as inquest.* attributes,
+    a call open at a kill ending in error, no bodies, by R2: the timeline
+    drill passes, LangSmith tracing off with the variable unset and its default
+    mode langsmith, its otel spans of a graph run (146 spans) naming the task
+    call as metadata but carrying no cost or budget, carrying INC-014''s hostile
+    line, and losing the killed run''s root span; an async subagent with a
+    url a root of its own, no traceparent either way (the defaults); the timeline''s
+    export one trace across the kill (25 spans, 2 killed) with the hostile
+    line in neither the timeline nor the export; the control, a trace written
+    when the run returns, holding 0 lines after a kill, failing; live, the
+    killed and resumed run exported as 1 trace of 57 spans with 7 killed;
+    runs/ch17/timeline-drill.txt; runs/ch17/export.txt; not decided by a live
+    run'

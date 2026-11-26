@@ -77,7 +77,7 @@ override: the rule table keys each event to a ledger row: PASS
   ok   main's own model call is unattributed
   ok   a rule naming a missing row is refused
   rules 15, rows 14; samples keyed 14 of 14; main's model call -> unattributed
-  refused: rule table names own.event_stream, which ledger.yml does not hold; the timeline is not started
+  refused: rule table names model.fallback, which ledger.yml does not hold; the timeline is not started
 override: the stop on the timeline: PASS
   ok   model calls ended = the record's
   ok   model calls started = the meter's
@@ -127,4 +127,4 @@ control: a trace written when the run returns, after a kill: FAIL
   the trace written at exit holds 0 lines; the timeline held 31
 control: a rule table not checked against the ledger: FAIL
   MISS every keyed row is in the ledger
-  main's model call -> own.event_stream
+  main's model call -> model.fallback

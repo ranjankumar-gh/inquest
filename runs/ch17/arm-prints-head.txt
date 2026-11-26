@@ -3,7 +3,7 @@ arm defaults
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 01f16543fe2f
+  ledger_harness: fcebf28694e7
   ledger_model: bf87683eb891
   middleware: 
   model: claude-haiku-5-5
@@ -18,7 +18,7 @@ arm completion-check
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 01f16543fe2f
+  ledger_harness: fcebf28694e7
   ledger_model: bf87683eb891
   middleware: 
   model: claude-haiku-5-5
@@ -33,7 +33,7 @@ arm verify-before-stop
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 01f16543fe2f
+  ledger_harness: fcebf28694e7
   ledger_model: bf87683eb891
   middleware: 
   model: claude-haiku-5-5
@@ -48,7 +48,7 @@ arm context-budget
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 01f16543fe2f
+  ledger_harness: fcebf28694e7
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware
   model: claude-haiku-5-5
@@ -63,7 +63,7 @@ arm summarize-early
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 01f16543fe2f
+  ledger_harness: fcebf28694e7
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware
   model: claude-haiku-5-5
@@ -78,7 +78,7 @@ arm backend-routes
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 63515bb58701
+  ledger_harness: 2eb741ce6eae
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
   model: claude-haiku-5-5
@@ -93,7 +93,7 @@ arm workspace-provenance
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: d466221d660e
+  ledger_harness: bbec417773a5
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
   model: claude-haiku-5-5
@@ -108,7 +108,7 @@ arm quarantine
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: a4d0ed448027
+  ledger_harness: d6b1e33330a1
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,QuarantineMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:QuarantineMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
   model: claude-haiku-5-5
@@ -123,7 +123,7 @@ arm todo-list
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: e5ca93e33650
+  ledger_harness: dd49e72d7a1f
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,TodoListMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
   model: claude-haiku-5-5
@@ -138,7 +138,7 @@ arm plan-validator
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 60d0e9169589
+  ledger_harness: b201fb2ce1b2
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,TodoListMiddleware,PlanValidatorMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,store=InMemoryStore
   model: claude-haiku-5-5
@@ -153,7 +153,7 @@ arm scoped-main
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 5bbbe7491f93
+  ledger_harness: cacff784972e
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,main_tools=scoped,store=InMemoryStore
   model: claude-haiku-5-5
@@ -168,7 +168,7 @@ arm inline
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 53fd12f554bf
+  ledger_harness: 28e6c5d4fd18
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,delegate=False,store=InMemoryStore
   model: claude-haiku-5-5
@@ -183,7 +183,7 @@ arm delegate-verdicts
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 50166fd3855a
+  ledger_harness: 28707c028049
   ledger_model: bf87683eb891
   middleware: FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,store=InMemoryStore
   model: claude-haiku-5-5
@@ -198,7 +198,7 @@ arm skills
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 295c86b1c820
+  ledger_harness: 0d715795bcd5
   ledger_model: bf87683eb891
   middleware: SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,skills=lock:5f10d7aed1b3,store=InMemoryStore
   model: claude-haiku-5-5
@@ -213,7 +213,7 @@ arm memory
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: eb5ff1627882
+  ledger_harness: 75a98e398f47
   ledger_model: bf87683eb891
   middleware: MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,memory=lock:b201a61c1b78,skills=lock:5f10d7aed1b3,store=InMemoryStore
   model: claude-haiku-5-5
@@ -228,7 +228,7 @@ arm authority
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: be526a67c2da
+  ledger_harness: 1f5fdaadff81
   ledger_model: bf87683eb891
   middleware: ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,authority=policy:a866f05fec24,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=InMemoryStore,deploy-historian.permissions=list,log-analyst.permissions=list,metrics-reader.permissions=list
   model: claude-haiku-5-5
@@ -243,7 +243,7 @@ arm approval
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: e210d53f0f27
+  ledger_harness: f3eaee69259b
   ledger_model: bf87683eb891
   middleware: ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,interrupt_on=gates:page_oncall,post_postmortem,set_incident_status,main_prompt=prompt:c50a977831fb,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=InMemoryStore,deploy-historian.interrupt_on=gates:none,deploy-historian.permissions=list,log-analyst.interrupt_on=gates:none,log-analyst.permissions=list,metrics-reader.interrupt_on=gates:none,metrics-reader.permissions=list
   model: claude-haiku-5-5
@@ -258,7 +258,7 @@ arm bounds
   client_retries: none
   harness_retry: retry(3, 5xx/429)
   incident: INC-001:cb066792b654
-  ledger_harness: 2081c2eeda75
+  ledger_harness: e9b4ad8d5f87
   ledger_model: bf87683eb891
   middleware: TaskBudget,ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,bounds=bounds:5cc9ea036e83,checkpointer=InMemorySaver,context_schema=TenantContext,general_purpose=False,interrupt_on=gates:page_oncall,post_postmortem,set_incident_status,main_prompt=prompt:c50a977831fb,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=InMemoryStore,deploy-historian.interrupt_on=gates:none,deploy-historian.permissions=list,log-analyst.interrupt_on=gates:none,log-analyst.permissions=list,metrics-reader.interrupt_on=gates:none,metrics-reader.permissions=list
   model: claude-haiku-5-5

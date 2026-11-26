@@ -880,5 +880,37 @@ def paths_in(target: Path) -> list[Path]:
     return sorted(target.glob("*.jsonl")) if target.is_dir() else [target]
 
 
+# -- ledger readers (Chapter 17's rows, read per build by inspect_defaults) --
+
+
+def _watched(agent: Any) -> bool:
+    """A graph run keeps its run timeline (inquest.run.run_incident), so the rows are read
+    off what the graph arm records on the node's build (inquest.graph.as_node). The
+    recorder itself is a callback, not part of the build, and not in the fingerprint."""
+    from inquest.graph import node_build
+
+    mark = node_build(agent)
+    return mark is not None and mark.saver is not None
+
+
+def event_stream_value(agent: Any) -> str:
+    """own.event_stream: what watches the run while it is in flight."""
+    if not _watched(agent):
+        return "none"
+    return (f"the run timeline on every graph run: one callback handler on the graph's "
+            f"invoke, after the meter and the journal; no model call streamed; {len(ROWS)} "
+            f"rules keyed to {len({r.row for r in ROWS})} ledger rows, checked against "
+            "ledger.yml at start")
+
+
+def trace_export_value(agent: Any) -> str:
+    """own.trace_export: what leaves the run as a trace, and when."""
+    if not _watched(agent):
+        return "none"
+    return ("the timeline file, exported on request as OTLP JSON spans (inquest timeline "
+            "export): one trace per run across a kill and its resume; the task call, the "
+            "cost and the budget left as inquest.* attributes; no bodies")
+
+
 __all__ = ["ROWS", "Rule", "StaleRule", "Timeline", "check_rows", "export", "items", "read", "reconcile",
            "reconcile_lines", "row_for", "show_lines", "spans", "summary", "timeline_path"]

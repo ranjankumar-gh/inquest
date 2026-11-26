@@ -21,7 +21,8 @@ request timeout, and what one stop reaches (inquest.bounds), and Chapter 15 the
 saver and the store and the files they hold, the durability mode each invoke
 passes, what keys an action, and what a resume checks (inquest.resume), and Chapter 16
 what a deep agent run as a node runs on, what crosses its boundary, where an action is
-asked about and run, and where the run's meter sits (inquest.graph). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+asked about and run, and where the run's meter sits (inquest.graph), and Chapter 17
+what watches a run in flight and what leaves it as a trace (inquest.timeline). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -147,6 +148,7 @@ def inspect_defaults(
         node_runtime_value,
         run_bounds_reach_value,
     )
+    from inquest.timeline import event_stream_value, trace_export_value
     from inquest.delegate import (
         general_purpose_value,
         main_tools_value,
@@ -590,6 +592,26 @@ def inspect_defaults(
             approval_location_value(agent),
             "HumanInTheLoopMiddleware inside the node, Command(graph=Command.PARENT); "
             "inquest.graph.approve_node, publish_node, node_gates",
+        ),
+        # Chapter 17: seeing a run in flight.
+        Row(
+            "own.event_stream",
+            "own",
+            'the library streams the subagent tree through stream_events(version="v3"), '
+            "experimental; on a graph it carries no tool events; watching tokens switches "
+            "every model call to the streaming API",
+            event_stream_value(agent),
+            'CompiledStateGraph.stream_events(version="v3"), BaseChatModel._should_stream; '
+            "inquest.timeline.Timeline, ROWS, check_rows",
+        ),
+        Row(
+            "own.trace_export",
+            "own",
+            "LangSmith tracing, off until LANGSMITH_TRACING is set; OpenTelemetry only "
+            "through its otel mode and extra; an async subagent with url is a separate root",
+            trace_export_value(agent),
+            "langsmith tracing_is_enabled, _resolve_tracing_mode; deepagents _trace_headers; "
+            "inquest.timeline.spans, export (inquest timeline export)",
         ),
     ]
 
