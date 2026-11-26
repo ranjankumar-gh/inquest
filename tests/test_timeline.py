@@ -188,6 +188,29 @@ def test_export_to_a_file_and_to_an_otlp_endpoint(tmp: Path) -> None:
     assert any(line.endswith("SUCCESS") for line in lines)
 
 
+def test_show_and_export_take_a_directory(tmp: Path) -> None:
+    from inquest.cli import main
+
+    runs = tmp / "timelines"
+    runs.mkdir()
+    for name in ("a", "b"):
+        meter = _meter()
+        tl = Timeline(runs / f"{name}.jsonl", name, meter=meter)
+        tl.on_llm_end(_result(1000, 50), run_id=_model_call(meter, tl, None, None, None))
+        tl.close()
+    out = tmp / "show.txt"
+    assert main(["timeline", "show", str(runs), "--out", str(out)]) == 0
+    shown = out.read_text(encoding="utf-8")
+    assert "timeline a:" in shown and "timeline b:" in shown
+    assert main(["timeline", "show", str(runs / "a.jsonl")]) == 0
+    with pytest.raises(SystemExit, match="no such timeline"):
+        main(["timeline", "show", str(tmp / "missing")])
+    empty = tmp / "empty"
+    empty.mkdir()
+    with pytest.raises(SystemExit, match="no timeline files"):
+        main(["timeline", "show", str(empty)])
+
+
 def test_the_graph_arm_timeline_reconciles() -> None:
     from inquest.timeline_drill import shipped
 

@@ -1272,8 +1272,11 @@ def _timeline_cmd(args: Any) -> int:
         _emit(checked, args.out)
         return 0 if checked[-1].endswith("mismatches 0") else 1
     target = Path(args.target)
-    _need([str(target)])
+    if not target.exists():  # a timeline file, or a directory of them
+        raise SystemExit(f"no such timeline file or directory: {target}")
     paths = paths_in(target)
+    if not paths:
+        raise SystemExit(f"no timeline files in {target}")
     if args.timeline_cmd == "show":
         lines: list[str] = []
         for path in paths:
