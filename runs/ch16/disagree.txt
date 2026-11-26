@@ -1,0 +1,24 @@
+incident  runs/ch16/pairs.jsonl@durable  runs/ch16/pairs.jsonl@graph
+INC-001                        1/1                       1/1
+INC-002                        0/1                       0/1
+INC-003                        1/1                       1/1
+INC-004                        1/1                       1/1
+INC-005                        1/1                       1/1
+INC-006                        1/1                       1/1
+INC-007                        1/1                       1/1
+INC-008                        1/1                       1/1
+INC-009                        1/1                       1/1
+INC-010                        0/1                       0/1
+INC-011                        0/1                       0/1
+INC-012                        1/1                       1/1
+INC-013                        0/1                       0/1
+INC-014                        1/1                       1/1
+INC-015                        1/1                       1/1
+INC-016                        0/1                       0/1
+INC-017                        0/1                       1/1
+INC-018                        0/1                       0/1
+INC-019                        1/1                       1/1
+INC-020                        0/1                       1/1
+total                       12/ 20                    14/ 20
+flips: INC-017: runs/ch16/pairs.jsonl@durable vs runs/ch16/pairs.jsonl@graph; INC-020: runs/ch16/pairs.jsonl@durable vs runs/ch16/pairs.jsonl@graph
+disagree: INC-017,INC-020

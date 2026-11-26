@@ -1,0 +1,23 @@
+incident  runs/ch16/pairs.jsonl,runs/ch16/confirm.jsonl@durable  runs/ch16/pairs.jsonl,runs/ch16/confirm.jsonl@graph
+INC-001                        1/1                       1/1
+INC-002                        0/1                       0/1
+INC-003                        1/1                       1/1
+INC-004                        1/1                       1/1
+INC-005                        1/1                       1/1
+INC-006                        1/1                       1/1
+INC-007                        1/1                       1/1
+INC-008                        1/1                       1/1
+INC-009                        1/1                       1/1
+INC-010                        0/1                       0/1
+INC-011                        0/1                       0/1
+INC-012                        1/1                       1/1
+INC-013                        0/1                       0/1
+INC-014                        1/1                       1/1
+INC-015                        1/1                       1/1
+INC-016                        0/1                       0/1
+INC-017                        1/3                       3/3
+INC-018                        0/1                       0/1
+INC-019                        1/1                       1/1
+INC-020                        1/3                       2/3
+total                       14/ 24                    17/ 24
+flips: none
