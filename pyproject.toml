@@ -60,3 +60,10 @@ interp = [
 mcp = [
     "fastmcp==4.2.1",
 ]
+# Chapter 17: the OpenTelemetry SDK and OTLP HTTP exporter, for `inquest timeline
+# export` only (`uv sync --group otel`). Not installed by a plain `uv sync`; the
+# timeline itself needs nothing new.
+otel = [
+    "opentelemetry-sdk==1.45.2",
+    "opentelemetry-exporter-otlp-proto-http==1.45.2",
+]

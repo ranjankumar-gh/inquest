@@ -1260,6 +1260,10 @@ interp = [
 mcp = [
     { name = "fastmcp" },
 ]
+otel = [
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1281,6 +1285,10 @@ dev = [
 ]
 interp = [{ name = "langchain-quickjs", specifier = "==0.3.12" }]
 mcp = [{ name = "fastmcp", specifier = "==4.2.1" }]
+otel = [
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = "==1.45.2" },
+    { name = "opentelemetry-sdk", specifier = "==1.45.2" },
+]
 
 [[package]]
 name = "jiter"

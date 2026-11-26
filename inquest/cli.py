@@ -95,6 +95,8 @@ KILL_WHICH_HELP = (
     "(default all); a killed arm's label gains +kill"
 )
 STORES_HELP = "Chapter 15: the durable stores directory a durable arm's runs keep (default stores)"
+TIMELINE_HELP = ("Chapter 17: the directory each graph run's timeline is written to, one file per "
+                 "thread (default: STORES/timelines)")
 RESUME_HELP = (
     "Chapter 8: pick up a stopped command with the same --out: runs already "
     "finished there are kept, not rerun; the warm-up runs again"
@@ -202,6 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     ba.add_argument("--kill-which", default="all", choices=("first", "second", "all"),
                     help=KILL_WHICH_HELP)
     ba.add_argument("--stores", default="stores", help=STORES_HELP)
+    ba.add_argument("--timeline", default=None, help=TIMELINE_HELP)
     rsm = sub.add_parser("resume", help="Chapter 15: resume a killed run from the durable stores")
     rsm.add_argument("thread", nargs="?", default=None,
                      help="the thread to resume; 'outcomes' reads FILES instead; 'durability' runs "
@@ -213,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
                      help="print the thread's journal and checkpoint; resume nothing")
     rsm.add_argument("--model", default=DEFAULT_MODEL)
     rsm.add_argument("--stores", default="stores", help=STORES_HELP)
+    rsm.add_argument("--timeline", default=None, help=TIMELINE_HELP)
     rsm.add_argument("--approver", default=None, choices=("rule", "silent"), help=APPROVER_HELP)
     rsm.add_argument("--out", default=None, help="append each resumed run's record here")
     rsm.add_argument("--chapter-dir", default="runs/ch15")
@@ -321,6 +325,8 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--tenants", action="store_true",
                     help="Chapter 5: the cross-tenant canary drill, its three "
                     "negative controls, and the census")
+    dr.add_argument("--timeline", action="store_true",
+                    help="Chapter 17: the timeline drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--graph", action="store_true",
                     help="Chapter 16: the graph drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--durable", action="store_true",
@@ -477,6 +483,21 @@ def main(argv: list[str] | None = None) -> int:
     gro = grs.add_parser("outcomes", help="per graph run: requests, decisions, effects per key; R9's counts")
     gro.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
     gro.add_argument("--out", default=None)
+    tl = sub.add_parser("timeline", help="Chapter 17: the run timeline")
+    tls = tl.add_subparsers(dest="timeline_cmd", required=True)
+    tlsh = tls.add_parser("show", help="the tree of one timeline file, or of each in a directory")
+    tlsh.add_argument("target", help="a timeline file, or a directory of them")
+    tlsh.add_argument("--out", default=None)
+    tlex = tls.add_parser("export", help="the timelines as OpenTelemetry spans (uv sync --group otel)")
+    tlex.add_argument("target", help="a timeline file, or a directory of them")
+    tlex.add_argument("--otlp", default=None, help="write the spans here as OTLP/JSON")
+    tlex.add_argument("--endpoint", default=None,
+                      help="send the spans to this OTLP/HTTP traces endpoint (headers from OTEL_EXPORTER_OTLP_HEADERS)")
+    tlex.add_argument("--out", default=None)
+    tlr = tls.add_parser("reconcile", help="each run record against its timeline (R3-R7), offline")
+    tlr.add_argument("files", nargs="+", help="run files")
+    tlr.add_argument("--timelines", required=True, help="the directory the runs' timelines are in")
+    tlr.add_argument("--out", default=None)
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -562,6 +583,7 @@ def main(argv: list[str] | None = None) -> int:
             labels = [f"{lb}+kill" if k and args.interleave and len(set(labels)) < len(labels) else lb
                       for lb, k in zip(labels, kills)]
         stores_root = Path(args.stores)
+        timeline = Path(args.timeline) if args.timeline else None
         label = labels[0]
         repaired = repair(out) if args.resume else 0
         kept = sum(
@@ -581,7 +603,7 @@ def main(argv: list[str] | None = None) -> int:
                 from inquest.records import WARMUP
 
                 run_arm(model_factory(args.model), args.model, arm,
-                        out, [args.warmup], [0], label=WARMUP)
+                        out, [args.warmup], [0], label=WARMUP, stores_root=stores_root, timeline=timeline)
             if args.interleave:
                 # Chapter 14: one repeat of each arm in turn, so drift through the
                 # session falls on both arms alike.
@@ -589,7 +611,8 @@ def main(argv: list[str] | None = None) -> int:
                     for each, lb, kill in zip(arms, labels, kills):
                         run_arm(model_factory(args.model), args.model, each, out, incidents,
                                 [repeat], label=lb, resume=args.resume, stop_after=args.stop_after,
-                                kill_after=kill, stores_root=stores_root, model_spec=args.model)
+                                kill_after=kill, stores_root=stores_root, model_spec=args.model,
+                                timeline=timeline)
             else:
                 run_arm(
                     model_factory(args.model),
@@ -604,6 +627,7 @@ def main(argv: list[str] | None = None) -> int:
                     kill_after=kills[0],
                     stores_root=stores_root,
                     model_spec=args.model,
+                    timeline=timeline,
                 )
     elif args.cmd == "diff":
         from inquest.diff import (
@@ -708,6 +732,16 @@ def main(argv: list[str] | None = None) -> int:
         _emit(_budget_report(args), args.out)
     elif args.cmd == "resume":
         return _resume_cmd(args)
+    elif args.cmd == "drill" and args.timeline:
+        from inquest.authority_drill import as_expected as timeline_expected
+        from inquest.timeline_drill import drill_lines as timeline_lines
+
+        lines = timeline_lines()
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes and every control fails.
+        return 0 if timeline_expected(lines) else 1
+    elif args.cmd == "timeline":
+        return _timeline_cmd(args)
     elif args.cmd == "drill" and args.graph:
         from inquest.authority_drill import as_expected as graph_expected
         from inquest.graph_drill import drill_lines as graph_lines
@@ -1225,6 +1259,31 @@ def _skills_command(args: Any) -> int:
     return 0
 
 
+def _timeline_cmd(args: Any) -> int:
+    """Chapter 17: `inquest timeline show|export|reconcile`."""
+    from inquest.timeline import export, paths_in, read, reconcile_lines, show_lines
+
+    if args.timeline_cmd == "reconcile":
+        from inquest.records import read as read_records
+
+        _need(args.files)
+        records = [r for f in args.files for r in read_records(Path(f))]
+        checked = reconcile_lines(records, Path(args.timelines))
+        _emit(checked, args.out)
+        return 0 if checked[-1].endswith("mismatches 0") else 1
+    target = Path(args.target)
+    _need([str(target)])
+    paths = paths_in(target)
+    if args.timeline_cmd == "show":
+        lines: list[str] = []
+        for path in paths:
+            lines += [*show_lines(read(path)), ""]
+        _emit(lines, args.out)
+        return 0
+    _emit(export(paths, Path(args.otlp) if args.otlp else None, args.endpoint), args.out)
+    return 0
+
+
 def _resume_cmd(args: Any) -> int:
     """Chapter 15: `inquest resume THREAD`, `--all FILE`, `--show`, or `outcomes FILES`."""
     from inquest.resume import NotResumable, outcome_lines, read_journal, resume_run, threads_in
@@ -1271,7 +1330,8 @@ def _resume_cmd(args: Any) -> int:
     for thread in threads:
         try:
             record = resume_run(thread, root=root, make_model=model_factory(args.model),
-                                model_name=args.model, approver=args.approver, budget_path=BUDGET)
+                                model_name=args.model, approver=args.approver, budget_path=BUDGET,
+                                timeline=Path(args.timeline) if args.timeline else None)
         except NotResumable as exc:
             print(f"{thread}: not resumed: {exc}")
             failed += 1

@@ -1,0 +1,4 @@
+compared durable-prints-01bd0ac.txt and durable-prints-head.txt, ledger_harness set aside
+durable: identical
+graph: identical
+2 of 2 arms identical in every other field and in their requests

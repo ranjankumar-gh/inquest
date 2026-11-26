@@ -539,6 +539,7 @@ def resume_run(
     carry_spend: bool = True,
     carry_taint: bool = True,
     bundle_patch: Mapping[str, str] | None = None,
+    timeline: Path | None = None,
 ) -> Any:
     """Resume THREAD from the durable stores under ROOT in this process: refuse a run
     whose stop was pulled (Chapter 14's throw holds), take the lease, reconcile, then
@@ -546,7 +547,9 @@ def resume_run(
     NotResumable (LeaseHeld for a held lease) and resumes nothing.
 
     HONOUR_STOP, CARRY_SPEND, CARRY_TAINT and LEASE are the drill's controls, off;
-    BUNDLE_PATCH changes a bundle file before the resume (the drill's moved fact)."""
+    BUNDLE_PATCH changes a bundle file before the resume (the drill's moved fact).
+    Chapter 17: TIMELINE is the directory the run's timeline is in (the stores'
+    `timelines/` when not given); the resume appends its attempt there."""
     from inquest.approvals import arm_approvals
     from inquest.authority import arm_authority
     from inquest.canary import Stores, slug
@@ -596,7 +599,7 @@ def resume_run(
             authority=arm_authority(arm.authority), approvals=arm_approvals(arm.approver),
             approver=approver or arm.approver, bounds=arm_bounds(arm.bounds),
             durable=Durable(**journal["durable"]), thread=thread, resuming=resuming, clock=clock,
-            sink_root=sink.root, bundle_patch=bundle_patch, **arm.overrides,
+            sink_root=sink.root, bundle_patch=bundle_patch, timeline=timeline, **arm.overrides,
         )
         return record
     finally:
@@ -785,6 +788,7 @@ def run_from_spec(spec: Mapping[str, Any], stores: Any, hooks: Sequence[BaseCall
         if arm.durable else None,
         thread=str(spec["thread"]), hooks=hooks, clock=clock,
         journal_root=Path(spec["root"]) if mark is not None and not arm.durable else None,
+        timeline=Path(spec["timeline"]) if spec.get("timeline") else None,
         **arm.overrides,
     )
 

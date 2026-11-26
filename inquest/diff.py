@@ -733,6 +733,7 @@ def run_arm(
     kill_after: str | None = None,
     stores_root: Path | None = None,
     model_spec: str | None = None,
+    timeline: Path | None = None,
 ) -> list[dict[str, Any]]:
     """Run ARM over INCIDENTS for each repeat number in REPEATS, appending each run
     to OUT. A failed run is kept, excluded from scores, and rerun once. An arm with
@@ -748,7 +749,10 @@ def run_arm(
     named before it starts. KILL_AFTER (`task+Ns`, `pause`) runs each run in a child
     process and kills it hard at that point (`inquest.resume.kill_run`); the record is
     the killed run's, from its journal, and `inquest resume` continues it. The child
-    builds its model from MODEL_SPEC (the --model name)."""
+    builds its model from MODEL_SPEC (the --model name).
+
+    Chapter 17: a graph run's timeline goes to TIMELINE (a directory), killed runs'
+    included, so `inquest resume --timeline` appends to the same file."""
     from dataclasses import asdict
 
     from inquest.approvals import arm_approvals
@@ -782,6 +786,7 @@ def run_arm(
                         "incident": incident, "repeat": repeat, "tenant": tenant, "thread": thread,
                         "root": str(stores_root), "approver": arm.approver,
                         "budget": str(budget_path) if budget_path is not None else None,
+                        "timeline": str(timeline) if timeline is not None else None,
                     }, kill_after)
                     out.parent.mkdir(parents=True, exist_ok=True)
                     with out.open("a", encoding="utf-8") as f:
@@ -823,6 +828,7 @@ def run_arm(
                     approver=arm.approver,
                     bounds=arm_bounds(arm.bounds),
                     stop_after=stop_after,
+                    timeline=timeline,
                     **durable_,
                     **arm.overrides,
                 )

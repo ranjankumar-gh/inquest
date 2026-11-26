@@ -67,6 +67,7 @@ def run_incident(
     clock: Callable[[], float] | None = None,
     bundle_patch: Mapping[str, str] | None = None,
     journal_root: Path | None = None,
+    timeline: Path | bool | None = None,
     **overrides: Any,
 ) -> RunRecord:
     """Build Inquest for INCIDENT, run it once, and score it against the label.
@@ -159,6 +160,11 @@ def run_incident(
     moves to the approve node and every action to the publish node. The bounds, the
     journal and the approval loop go on the graph's invoke. The graph's hash is in the
     fingerprint; the record's `graph` field keeps the contract the graph ended with.
+
+    Chapter 17: a graph run keeps its run timeline (`inquest.timeline.Timeline`), one
+    more callback on the graph's invoke, in TIMELINE (a directory; the stores'
+    `timelines/` when not given; False for none). It is not in the fingerprint: it
+    changes no request. The record's notes say where it is.
     """
     graph = overrides.pop("graph", None)
     if graph is not None and durable is None:
@@ -435,9 +441,22 @@ def run_incident(
         if resuming is not None and guard is not None and resuming.taint:
             journal.restore_taint(guard)
         journal.write()
+    recorder: Any = None
+    timeline_kept: dict[str, Any] = {}
+    if graph is not None and timeline is not False and durable is not None and stores is not None:
+        from inquest.timeline import Timeline, timeline_path
+
+        # Chapter 17: the run timeline, after the meter and the journal, so each model
+        # call is priced by the meter's settle and an approval is journaled first.
+        recorder = Timeline(
+            timeline_path(Path(timeline) if isinstance(timeline, (str, Path)) else stores.root / "timelines",
+                          thread_id),
+            thread_id, meter=meter, journal=journal, sink=sink,
+            kill=resuming.journal.get("kill") if resuming is not None else None)
     config_["callbacks"] = [
         usage, watch, *([meter] if meter else []), dog, *([listing] if listing else []),
-        *([memory_meter] if memory_meter else []), *([journal] if journal else []), *hooks,
+        *([memory_meter] if memory_meter else []), *([journal] if journal else []),
+        *([recorder] if recorder else []), *hooks,
     ]
     loop: Any = None
     runner = agent
@@ -552,6 +571,8 @@ def run_incident(
             sandbox.close()
         if journal is not None:
             journal.write()
+        if recorder is not None:
+            timeline_kept = recorder.close(error)
     answered_at = time.time()
     tasks: list[dict[str, Any]] = []
     import httpx
@@ -644,6 +665,8 @@ def run_incident(
         record.graph = graph_record(result, stores.saver if stores is not None else None, thread_id)
     if meter is not None:
         record.bounds = meter.report()
+    if recorder is not None:
+        record.notes["timeline"] = timeline_kept
     if resuming is not None:
         record.resume = resuming.report(record, sink, meter)
     if tasks:
