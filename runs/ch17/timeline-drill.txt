@@ -50,6 +50,15 @@ default: an async subagent with a url is a root of its own: PASS
   ok   no W3C traceparent either way
   ok   with tracing off, no header
   tracing on: no url -> baggage, langsmith-trace; url -> none; tracing off: none
+default: on a local Agent Server, each async run is a root of its own, joined to its run by parent_thread_id: PASS
+  ok   the run's timeline holds the three launches
+  ok   and none of the tasks' model calls
+  ok   each task is one run on a thread of its own
+  ok   no trace header goes with any launch
+  ok   each task's thread names the run's thread as parent_thread_id
+  the run's timeline: 3 start_async_task, subagent model calls 0; trace headers sent with the launches: none on 3 of 3
+  the server: 3 task threads, 3 runs; parent_thread_id names the run's thread on 3 of 3 (deploy-historian, log-analyst, metrics-reader)
+  the tasks' calls 6, $0.002760 on the server's records (scripted usage), none on the run's timeline
 override: the timeline on the graph arm, INC-018, reconciled with the record and the meter: PASS
   ok   model calls ended = the record's
   ok   model calls started = the meter's
@@ -115,7 +124,7 @@ override: no bodies reach the timeline or its export: PASS
   ok   the hostile line was in a tool result
   ok   it is not in the timeline
   ok   it is not in the export
-  tool results 2,644 chars, the hostile line in them 1 times; in the timeline 0, in the export 0
+  tool results 2,644 chars, the hostile line in them once; in the timeline 0, in the export 0
 control: a recorder that reads the token stream: FAIL
   MISS no call streamed
   streamed 8 of 8; the run answered: True

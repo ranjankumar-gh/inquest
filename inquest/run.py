@@ -443,14 +443,16 @@ def run_incident(
         journal.write()
     recorder: Any = None
     timeline_kept: dict[str, Any] = {}
-    if graph is not None and timeline is not False and durable is not None and stores is not None:
+    if (graph is not None and timeline is not False
+            and durable is not None and stores is not None):
         from inquest.timeline import Timeline, timeline_path
 
         # Chapter 17: the run timeline, after the meter and the journal, so each model
         # call is priced by the meter's settle and an approval is journaled first.
+        directory = (Path(timeline) if isinstance(timeline, (str, Path))
+                     else stores.root / "timelines")
         recorder = Timeline(
-            timeline_path(Path(timeline) if isinstance(timeline, (str, Path)) else stores.root / "timelines",
-                          thread_id),
+            timeline_path(directory, thread_id),
             thread_id, meter=meter, journal=journal, sink=sink,
             kill=resuming.journal.get("kill") if resuming is not None else None)
     config_["callbacks"] = [

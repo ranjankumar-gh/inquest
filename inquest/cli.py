@@ -319,7 +319,8 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--no-docker", action="store_true",
                     help="with --resume: skip the two cases that need a Docker engine")
     dr.add_argument("--no-server", action="store_true",
-                    help="Chapter 14: with --bounds, leave out the two cases on a local Agent Server")
+                    help="with --bounds or --resume, leave out the two cases on a local Agent Server; "
+                    "with --timeline, the one")
     dr.add_argument("--proposals-out", default=None,
                     help="Chapter 11: with --memory, write the drill's proposals here")
     dr.add_argument("--tenants", action="store_true",
@@ -327,6 +328,9 @@ def main(argv: list[str] | None = None) -> int:
                     "negative controls, and the census")
     dr.add_argument("--timeline", action="store_true",
                     help="Chapter 17: the timeline drill (defaults, overrides, controls); exit 1 unless as built")
+    dr.add_argument("--show-out", default=None,
+                    help="Chapter 17: with --timeline, write the viewer's tree of the drill's "
+                    "graph-arm run here, without times")
     dr.add_argument("--graph", action="store_true",
                     help="Chapter 16: the graph drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--durable", action="store_true",
@@ -736,8 +740,12 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.authority_drill import as_expected as timeline_expected
         from inquest.timeline_drill import drill_lines as timeline_lines
 
-        lines = timeline_lines()
+        lines = timeline_lines(server=not args.no_server)
         _emit(lines, args.out)
+        if args.show_out:
+            from inquest.timeline_drill import shown_lines
+
+            _emit(shown_lines(), args.show_out)
         # Exit 1 unless every default and override passes and every control fails.
         return 0 if timeline_expected(lines) else 1
     elif args.cmd == "timeline":

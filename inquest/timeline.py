@@ -82,7 +82,8 @@ ROWS: tuple[Rule, ...] = (
     Rule("context.read_page", "tool", flag="clipped"),
     Rule("context.offload_threshold", "tool", flag="offloaded"),
     Rule("remember.skills_loading", "tool", name="read_file", route="/skills/"),
-    Rule("remember.memory_writes", "tool", name="write_file|edit_file", route="/memories/"),
+    Rule("remember.memory_writes", "tool", name="write_file|edit_file",
+         route="/memories/"),
     Rule("act.execute_visible", "tool", name="execute"),
     Rule("act.registered_tools", "tool"),
     Rule("act.approval_gates", "approval"),
@@ -274,8 +275,10 @@ class Timeline(BaseCallbackHandler):
                     started[str(e["id"])] = e
                 elif e.get("status") in ENDED:
                     started.pop(str(e.get("id")), None)
-            self._emit({"kind": "kill", "status": "killed", "id": f"kill:{last}", "reason": kill or KILLED,
-                        "open": dict(Counter(e["kind"] for e in started.values())), "torn": torn},
+            self._emit({"kind": "kill", "status": "killed", "id": f"kill:{last}",
+                        "reason": kill or KILLED,
+                        "open": dict(Counter(e["kind"] for e in started.values())),
+                        "torn": torn},
                        t=t_last, attempt=last)
             for e in started.values():
                 self._emit({k: e.get(k) for k in ("kind", "id", "parent", "agent", "task", "node", "name",
@@ -369,14 +372,17 @@ class Timeline(BaseCallbackHandler):
         from inquest.records import _call_cost
 
         prompt, out, cache_read, cache_write = _usage(response)
-        fields: dict[str, Any] = {"tokens": {"in": prompt, "out": out, "cache_read": cache_read,
+        fields: dict[str, Any] = {"tokens": {"in": prompt, "out": out,
+                                             "cache_read": cache_read,
                                              "cache_write": cache_write}}
         if self.meter is not None:
             # Unrounded, as the meter adds it, so the sums agree to the last digit.
-            fields["usd"] = _call_cost(self.meter.rate, prompt, out, cache_read, cache_write)
+            fields["usd"] = _call_cost(self.meter.rate, prompt, out,
+                                       cache_read, cache_write)
             limit = self.meter.bounds.run.dollars
             if limit is not None:
-                fields["budget_left_usd"] = round(float(limit) - float(self.meter.dollars), 6)
+                fields["budget_left_usd"] = round(
+                    float(limit) - float(self.meter.dollars), 6)
         calls = [tc.get("name") for gs in response.generations for g in gs
                  for tc in (getattr(getattr(g, "message", None), "tool_calls", None) or [])]
         if calls:
@@ -547,7 +553,7 @@ def _line(item: Item) -> str:
     if k == "tool":
         route = f" {item.get('route')}" if item.get("route") else ""
         flags = f" [{', '.join(item.get('flags'))}]" if item.get("flags") else ""
-        return f"tool {item.get('name')}{route}  {item.status}  out {item.get('size') or 0} chars{flags}"
+        return f"tool {item.get('name')}{route}  {item.status}  out {int(item.get('size') or 0):,} chars{flags}"
     if k == "node":
         return f"node {item.get('name')}  {item.status}"
     if k == "approval":
@@ -843,10 +849,13 @@ SINKS = (
     "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4318/v1/traces",
     "# LangSmith's OTLP ingest:",
     "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://api.smith.langchain.com/otel/v1/traces",
-    "OTEL_EXPORTER_OTLP_HEADERS=x-api-key=<key>,Langsmith-Project=<project>",
+    "OTEL_EXPORTER_OTLP_HEADERS=x-api-key=<key>,Langsmith-Agent-Id=<agent-id>,"
+    "Langsmith-Agent-Environment=<environment>",
+    "# (both agent headers or neither; with Langsmith-Project, LangSmith answers 400)",
     "# Langfuse's OTLP ingest:",
     "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://cloud.langfuse.com/api/public/otel/v1/traces",
-    "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <base64 of public-key:secret-key>",
+    "OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <base64 of public-key:secret-key>,"
+    "x-langfuse-ingestion-version=4",
 )
 
 

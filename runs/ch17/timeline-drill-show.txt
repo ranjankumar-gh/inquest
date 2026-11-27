@@ -1,0 +1,32 @@
+timeline halyard:INC-018:timeline: attempts 1, events 49, seq 1-49 continuous
+  run attempt 1  answered  [-]
+  node triage  ended  [own.node_runtime]
+  node investigate  ended  [own.node_runtime]
+    model main  ended  in 3,038 out 115  $0.000361  -> task x3  [unattributed]
+    task main-0-0 -> log-analyst  ended  [own.subagent_budget]
+      model log-analyst  ended  in 241 out 65  $0.000057  -> search_logs  [delegate.subagent_model]
+      tool search_logs  ended  out 2,986 chars  [act.registered_tools]
+      model log-analyst  ended  in 1,068 out 40  $0.000127  -> reply  [delegate.subagent_model]
+    task main-0-1 -> deploy-historian  ended  [own.subagent_budget]
+      model deploy-historian  ended  in 242 out 65  $0.000057  -> list_changes  [delegate.subagent_model]
+      tool list_changes  ended  out 132 chars  [act.registered_tools]
+      model deploy-historian  ended  in 275 out 40  $0.000048  -> reply  [delegate.subagent_model]
+    task main-0-2 -> metrics-reader  ended  [own.subagent_budget]
+      model metrics-reader  ended  in 243 out 65  $0.000057  -> query_metrics  [delegate.subagent_model]
+      tool query_metrics  ended  out 68 chars  [act.registered_tools]
+      model metrics-reader  ended  in 260 out 40  $0.000046  -> reply  [delegate.subagent_model]
+    model main  ended  in 3,188 out 40  $0.000339  -> reply  [unattributed]
+  node approve  interrupted  [own.node_runtime]
+  approval page_oncall  approve  card 64ac1d09f01a  [act.approval_gates]
+  approval set_incident_status  approve  card 17022ed8691f  [act.approval_gates]
+  approval post_postmortem  approve  card 140d35fd5f5e  [act.approval_gates]
+  node approve  ended  [own.node_runtime]
+  node publish  ended  [own.node_runtime]
+  effect page_oncall  key halyard:INC-018:timeline:page_oncall  [own.replay_effects]
+  effect post_postmortem  key halyard:INC-018:timeline:post_postmortem  [own.replay_effects]
+  effect set_incident_status  key halyard:INC-018:timeline:set_incident_status  [own.replay_effects]
+spend $0.001091 over 8 model calls; budget left $7.528910
+  by agent: deploy-historian $0.000104, log-analyst $0.000183, main $0.000700, metrics-reader $0.000103
+  by task call: main-0-0 log-analyst $0.000183, main-0-1 deploy-historian $0.000104, main-0-2 metrics-reader $0.000103
+  by ledger row: delegate.subagent_model $0.000390, unattributed $0.000700
+  unattributed: 2 of 25 events, $0.000700 (64% of the spend)

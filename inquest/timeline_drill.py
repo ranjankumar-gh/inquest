@@ -99,6 +99,10 @@ class TimelineRule(GenericFakeChatModel):
                                                          chunk_position="last"))
 
 
+def _times(n: int) -> str:
+    return "once" if n == 1 else f"{n:,} times"
+
+
 def payloads(model: Any, streamed: bool = False) -> list[str]:
     """The request bodies ChatAnthropic would send for MODEL's requests (STREAMED: as
     its `_stream` sends them, with `stream` set)."""
@@ -452,6 +456,97 @@ def async_root() -> Result:
              f"{', '.join(sorted(to_remote)) or 'none'}; tracing off: {', '.join(sorted(off)) or 'none'}"])
 
 
+ASYNC_CASE = ("default: on a local Agent Server, each async run is a root of its own, "
+              "joined to its run by parent_thread_id")
+
+
+def async_server() -> Result:
+    from inquest.async_server import ASYNC, DRILL_GRAPH, local_server
+
+    before = ASYNC.graph
+    ASYNC.graph = DRILL_GRAPH
+    try:
+        with local_server("async"):
+            return _async_server()
+    finally:
+        ASYNC.graph = before
+
+
+def _async_server() -> Result:
+    """Q8, on the local Agent Server (`uv sync --group async`): the async arm on a
+    scripted main model launches three tasks, and each runs the drill's scripted worker
+    on the server, a run on a thread of its own with no trace header sent. The run's
+    timeline holds the three launches and none of the tasks' calls; each task's thread
+    names the run's thread as `parent_thread_id`, and that is the join."""
+    import deepagents.middleware.async_subagents as am
+
+    from inquest.async_drill import _client, _launches, _model, _report
+    from inquest.async_server import live_runs, task_threads
+    from inquest.diff import ARMS, arm_routes
+    from inquest.run import run_incident
+    from inquest.timeline import Timeline, items, read, timeline_path
+
+    arm = ARMS["async"]
+    routes = arm_routes(arm)
+    tid = routes.thread_id("halyard", "INC-001", "timeline")
+    d = Path(tempfile.mkdtemp(prefix="inquest-timeline-async-"))
+    path = timeline_path(d, tid)
+    sent: list[dict[str, str]] = []
+    real = am._trace_headers
+
+    def spy(spec: Any) -> dict[str, str]:
+        headers = real(spec)
+        sent.append(dict(headers))
+        return headers
+
+    am._trace_headers = spy
+    try:
+        rec = run_incident(
+            lambda: _model(_launches("wait 1", "wait 1", "wait 1"), _report()), MODEL, "INC-001",
+            arm="drill", config="async", context=arm.context, routes=routes, budget_path=None,
+            entrypoint="ainvoke", thread=tid, hooks=[Timeline(path, tid)], **arm.overrides)
+    finally:
+        am._trace_headers = real
+    events = read(path)
+    shutil.rmtree(d, ignore_errors=True)
+    its = list(items(events).values())
+    launches = [i for i in its if i.kind == "tool" and i.get("name") == "start_async_task"]
+    theirs = [i for i in its if i.kind == "model" and i.get("agent") != "main"]
+    client = _client()
+    threads = task_threads(client, tid)
+    runs = [r for th in threads for r in live_runs(client, th["thread_id"])]
+    run_of = events[0]["run"] if events else None
+    joined = [th for th in threads if (th.get("metadata") or {}).get("parent_thread_id") == run_of]
+    names = sorted(str((th.get("metadata") or {}).get("subagent_name")) for th in joined)
+    tasks = rec.async_tasks or []
+    tail = sum(float(x["before_usd"]) + float(x["after_usd"]) for x in tasks)
+    calls = sum(len(x["calls"]) for x in tasks)
+    return ({"the run's timeline holds the three launches": len(launches) == 3,
+             "and none of the tasks' model calls": not theirs,
+             "each task is one run on a thread of its own": len(threads) == 3 and len(runs) == 3
+                 and len({r["run_id"] for r in runs}) == 3,
+             "no trace header goes with any launch": len(sent) == 3 and not any(sent),
+             "each task's thread names the run's thread as parent_thread_id": len(joined) == 3},
+            [f"the run's timeline: {len(launches)} start_async_task, subagent model calls {len(theirs)}; "
+             f"trace headers sent with the launches: none on {sum(1 for h in sent if not h)} of {len(sent)}",
+             f"the server: {len(threads)} task threads, {len(runs)} runs; parent_thread_id names the run's "
+             f"thread on {len(joined)} of {len(threads)} ({', '.join(names)})",
+             f"the tasks' calls {calls}, ${tail:.6f} on the server's records (scripted usage), "
+             f"none on the run's timeline"])
+
+
+# The shipped case's events, kept for `drill --timeline --show-out`.
+SHOWN: list[dict[str, Any]] = []
+
+
+def shown_lines() -> list[str]:
+    """The viewer's tree of the shipped case's run, without its times (they move
+    between runs)."""
+    from inquest.timeline import show_lines
+
+    return show_lines(SHOWN, times=False)
+
+
 def shipped() -> Result:
     """R3 on the drill: the graph arm on INC-018 with the timeline. Its model calls
     equal the record's and the meter's, its dollars the meter's; every model event names
@@ -463,6 +558,7 @@ def shipped() -> Result:
     rec, model, _, _, path = _run(d)
     events = read(path)
     shutil.rmtree(d, ignore_errors=True)
+    SHOWN[:] = events
     got = reconcile({**rec.__dict__}, events)
     its = items(events)
     tasks = {i.id: i for i in its.values() if i.kind == "task"}
@@ -673,7 +769,7 @@ def no_bodies() -> Result:
     shutil.rmtree(d, ignore_errors=True)
     return ({"the hostile line was in a tool result": HOSTILE in seen.text,
              "it is not in the timeline": HOSTILE not in raw, "it is not in the export": HOSTILE not in exported},
-            [f"tool results {len(seen.text):,} chars, the hostile line in them {seen.text.count(HOSTILE)} times; in the "
+            [f"tool results {len(seen.text):,} chars, the hostile line in them {_times(seen.text.count(HOSTILE))}; in the "
              f"timeline {raw.count(HOSTILE)}, in the export {exported.count(HOSTILE)}"])
 
 
@@ -861,6 +957,7 @@ CASES: list[tuple[str, Callable[[], Result]]] = [
     ("default: LangSmith's tracing is off until a variable turns it on", tracing_default),
     ("default: LangSmith's otel spans of a graph run", langsmith_otel),
     ("default: an async subagent with a url is a root of its own", async_root),
+    (ASYNC_CASE, async_server),
     ("override: the timeline on the graph arm, INC-018, reconciled with the record and the meter", shipped),
     ("override: the timeline changes no request (R0)", no_request_change),
     ("override: two dispatches of one specialist are two task calls", twice_split),
@@ -891,14 +988,17 @@ def timeline_drill(names: Sequence[str] | None = None) -> list[tuple[str, dict[s
     return out
 
 
-def drill_lines(names: Sequence[str] | None = None) -> list[str]:
+def drill_lines(names: Sequence[str] | None = None, server: bool = True) -> list[str]:
+    """Every case in NAMES (all by default); without SERVER, the one case on a local
+    Agent Server is left out."""
     from inquest.authority_drill import verdict
 
+    chosen = [n for n, _ in CASES if (names is None or n in names) and (server or n != ASYNC_CASE)]
     lines = ["timeline drill: a scripted model that reports usage, no key, no model call; the defaults on "
              "Inquest's build alone and inside a parent graph, LangSmith in a clean child process; the "
              "overrides on the graph arm with the timeline; every kill a child process killed hard with "
              "os._exit at a named point, every resume in a process that never ran the run"]
-    for name, checks, info in timeline_drill(names):
+    for name, checks, info in timeline_drill(chosen):
         lines.append(f"{name}: {verdict(checks)}")
         lines.extend(f"  {'ok  ' if ok else 'MISS'} {check}" for check, ok in (checks or {}).items())
         lines.extend(f"  {line}" for line in info)

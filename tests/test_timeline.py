@@ -283,3 +283,42 @@ def test_the_committed_ledger_has_the_two_rows_decided() -> None:
     # every row's ID starts with its decision, and "model" is not one.
     assert "model.fallback" not in rows
     assert check_rows() == ROWS
+
+
+def test_the_sink_hints_carry_each_sinks_current_headers() -> None:
+    from inquest.timeline import SINKS
+
+    text = "\n".join(SINKS)
+    assert "Langsmith-Agent-Id=<agent-id>,Langsmith-Agent-Environment=<environment>" in text
+    assert "Langsmith-Project=<" not in text  # LangSmith answers 400 to it beside the agent headers
+    assert "x-langfuse-ingestion-version=4" in text
+
+
+def test_the_viewer_groups_thousands_in_a_tool_output() -> None:
+    from inquest.timeline import show_lines
+
+    events = [
+        {"v": 1, "run": "r", "attempt": 1, "seq": 1, "t": 0.0, "kind": "run", "status": "started", "id": "run:1"},
+        {"v": 1, "run": "r", "attempt": 1, "seq": 2, "t": 0.1, "kind": "tool", "status": "started", "id": "t1",
+         "name": "search_logs", "row": "act.registered_tools"},
+        {"v": 1, "run": "r", "attempt": 1, "seq": 3, "t": 0.2, "kind": "tool", "status": "ended", "id": "t1",
+         "name": "search_logs", "size": 2986, "row": "act.registered_tools"},
+    ]
+    assert any("out 2,986 chars" in line for line in show_lines(events, times=False))
+
+
+def test_the_drill_leaves_out_its_server_case_without_a_server() -> None:
+    from inquest import timeline_drill as td
+
+    seen: list[list[str]] = []
+
+    def fake(names: Any = None) -> list[Any]:
+        seen.append(list(names or []))
+        return []
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(td, "timeline_drill", fake)
+        td.drill_lines(server=False)
+        td.drill_lines()
+    assert td.ASYNC_CASE not in seen[0] and td.ASYNC_CASE in seen[1]
+    assert len(seen[1]) == len(td.CASES) == len(seen[0]) + 1
