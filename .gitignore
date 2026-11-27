@@ -32,3 +32,6 @@ runs/*/killed/
 # Chapter 15: the durable stores a durable arm's runs keep (checkpoints, store, workspace, sinks, journals)
 stores/
 runs/*/stores/
+
+# Chapter 17: the lock file the timeline recorder keeps beside each timeline (append_line's lock)
+runs/**/*.jsonl.lock
