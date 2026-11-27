@@ -497,8 +497,8 @@ def test_the_ledger_reads_the_two_memory_rows_per_build() -> None:
     from inquest.diff import MODEL_ROWS
 
     rows = {r.id: r for r in inspect_defaults(_model(), gated)}
-    assert len(rows) == 49
-    assert sum(i not in MODEL_ROWS for i in rows) == 44
+    assert len(rows) == 51
+    assert sum(i not in MODEL_ROWS for i in rows) == 46
     for row_id in ("remember.memory_loading", "remember.memory_writes"):
         assert rows[row_id].decision == "remember" and row_id not in MODEL_ROWS
     assert rows["remember.memory_loading"].value == memory_loading_value(gated)
@@ -517,8 +517,8 @@ def test_the_committed_ledger_has_the_two_memory_rows_decided() -> None:
         r["id"]: r
         for r in yaml.safe_load((ROOT / "ledger.yml").read_text(encoding="utf-8"))
     }
-    assert len(rows) == 49
-    assert sum(i not in MODEL_ROWS for i in rows) == 44
+    assert len(rows) == 51
+    assert sum(i not in MODEL_ROWS for i in rows) == 46
     assert sum(i in MODEL_ROWS for i in rows) == 5
     held = MemoryLock.load(ROOT / LOCKFILE)
     for row_id, verdict in (

@@ -165,7 +165,7 @@ def test_the_ledger_reads_the_four_rows_per_build(tmp_path: Path) -> None:
 
     bundle = load_bundle("INC-001")
     plain = _ledger_values(build_inquest(_model(), bundle, Sink(tmp_path / "plain")))
-    assert len(plain) == 49
+    assert len(plain) == 51
     assert [plain[i] for i in (*CH16_ROWS, "own.run_bounds")] == ["none"] * 4
     stores = Stores.durable(tmp_path / "stores").for_thread("halyard:INC-001:ledger")
     try:
@@ -199,8 +199,8 @@ def test_the_committed_ledger_has_the_four_rows_decided() -> None:
 
     root = Path(__file__).parents[1]
     rows = {r["id"]: r for r in yaml.safe_load((root / "ledger.yml").read_text(encoding="utf-8"))}
-    assert len(rows) == 49
-    assert sum(i not in MODEL_ROWS for i in rows) == 44
+    assert len(rows) == 51
+    assert sum(i not in MODEL_ROWS for i in rows) == 46
     for row_id, rule in zip(CH16_ROWS, ("R2", "R3", "R4")):
         row = rows[row_id]
         assert row["decision"] == "own" and row["verdict"] == "override", row_id

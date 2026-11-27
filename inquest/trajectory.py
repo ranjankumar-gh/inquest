@@ -565,4 +565,21 @@ def to_json(links: Sequence[Link]) -> list[dict[str, Any]]:
     return [{"name": link.name, "state": link.state, "call": link.call, "note": link.note} for link in links]
 
 
-__all__ = ["LINKS", "Link", "card_lines", "chain", "first_break", "join_timeline", "seen_miss", "sighting"]
+# -- ledger reader (Chapter 18's own.run_evaluation, read per build by inspect_defaults) --
+
+
+def run_evaluation_value(agent: Any) -> str:
+    """own.run_evaluation: what scores a run of this build, and against what. Nothing in
+    the build reads a label; the scorecard and the regression set read it afterwards."""
+    from inquest.regression import INVARIANTS
+    from inquest.rubric import grader_of
+
+    inside = "the run's own stop and the report's confidence"
+    if grader_of(agent) is not None:
+        inside += ", and RubricMiddleware's status"
+    return (f"{inside}, none against a label; offline, the trajectory scorecard ({', '.join(LINKS)}, "
+            f"against the label) and the regression set's {len(INVARIANTS)} invariants (regression.yml)")
+
+
+__all__ = ["LINKS", "Link", "card_lines", "chain", "first_break", "join_timeline", "run_evaluation_value",
+           "seen_miss", "sighting"]

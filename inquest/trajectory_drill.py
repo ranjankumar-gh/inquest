@@ -281,7 +281,8 @@ def no_subagent_output() -> Result:
 
 def grader_named_main() -> Result:
     """D5: the grader's calls reach the callbacks with the caller's agent name: the meter
-    and the timeline count them as the main agent's."""
+    and the timeline count them as the main agent's. The timeline keys them to
+    own.rubric_grader by their flag (Chapter 18's rule, first in ROWS)."""
     run = _looped()
     rec = run["record"]
     marked = [n for n, m in run["names"] if m]
@@ -291,8 +292,8 @@ def grader_named_main() -> Result:
         "3 grader calls, none named rubric_grader in its callback metadata":
             len(marked) == 3 and "rubric_grader" not in marked,
         "the meter counts them under main": (rec["bounds"].get("by_agent") or {}).get("main") == 7,
-        "the timeline names them main, unattributed": len(grader_events) == 3 and all(
-            e.get("agent") == "main" and e.get("row") == "unattributed" for e in grader_events),
+        "the timeline names them main, keyed to own.rubric_grader by the flag": len(grader_events) == 3 and all(
+            e.get("agent") == "main" and e.get("row") == "own.rubric_grader" for e in grader_events),
     }
     return checks, [f"lc_agent_name on the grader's calls: {sorted(set(marked))}; meter by agent: "
                     + json.dumps(rec["bounds"].get("by_agent"), sort_keys=True)]

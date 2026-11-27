@@ -21,8 +21,10 @@ request timeout, and what one stop reaches (inquest.bounds), and Chapter 15 the
 saver and the store and the files they hold, the durability mode each invoke
 passes, what keys an action, and what a resume checks (inquest.resume), and Chapter 16
 what a deep agent run as a node runs on, what crosses its boundary, where an action is
-asked about and run, and where the run's meter sits (inquest.graph), and Chapter 17
-what watches a run in flight and what leaves it as a trace (inquest.timeline). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+asked about and run, and where the run's meter sits (inquest.graph), Chapter 17
+what watches a run in flight and what leaves it as a trace (inquest.timeline), and
+Chapter 18 whether a grader loops the main agent (inquest.rubric) and what scores a
+run against its label (inquest.trajectory). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -148,7 +150,9 @@ def inspect_defaults(
         node_runtime_value,
         run_bounds_reach_value,
     )
+    from inquest.rubric import rubric_grader_value
     from inquest.timeline import event_stream_value, trace_export_value
+    from inquest.trajectory import run_evaluation_value
     from inquest.delegate import (
         general_purpose_value,
         main_tools_value,
@@ -612,6 +616,27 @@ def inspect_defaults(
             trace_export_value(agent),
             "langsmith tracing_is_enabled, _resolve_tracing_mode; deepagents _trace_headers; "
             "inquest.timeline.spans, export (inquest timeline export)",
+        ),
+        # Chapter 18: evaluating the plan.
+        Row(
+            "own.rubric_grader",
+            "own",
+            "deepagents ships RubricMiddleware, off; with a rubric on the invocation state, a "
+            "grader agent reads the main agent's first message and last 30 at 4,000 characters, "
+            "loops the agent up to three times, and returns the last report whatever its verdict",
+            rubric_grader_value(agent),
+            "deepagents.middleware.rubric.RubricMiddleware (max_iterations, "
+            "_MAX_TRANSCRIPT_MESSAGES, _MAX_TRANSCRIPT_CHARS_PER_MESSAGE); inquest.rubric.grader, "
+            "RUBRIC",
+        ),
+        Row(
+            "own.run_evaluation",
+            "own",
+            "nothing in the stack scores a run against a label; the run ends on its own stop and "
+            "grades itself with confidence",
+            run_evaluation_value(agent),
+            "inquest.trajectory.chain, card_lines (inquest trajectory); inquest.regression.RULE, "
+            "INVARIANTS, check_lines (inquest regression check); regression.yml",
         ),
     ]
 

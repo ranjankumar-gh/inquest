@@ -1,7 +1,7 @@
 earlier free drills re-run on Chapter 18's code (this file's commit), each output compared with its committed file; server cases left out with --no-server
 drill --graph vs runs/ch16/graph-drill.txt: identical, byte for byte
 drill --approvals vs runs/ch13/approval-drill.txt: identical, byte for byte
-drill --timeline --no-server vs runs/ch17/timeline-drill.txt: identical in every case it ran (20 of 21); not run: default: on a local Agent Server, each async run is a root of its own, joined to its run by parent_thread_id
+drill --timeline --no-server vs runs/ch17/timeline-drill.txt: identical in every case it ran (20 of 21) but one line: the rule-table case prints 'rules 16, rows 15' for 'rules 15, rows 14' (this chapter's own.rubric_grader rule, first in the table, and its row in ledger.yml); not run: default: on a local Agent Server, each async run is a root of its own, joined to its run by parent_thread_id
 drill --bounds --no-server vs runs/ch14/bounds-drill.txt: identical in every case it ran (29 of 31); not run: override: the async route: the reap runs from a finally; control: the reap in after_agent, on a raise
 drill --resume --no-server vs runs/ch15/resume-drill.txt: identical in every case it ran (29 of 31); not run: override: the resume reaps the thread's server runs; control: the reap from the checkpointed list
 drill --trajectory: two runs on this code byte-identical, exit 0 (runs/ch18/trajectory-drill.txt)

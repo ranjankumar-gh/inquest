@@ -96,4 +96,32 @@ def record(verdicts: Verdicts | None, spec: Any = SPEC) -> dict[str, Any]:
     }
 
 
-__all__ = ["RUBRIC", "SPEC", "RubricSpec", "Verdicts", "grader", "record", "verdicts_of"]
+# -- ledger reader (Chapter 18's own.rubric_grader, read per build by inspect_defaults) --
+
+
+def grader_of(agent: Any) -> Any:
+    """The RubricMiddleware on AGENT's main graph, read off its after_agent node; None
+    when the build has none."""
+    node = getattr(agent, "builder", None)
+    nodes = getattr(node, "nodes", {}) or {}
+    spec = nodes.get("RubricMiddleware.after_agent")
+    func = getattr(getattr(spec, "runnable", None), "func", None)
+    found = getattr(func, "__self__", None)
+    return found if isinstance(found, RubricMiddleware) else None
+
+
+def rubric_grader_value(agent: Any) -> str:
+    """own.rubric_grader: whether a grader loops the main agent, and what it sees."""
+    from deepagents.middleware import rubric as lib
+
+    found = grader_of(agent)
+    if found is None:
+        return "off"
+    return (f"RubricMiddleware on the main agent, max_iterations {found.max_iterations}; it reads the "
+            f"first user message and the last {lib._MAX_TRANSCRIPT_MESSAGES} messages at "
+            f"{lib._MAX_TRANSCRIPT_CHARS_PER_MESSAGE:,} characters; each verdict recorded through "
+            "on_evaluation, its calls named rubric_grader")
+
+
+__all__ = ["RUBRIC", "SPEC", "RubricSpec", "Verdicts", "grader", "grader_of", "record", "rubric_grader_value",
+           "verdicts_of"]

@@ -725,3 +725,45 @@
     killed and resumed run exported as 1 trace of 57 spans with 7 killed;
     runs/ch17/timeline-drill.txt; runs/ch17/export.txt; not decided by a live
     run'
+- id: own.rubric_grader
+  decision: own
+  default: deepagents ships RubricMiddleware, off; with a rubric on the invocation
+    state, a grader agent reads the main agent's first message and last 30
+    at 4,000 characters, loops the agent up to three times, and returns the
+    last report whatever its verdict
+  value: 'off'
+  where: deepagents.middleware.rubric.RubricMiddleware (max_iterations, _MAX_TRANSCRIPT_MESSAGES,
+    _MAX_TRANSCRIPT_CHARS_PER_MESSAGE); inquest.rubric.grader, RUBRIC
+  verdict: keep
+  evidence: 'off in the shipped build, by R1: the rubric arm (the graph build
+    plus RubricMiddleware, graded by the run''s own model against inquest.rubric.RUBRIC,
+    written before any run) got 7 of 10 right on INC-011, INC-016, INC-018,
+    INC-010 and INC-019 twice each; against the shipped build''s committed
+    runs of the same incidents no incident flipped either way (INC-010 2 of
+    2 against 3 of 7, INC-011 1 of 2 against 0 of 7; flips.txt''s INC-010
+    line is against the graph arm''s one run); the grader''s last status satisfied
+    on 1 right run and max_iterations_reached on 6 right and 3 wrong, every
+    right run sent back at least once, no wrong run ended satisfied; its share
+    29 of 194 model calls, 403,318 of 2,942,011 input tokens, $0.050898 of
+    $0.201813, the median run 20 model calls and 273,238 input tokens; the
+    regression check failed clause 3 (hard model_calls and input_tokens, medium
+    input_tokens outside the resolvable effect); runs/ch18/card-rubric.txt;
+    runs/ch18/flips.txt; runs/ch18/regression-rubric.txt'
+- id: own.run_evaluation
+  decision: own
+  default: nothing in the stack scores a run against a label; the run ends
+    on its own stop and grades itself with confidence
+  value: the run's own stop and the report's confidence, none against a label;
+    offline, the trajectory scorecard (planned, read, seen, cited, correct,
+    against the label) and the regression set's 7 invariants (regression.yml)
+  where: inquest.trajectory.chain, card_lines (inquest trajectory); inquest.regression.RULE,
+    INVARIANTS, check_lines (inquest regression check); regression.yml
+  verdict: override
+  evidence: 'the trajectory scorecard and the regression set, offline, by
+    R2: the trajectory drill passes, on Inquest no component of the pinned
+    stack reading a label, the grader''s requests holding a subagent''s tool
+    output only as the main agent''s report quoted it, a grading run ending
+    max_iterations_reached returning the report unchanged, and the scorecard
+    computing every link from the record and the label, its five controls
+    failing; runs/ch18/trajectory-drill.txt; runs/ch18/card.txt; regression.yml;
+    not decided by a live run'

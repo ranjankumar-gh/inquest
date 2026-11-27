@@ -156,7 +156,9 @@ def test_the_rubric_arm_differs_from_graph_only_in_its_middleware() -> None:
     graph = tdr._graph()["record"]["fingerprint"]
     rubric = tdr._looped()["record"]["fingerprint"]
     moved = sorted(k for k in graph if graph[k] != rubric[k])
-    assert moved == ["arm", "middleware"]
+    # The grader is a harness default the ledger reads (own.rubric_grader), so the
+    # harness rows' hash moves with it.
+    assert moved == ["arm", "ledger_harness", "middleware"]
     assert "RubricMiddleware" in rubric["middleware"] and "rubric=rubric:" in rubric["middleware"]
 
 
@@ -182,3 +184,51 @@ def test_planned_binds_only_incidents_whose_baseline_held_it(tmp_path: Path) -> 
     assert not check_lines(held, [cand])[1]
     lines, ok = check_lines(loose, [cand])
     assert ok and any(line.startswith("  planned") and line.split()[3] == "1" for line in lines)
+
+
+# -- the ledger's rows (Chapter 18's own rows, read per build) --
+
+CH18_ROWS = ("own.rubric_grader", "own.run_evaluation")
+
+
+def test_the_ledger_reads_the_two_rows_per_build(tmp_path: Path) -> None:
+    from inquest.agent import build_inquest
+    from inquest.ledger import inspect_defaults
+    from inquest.rubric import grader
+    from inquest.skills_drill import _model
+    from inquest.fixtures import load_bundle
+    from inquest.tools import Sink
+
+    bundle = load_bundle("INC-001")
+    plain = {r.id: r.value for r in inspect_defaults(_model(), build_inquest(_model(), bundle, Sink(tmp_path / "a")))}
+    assert len(plain) == 51
+    assert plain["own.rubric_grader"] == "off"
+    assert plain["own.run_evaluation"].startswith("the run's own stop and the report's confidence, none against")
+    model = _model()
+    graded = {r.id: r.value for r in inspect_defaults(
+        model, build_inquest(model, bundle, Sink(tmp_path / "b"), middleware=[grader(model)]))}
+    assert graded["own.rubric_grader"].startswith("RubricMiddleware on the main agent, max_iterations 3;")
+    assert "the last 30 messages at 4,000 characters" in graded["own.rubric_grader"]
+    assert "and RubricMiddleware's status, none against a label" in graded["own.run_evaluation"]
+
+
+def test_the_committed_ledger_has_the_two_rows_decided() -> None:
+    import yaml
+
+    from inquest.diff import MODEL_ROWS
+    from inquest.timeline import LEDGER, ROWS, check_rows, row_for
+
+    rows = {r["id"]: r for r in yaml.safe_load(LEDGER.read_text(encoding="utf-8"))}
+    assert len(rows) == 51
+    assert sum(i not in MODEL_ROWS for i in rows) == 46
+    grader, scored = rows["own.rubric_grader"], rows["own.run_evaluation"]
+    assert grader["decision"] == "own" and grader["verdict"] == "keep" and grader["value"] == "off"
+    assert "by R1:" in grader["evidence"] and "runs/ch18/flips.txt" in grader["evidence"]
+    assert scored["decision"] == "own" and scored["verdict"] == "override"
+    assert "by R2:" in scored["evidence"] and scored["evidence"].endswith("not decided by a live run")
+    assert not grader.get("stale") and not scored.get("stale")
+    assert tuple(list(rows)[-2:]) == CH18_ROWS
+    # The timeline keys the grader's calls by their flag, ahead of every other model rule.
+    assert ROWS[0].row == "own.rubric_grader" and check_rows() == ROWS
+    assert row_for({"kind": "model", "agent": "main", "flags": ["rubric_grader"]}) == "own.rubric_grader"
+    assert row_for({"kind": "model", "agent": "main"}) == "unattributed"

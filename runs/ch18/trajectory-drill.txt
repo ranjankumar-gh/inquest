@@ -28,7 +28,7 @@ default: a subagent's tool output reaches the grader only as the report quoted i
 default: the grader's calls reach the callbacks as the main agent's: PASS
   ok   3 grader calls, none named rubric_grader in its callback metadata
   ok   the meter counts them under main
-  ok   the timeline names them main, unattributed
+  ok   the timeline names them main, keyed to own.rubric_grader by the flag
   lc_agent_name on the grader's calls: ['none']; meter by agent: {"deploy-historian": 2, "log-analyst": 2, "main": 7, "metrics-reader": 2}
 default: grep's default mode names the file; read_file's default page is lines 1-100: PASS
   ok   grep in its default mode returns the file's path

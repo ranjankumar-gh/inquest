@@ -78,6 +78,8 @@ class Rule:
 
 
 ROWS: tuple[Rule, ...] = (
+    # Chapter 18: the rubric grader's calls carry main's agent name; the flag keys them.
+    Rule("own.rubric_grader", "model", flag="rubric_grader"),
     Rule("delegate.subagent_model", "model", agent="sub"),
     Rule("delegate.general_purpose_subagent", "task", name="general-purpose"),
     Rule("own.subagent_budget", "task"),

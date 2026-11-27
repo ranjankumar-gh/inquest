@@ -1,5 +1,5 @@
 compared durable-prints-775a2a6.txt and durable-prints-head.txt, ledger_harness set aside
-durable: identical
-graph: identical
+durable: identical (ledger_harness moved, set aside)
+graph: identical (ledger_harness moved, set aside)
 rubric: only in durable-prints-head.txt
 2 of 3 arms identical in every other field and in their requests

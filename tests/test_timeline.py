@@ -242,7 +242,7 @@ def test_the_ledger_reads_the_two_rows_per_build(tmp: Path) -> None:
     bundle = load_bundle("INC-001")
     plain = {r.id: r.value for r in inspect_defaults(
         _model(), build_inquest(_model(), bundle, Sink(tmp / "plain")))}
-    assert len(plain) == 49
+    assert len(plain) == 51
     assert [plain[i] for i in CH17_ROWS] == ["none", "none"]
     stores = Stores.durable(tmp / "stores").for_thread("halyard:INC-001:ledger")
     try:
@@ -270,15 +270,16 @@ def test_the_committed_ledger_has_the_two_rows_decided() -> None:
     from inquest.timeline import LEDGER
 
     rows = {r["id"]: r for r in yaml.safe_load(LEDGER.read_text(encoding="utf-8"))}
-    assert len(rows) == 49
-    assert sum(i not in MODEL_ROWS for i in rows) == 44
+    assert len(rows) == 51
+    assert sum(i not in MODEL_ROWS for i in rows) == 46
     for row_id, rule in zip(CH17_ROWS, ("R1", "R2")):
         row = rows[row_id]
         assert row["decision"] == "own" and row["verdict"] == "override", row_id
         assert f"by {rule}:" in row["evidence"] and "runs/ch17/timeline-drill.txt" in row["evidence"], row_id
         assert row["evidence"].endswith("not decided by a live run"), row_id
         assert row["value"] == "none" and not row.get("stale"), row_id
-    assert tuple(list(rows)[-2:]) == CH17_ROWS
+    start = list(rows).index(CH17_ROWS[0])
+    assert tuple(list(rows)[start:start + 2]) == CH17_ROWS
     # The drill's stale rule names a row the ledger does not hold, and never will:
     # every row's ID starts with its decision, and "model" is not one.
     assert "model.fallback" not in rows
