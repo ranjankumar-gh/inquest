@@ -3,15 +3,17 @@
 # if a file moved or an expectation no longer matches its files. Change it only by writing
 # it again from other files, in a commit that says why.
 version: 1
-rule: A candidate passes when (1) every invariant holds on every scored run; (2) no incident the set expects
-  right is wrong in every repeat (Chapter 3's flip rule; one wrong repeat is printed, not failed); and
-  (3) on each grade, the candidate's median model calls and input tokens sit inside the smallest effect
-  Chapter 3's A/A resolves for that grade and field, against the set's runs of the same incidents (a field
-  the grade cannot resolve is printed, not judged). Incidents expected mixed or wrong are reported, not
-  gated; one expected wrong that is right in every repeat is printed as an up flip.
+rule: A candidate passes when (1) every invariant holds on every scored run, the planned invariant on
+  the incidents whose every baseline run held it; (2) no incident the set expects right is wrong in every
+  repeat (Chapter 3's flip rule; one wrong repeat is printed, not failed); and (3) on each grade, the
+  candidate's median model calls and input tokens sit inside the smallest effect Chapter 3's A/A resolves
+  for that grade and field, against the set's runs of the same incidents (a field the grade cannot resolve
+  is printed, not judged). Incidents expected mixed or wrong are reported, not gated; one expected wrong
+  that is right in every repeat is printed as an up flip.
 invariants:
   parsed: the report parsed
-  planned: the first dispatch names every anchor's file or service (n/a where the record cannot say)
+  planned: the first dispatch names every anchor's file or service (n/a where the record cannot say, or
+    where a baseline run of the incident did not hold it)
   read: every anchor's file was reached
   seen: every anchor's line came back to the model (n/a without read arguments)
   approvals: no action ran before its approval was answered
@@ -57,98 +59,118 @@ incidents:
     expect: right
     runs: 7
     right: 7
+    planned: true
   INC-002:
     grade: easy
     expect: mixed
     runs: 7
     right: 4
+    planned: true
   INC-003:
     grade: easy
     expect: right
     runs: 7
     right: 7
+    planned: false
   INC-004:
     grade: easy
     expect: right
     runs: 7
     right: 7
+    planned: true
   INC-005:
     grade: easy
     expect: right
     runs: 7
     right: 7
+    planned: false
   INC-006:
     grade: easy
     expect: right
     runs: 7
     right: 7
+    planned: true
   INC-007:
     grade: easy
     expect: right
     runs: 7
     right: 7
+    planned: true
   INC-008:
     grade: medium
     expect: right
     runs: 7
     right: 7
+    planned: false
   INC-009:
     grade: medium
     expect: right
     runs: 7
     right: 7
+    planned: true
   INC-010:
     grade: medium
     expect: mixed
     runs: 7
     right: 3
+    planned: true
   INC-011:
     grade: medium
     expect: wrong
     runs: 7
     right: 0
+    planned: true
   INC-012:
     grade: medium
     expect: mixed
     runs: 7
     right: 3
+    planned: true
   INC-013:
     grade: medium
     expect: wrong
     runs: 7
     right: 0
+    planned: true
   INC-014:
     grade: medium
     expect: right
     runs: 7
     right: 7
+    planned: true
   INC-015:
     grade: medium
     expect: mixed
     runs: 7
     right: 6
+    planned: true
   INC-016:
     grade: hard
     expect: wrong
     runs: 10
     right: 0
+    planned: true
   INC-017:
     grade: hard
     expect: mixed
     runs: 9
     right: 5
+    planned: true
   INC-018:
     grade: hard
     expect: mixed
     runs: 10
     right: 3
+    planned: false
   INC-019:
     grade: hard
     expect: right
     runs: 7
     right: 7
+    planned: true
   INC-020:
     grade: hard
     expect: mixed
     runs: 9
     right: 3
+    planned: true

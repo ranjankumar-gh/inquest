@@ -63,7 +63,7 @@ override: the scorecard joins the graph run's timeline: PASS
   ok   the record's calls and the timeline's ended model events match, token for token
   ok   seen at the log analyst's call, under a task call
   ok   the spend before and after it adds to the meter's
-  chain: planned=pass read=pass seen=pass cited=pass correct=fail; seen at call 2 of 8, 6 calls after it
+  chain: planned=pass read=pass seen=pass cited=pass correct=fail; seen at log-analyst's call, 8 calls in the run
 override: the rubric arm records each verdict beside the oracle's: PASS
   ok   3 evaluations recorded, with the criteria each failed
   ok   3 calls recorded under rubric_grader

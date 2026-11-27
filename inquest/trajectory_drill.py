@@ -418,8 +418,10 @@ def joined() -> Result:
         "the spend before and after it adds to the meter's": abs(j.get("before_usd", 0) + j.get("after_usd", 0)
                                                                 - spend) <= 2e-6,
     }
-    return checks, [f"chain: {' '.join(f'{x.name}={x.state}' for x in ls)}; seen at call {(ls[2].call or 0) + 1} of "
-                    f"{j['calls']}, {j.get('calls_after')} calls after it"]
+    # The specialists run in parallel, so the call's position moves between runs: print
+    # the agent and the counts, not the position.
+    return checks, [f"chain: {' '.join(f'{x.name}={x.state}' for x in ls)}; seen at {j.get('agent')}'s "
+                    f"call, {j['calls']} calls in the run"]
 
 
 def verdicts_kept() -> Result:

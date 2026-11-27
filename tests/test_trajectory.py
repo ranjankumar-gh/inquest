@@ -165,3 +165,20 @@ def test_the_drill_runs_as_built() -> None:
 
     lines = tdr.drill_lines()
     assert as_expected(lines), "\n".join(lines)
+
+
+def test_planned_binds_only_incidents_whose_baseline_held_it(tmp_path: Path) -> None:
+    from inquest.regression import check_lines
+
+    unplanned = {**tdr._right(repeat=2), "trajectory": [dict(c) for c in tdr._right()["trajectory"]]}
+    unplanned["trajectory"][0]["tasks"] = [{"subagent_type": "log-analyst",
+                                            "description": "Look into the alerts for INC-016"}]
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    held, _ = tdr._set(tmp_path / "a", [tdr._right(repeat=1), tdr._right(repeat=2)])
+    loose, _ = tdr._set(tmp_path / "b", [tdr._right(repeat=1), unplanned])
+    assert held.incidents["INC-016"]["planned"] and not loose.incidents["INC-016"]["planned"]
+    cand = tdr._cand(tmp_path, "cand.jsonl", [{**unplanned, "repeat": 1}])
+    assert not check_lines(held, [cand])[1]
+    lines, ok = check_lines(loose, [cand])
+    assert ok and any(line.startswith("  planned") and line.split()[3] == "1" for line in lines)

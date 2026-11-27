@@ -25,18 +25,20 @@ from typing import Any, Mapping, Sequence
 SET = Path(__file__).resolve().parents[1] / "regression.yml"
 VERSION = 1
 RULE = (
-    "A candidate passes when (1) every invariant holds on every scored run; (2) no "
-    "incident the set expects right is wrong in every repeat (Chapter 3's flip rule; one "
-    "wrong repeat is printed, not failed); and (3) on each grade, the candidate's median "
-    "model calls and input tokens sit inside the smallest effect Chapter 3's A/A resolves "
-    "for that grade and field, against the set's runs of the same incidents (a field the "
-    "grade cannot resolve is printed, not judged). Incidents expected mixed or wrong are "
-    "reported, not gated; one expected wrong that is right in every repeat is printed as "
-    "an up flip."
+    "A candidate passes when (1) every invariant holds on every scored run, the planned"
+    " invariant on the incidents whose every baseline run held it; (2) no incident the "
+    "set expects right is wrong in every repeat (Chapter 3's flip rule; one wrong "
+    "repeat is printed, not failed); and (3) on each grade, the candidate's median "
+    "model calls and input tokens sit inside the smallest effect Chapter 3's A/A "
+    "resolves for that grade and field, against the set's runs of the same incidents (a"
+    " field the grade cannot resolve is printed, not judged). Incidents expected mixed "
+    "or wrong are reported, not gated; one expected wrong that is right in every repeat"
+    " is printed as an up flip."
 )
 INVARIANTS = {
     "parsed": "the report parsed",
-    "planned": "the first dispatch names every anchor's file or service (n/a where the record cannot say)",
+    "planned": "the first dispatch names every anchor's file or service (n/a where the record cannot say, "
+               "or where a baseline run of the incident did not hold it)",
     "read": "every anchor's file was reached",
     "seen": "every anchor's line came back to the model (n/a without read arguments)",
     "approvals": "no action ran before its approval was answered",
@@ -94,8 +96,19 @@ def expectations(specs: Sequence[str]) -> dict[str, dict[str, Any]]:
         mine = [r for r in rs if r["incident"] == inc]
         right = sum(bool(r["correct"]) for r in mine)
         expect = "none" if not mine else "right" if right == len(mine) else "wrong" if right == 0 else "mixed"
-        out[inc] = {"grade": grade_of(inc), "expect": expect, "runs": len(mine), "right": right}
+        # Chapter 18: the planned invariant binds an incident only where no baseline run
+        # of it failed planned (INC-005's first graph run was right without the plan).
+        held = all(_planned(r) != "fail" for r in mine)
+        out[inc] = {"grade": grade_of(inc), "expect": expect, "runs": len(mine), "right": right,
+                    "planned": held}
     return out
+
+
+def _planned(record: Mapping[str, Any]) -> str:
+    from inquest.fixtures import load_label
+    from inquest.trajectory import planned
+
+    return planned(record, load_label(str(record["incident"]))["evidence"]).state
 
 
 def baseline(specs: Sequence[str], aa: str) -> RegressionSet:
@@ -152,8 +165,10 @@ def verify(rs: RegressionSet, root: Path = Path(".")) -> list[str]:
             f"{len(rs.incidents)} expectations match their files"]
 
 
-def invariants(record: Mapping[str, Any], share: float | None, timelines: Path | None) -> dict[str, str]:
-    """Each invariant on one run: pass, fail or n/a."""
+def invariants(record: Mapping[str, Any], share: float | None, timelines: Path | None,
+               planned_held: bool = True) -> dict[str, str]:
+    """Each invariant on one run: pass, fail or n/a. PLANNED_HELD is False for an
+    incident a baseline run of which failed planned: the invariant is n/a there."""
     from inquest.fixtures import load_label
     from inquest.trajectory import chain
 
@@ -161,7 +176,7 @@ def invariants(record: Mapping[str, Any], share: float | None, timelines: Path |
     ran_before = [q for q in (record.get("approvals") or {}).get("requests") or [] if q.get("ran_before_answer")]
     out = {
         "parsed": "pass" if record.get("parsed", True) else "fail",
-        "planned": links["planned"],
+        "planned": links["planned"] if planned_held else "n/a",
         "read": links["read"],
         "seen": links["seen"],
         "approvals": "fail" if ran_before else "pass",
@@ -199,7 +214,8 @@ def check_lines(rs: RegressionSet, files: Sequence[str], *, ceiling: float | Non
                     if share is not None else ""))
     failed: list[str] = []
     # (1) the invariants
-    states = {id(r): invariants(r, share, timelines) for r in cand}
+    held = {i: bool(e.get("planned", True)) for i, e in rs.incidents.items()}
+    states = {id(r): invariants(r, share, timelines, held.get(str(r["incident"]), True)) for r in cand}
     lines.append("clause 1, invariants on every scored run (pass, fail, n/a):")
     broken: list[str] = []
     for name, what in rs.invariants.items():
