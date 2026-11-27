@@ -1,0 +1,23 @@
+incident  runs/ch18/rubric.jsonl@rubric  runs/ch13/diff-approval.jsonl,runs/ch14/baseline.jsonl@approval  runs/ch16/pairs.jsonl,runs/ch16/confirm.jsonl,runs/ch17/timeline.jsonl@graph
+INC-001                        0/0                       6/6                       1/1
+INC-002                        0/0                       4/6                       0/1
+INC-003                        0/0                       6/6                       1/1
+INC-004                        0/0                       6/6                       1/1
+INC-005                        0/0                       6/6                       1/1
+INC-006                        0/0                       6/6                       1/1
+INC-007                        0/0                       6/6                       1/1
+INC-008                        0/0                       6/6                       1/1
+INC-009                        0/0                       6/6                       1/1
+INC-010                        2/2                       3/6                       0/1
+INC-011                        1/2                       0/6                       0/1
+INC-012                        0/0                       2/6                       1/1
+INC-013                        0/0                       0/6                       0/1
+INC-014                        0/0                       6/6                       1/1
+INC-015                        0/0                       5/6                       1/1
+INC-016                        0/2                       0/6                       0/4
+INC-017                        0/0                       2/6                       3/3
+INC-018                        2/2                       2/6                       1/4
+INC-019                        2/2                       6/6                       1/1
+INC-020                        0/0                       1/6                       2/3
+total                        7/ 10                    79/120                    18/ 30
+flips: INC-010: runs/ch18/rubric.jsonl@rubric vs runs/ch16/pairs.jsonl,runs/ch16/confirm.jsonl,runs/ch17/timeline.jsonl@graph

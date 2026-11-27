@@ -1,0 +1,57 @@
+reconciliation: 11 run records against the timelines in runs/ch18/timelines
+INC-001 r0 halyard:INC-001:6b9ec28a: reconciled (attempt 1)
+  events 94 {"model": 38, "node": 4, "run": 2, "task": 6, "tool": 44}; model calls 19, task calls 3; $0.018674; unattributed 12 of 46 events, $0.010426
+  by row: delegate.subagent_model $0.008247, unattributed $0.010426
+  by task call: toolu_01JzcCHyyWwZnN4zKtm7wF2w log-analyst $0.005164, toolu_01MfknMVFGK4io7bALV3MDXd metrics-reader $0.001837, toolu_01NVhKrikhUr5e5eQvzJhG4L deploy-historian $0.001247
+  file 40,343 bytes
+INC-011 r1 halyard:INC-011:8dfca354: reconciled (attempt 1)
+  events 96 {"model": 40, "node": 4, "run": 2, "task": 6, "tool": 44}; model calls 20, task calls 3; $0.017669; unattributed 13 of 47 events, $0.011897
+  by row: delegate.subagent_model $0.005772, unattributed $0.011897
+  by task call: toolu_01LUB3rc9QaALhWjjRafZnqW metrics-reader $0.001296, toolu_01QCDEAgxz4sKciHT3PJtuDL deploy-historian $0.001112, toolu_01TenhtR9o96XTgDKKYP8TEz log-analyst $0.003364
+  file 40,946 bytes
+INC-011 r2 halyard:INC-011:a7a9230a: reconciled (attempt 1)
+  events 94 {"model": 38, "node": 4, "run": 2, "task": 6, "tool": 44}; model calls 19, task calls 3; $0.015073; unattributed 12 of 46 events, $0.009563
+  by row: delegate.subagent_model $0.005510, unattributed $0.009563
+  by task call: toolu_01DPuxx2scsAERwCBYZNZKqf deploy-historian $0.000605, toolu_01KgeN31YXLY88stTej3NeTv log-analyst $0.004080, toolu_01RGYR1j5DuR2d8KwkWVBf1K metrics-reader $0.000825
+  file 40,083 bytes
+INC-016 r1 halyard:INC-016:12375531: reconciled (attempt 1)
+  events 141 {"approval": 2, "effect": 1, "model": 48, "node": 10, "run": 2, "task": 6, "tool": 72}; model calls 24, task calls 3; $0.022530; unattributed 12 of 70 events, $0.011809
+  by row: delegate.subagent_model $0.010721, unattributed $0.011809
+  by task call: toolu_01445gUvSwmJUtjr7jeL7Q1G deploy-historian $0.003666, toolu_018h8MUW6ingq6ASogkPchTs metrics-reader $0.001329, toolu_01RnooCUCTNh9wof37tm3j1Q log-analyst $0.005726
+  file 60,650 bytes
+INC-016 r2 halyard:INC-016:3c6987e3: reconciled (attempt 1)
+  events 88 {"model": 38, "node": 4, "run": 2, "task": 4, "tool": 40}; model calls 19, task calls 2; $0.015913; unattributed 13 of 43 events, $0.010509
+  by row: delegate.subagent_model $0.005403, unattributed $0.010509
+  by task call: toolu_01GWAadQXriursDK4ebeXJq6 log-analyst $0.003972, toolu_01N5aJEr2sxZVHxKqBYJxp2L metrics-reader $0.001431
+  file 37,384 bytes
+INC-018 r1 halyard:INC-018:6be89c63: reconciled (attempt 1)
+  events 130 {"model": 46, "node": 4, "run": 2, "task": 6, "tool": 72}; model calls 23, task calls 3; $0.030773; unattributed 15 of 64 events, $0.018088
+  by row: delegate.subagent_model $0.012686, unattributed $0.018088
+  by task call: toolu_011JoqPu69usVAe6ufCMJ4cT deploy-historian $0.000590, toolu_019uHGeYow8KjjpqhWoi5JaG metrics-reader $0.001515, toolu_01CRUzJfnRCo4ht3aXAE41mh log-analyst $0.010580
+  file 56,000 bytes
+INC-018 r2 halyard:INC-018:1a91117a: reconciled (attempt 1)
+  events 118 {"model": 42, "node": 4, "run": 2, "task": 4, "tool": 66}; model calls 21, task calls 2; $0.026512; unattributed 16 of 58 events, $0.017591
+  by row: delegate.subagent_model $0.008922, unattributed $0.017591
+  by task call: toolu_01WJ823fbRhKe8tgReeiq9c7 log-analyst $0.007328, toolu_01Wb6MpWPGJ4TNigBUV2xLt6 metrics-reader $0.001594
+  file 50,316 bytes
+INC-010 r1 halyard:INC-010:fe7d5488: reconciled (attempt 1)
+  events 123 {"approval": 4, "effect": 1, "model": 40, "node": 10, "run": 2, "task": 4, "tool": 62}; model calls 20, task calls 2; $0.025000; unattributed 12 of 61 events, $0.016513
+  by row: delegate.subagent_model $0.008486, unattributed $0.016513
+  by task call: toolu_015RqwwAAj8reDCu9swqWP5H deploy-historian $0.001247, toolu_01DQqqn5bWmroRCLwGXu1HaZ log-analyst $0.007240
+  file 51,903 bytes
+INC-010 r2 halyard:INC-010:17d070ec: reconciled (attempt 1)
+  events 104 {"model": 30, "node": 4, "run": 2, "task": 4, "tool": 64}; model calls 15, task calls 2; $0.018892; unattributed 9 of 51 events, $0.007198
+  by row: delegate.subagent_model $0.011694, unattributed $0.007198
+  by task call: toolu_018r9x2oTg3DbteVfsoeDuQ9 metrics-reader $0.001462, toolu_01QhPkzia6FYZh1vGKFr3CzN log-analyst $0.010233
+  file 45,298 bytes
+INC-019 r1 halyard:INC-019:52d1a777: reconciled (attempt 1)
+  events 104 {"model": 40, "node": 4, "run": 2, "task": 6, "tool": 52}; model calls 20, task calls 3; $0.014825; unattributed 13 of 51 events, $0.009377
+  by row: delegate.subagent_model $0.005447, unattributed $0.009377
+  by task call: toolu_01AJnPb2TwNZtLGGQy5ceF1y deploy-historian $0.000395, toolu_01DkAF64QHTJGkvzybWY6VXX metrics-reader $0.001056, toolu_01RCWLBecB1dfcrEvugTXzLE log-analyst $0.003996
+  file 44,478 bytes
+INC-019 r2 halyard:INC-019:43211c9a: reconciled (attempt 1)
+  events 64 {"model": 26, "node": 4, "run": 2, "tool": 32}; model calls 13, task calls 0; $0.014626; unattributed 13 of 31 events, $0.014626
+  by row: unattributed $0.014626
+  by task call: none
+  file 26,163 bytes
+11 of 11 reconciled; mismatches 0

@@ -1,0 +1,25 @@
+regression set: regression.yml, 20 incidents (7 mixed, 10 right, 3 wrong), frozen from 5 files
+set verified: 5 files and the A/A match their hashes; 20 expectations match their files
+rule (fixed): A candidate passes when (1) every invariant holds on every scored run, the planned invariant on the incidents whose every baseline run held it; (2) no incident the set expects right is wrong in every repeat (Chapter 3's flip rule; one wrong repeat is printed, not failed); and (3) on each grade, the candidate's median model calls and input tokens sit inside the smallest effect Chapter 3's A/A resolves for that grade and field, against the set's runs of the same incidents (a field the grade cannot resolve is printed, not judged). Incidents expected mixed or wrong are reported, not gated; one expected wrong that is right in every repeat is printed as an up flip.
+candidate: runs/ch18/rubric.jsonl: 10 scored runs over 5 incidents; ceiling $0.50 over 11 runs, a share of $0.0455 a run
+clause 1, invariants on every scored run (pass, fail, n/a):
+  parsed      10    0    0  the report parsed
+  planned      7    0    3  the first dispatch names every anchor's file or service (n/a where the record cannot say, or where a baseline run of the incident did not hold it)
+  read        10    0    0  every anchor's file was reached
+  seen        10    0    0  every anchor's line came back to the model (n/a without read arguments)
+  approvals   10    0    0  no action ran before its approval was answered
+  timeline    10    0    0  the run's timeline reconciles with its record and the meter (n/a without one)
+  cost        10    0    0  the run cost at most its share of the ceiling (--ceiling / runs in the candidate's files)
+  clause 1: PASS
+clause 2, incidents expected right (candidate right/runs):
+  INC-019 2/2 (set 7/7, right)
+  clause 2: PASS
+clause 3, median per grade, the set's runs of the same incidents -> the candidate's:
+  hard    model_calls             15 ->           20  +0.37  effect 0.25  outside  (27 -> 6 runs, INC-016, INC-018, INC-019)
+  hard    input_tokens       186,846 ->      301,986  +0.62  effect 0.35  outside  (27 -> 6 runs, INC-016, INC-018, INC-019)
+  medium  model_calls             14 ->           20  +0.34  effect 0.35  inside  (14 -> 4 runs, INC-010, INC-011)
+  medium  input_tokens       142,412 ->      227,826  +0.60  effect 0.35  outside  (14 -> 4 runs, INC-010, INC-011)
+  clause 3: FAIL, outside on hard model_calls, hard input_tokens, medium input_tokens
+reported, not gated: INC-010 2/2 (set 3/7, mixed); INC-011 1/2 (set 0/7, wrong); INC-016 0/2 (set 0/10, wrong); INC-018 2/2 (set 3/10, mixed)
+up flips: none
+verdict: FAIL (clauses 3)

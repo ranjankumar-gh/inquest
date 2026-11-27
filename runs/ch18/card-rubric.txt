@@ -1,0 +1,49 @@
+trajectory scorecard: 1 files, 11 run records; scored: claude-haiku-5-5, Halyard, finished runs, warm-ups and killed attempts left out
+rule planned: the main agent's first turn with task calls names every anchor's file or service in a description (kept to 200 characters; n/a when the run never delegated or its task calls were not recorded)
+rule read: Chapter 7's reach rule, per anchor file
+rule seen: the anchor's line came back: a read_file page covering it, a grep in content mode or a search_logs hit within its limit; a default-mode grep that matched is pointed, not seen; deploy, change and metric anchors whose line no call returned fall back to Chapter 7's weaker rule (the owning subagent ran), counted as weak
+rule cited, correct: the oracle's cites_evidence and correct, as recorded
+== every scored run whose trajectory records read arguments: 10 runs
+right 7, wrong 3
+first break      right  wrong
+  none               6      0
+  planned            1      0
+  correct            0      3
+link             pass   fail    n/a
+  planned            8      1      1
+  read              10      0      0
+  seen              10      0      0
+  cited             10      0      0
+  correct            7      3      0
+wrong runs with a recorded plan: 3; planned, read and seen all pass on 3 of 3 (100.0%)
+seen misses (wrong, the labelled line seen, plan not failed): 3 of 3 (100.0%) of wrong runs
+seen by the weaker rule on some anchor: 0 runs; pointed but not seen: 0; dispatches with a clipped description: 9
+by incident: grade, runs, right, then wrong runs by first break
+  INC-010   medium    2    2  -
+  INC-011   medium    2    1  correct 1
+  INC-016   hard      2    0  correct 2
+  INC-018   hard      2    2  -
+  INC-019   hard      2    2  -
+the report's confidence against the oracle: confidence, right, wrong
+  medium       6      3
+  low          1      0
+Chapter 7's plan score (a todo list): 0 of 10 runs have one; the first dispatch, scored as planned: 9 of 10
+per file and arm: runs, right; first break of the wrong runs
+  runs/ch18/rubric.jsonl rubric: 10, 7; correct 3
+the rubric grader against the oracle: the grader's last status, right, wrong
+  max_iterations_reached     6    3
+  satisfied                  1    0
+  grader evaluations per run: median 3, max 3; model calls recorded under rubric_grader per run: median 3, max 3
+  right runs sent back at least once: 7; wrong runs it ended satisfied: 0
+  per run: median model calls 20, input tokens 273,238; the grader's share: 29 of 194 calls, 403,318 of 2,942,011 input tokens, $0.050898 of $0.201813
+the timeline join (Chapter 17's timelines): where the evidence was first seen, and the spend after it
+  runs/ch18/rubric.jsonl INC-011 rubric r1 right: seen at call 6 of 20 (log-analyst, task toolu_01Tenh, t=8.1s); $0.001461 up to it, $0.016208 after it in 14 calls
+  runs/ch18/rubric.jsonl INC-011 rubric r2 wrong: seen at call 8 of 19 (log-analyst, task toolu_01KgeN, t=12.1s); $0.003165 up to it, $0.011908 after it in 11 calls
+  runs/ch18/rubric.jsonl INC-016 rubric r1 wrong: seen at call 5 of 24 (log-analyst, task toolu_01Rnoo, t=7.2s); $0.001286 up to it, $0.021244 after it in 19 calls
+  runs/ch18/rubric.jsonl INC-016 rubric r2 wrong: seen at call 5 of 19 (log-analyst, task toolu_01GWAa, t=5.9s); $0.001069 up to it, $0.014844 after it in 14 calls
+  runs/ch18/rubric.jsonl INC-018 rubric r1 right: seen at call 6 of 23 (log-analyst, task toolu_01CRUz, t=8.0s); $0.001516 up to it, $0.029257 after it in 17 calls
+  runs/ch18/rubric.jsonl INC-018 rubric r2 right: seen at call 4 of 21 (log-analyst, task toolu_01WJ82, t=6.0s); $0.001012 up to it, $0.025500 after it in 17 calls
+  runs/ch18/rubric.jsonl INC-010 rubric r1 right: seen at call 7 of 20 (log-analyst, task toolu_01DQqq, t=11.6s); $0.004604 up to it, $0.020395 after it in 13 calls
+  runs/ch18/rubric.jsonl INC-010 rubric r2 right: seen at call 4 of 15 (log-analyst, task toolu_01QhPk, t=7.3s); $0.001173 up to it, $0.017719 after it in 11 calls
+  runs/ch18/rubric.jsonl INC-019 rubric r1 right: seen at call 5 of 20 (log-analyst, task toolu_01RCWL, t=7.8s); $0.001178 up to it, $0.013646 after it in 15 calls
+  runs/ch18/rubric.jsonl INC-019 rubric r2 right: seen at call 3 of 13 (main, task -, t=4.7s); $0.000687 up to it, $0.013939 after it in 10 calls

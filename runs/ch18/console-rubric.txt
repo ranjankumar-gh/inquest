@@ -1,0 +1,25 @@
+.venv\Scripts\python.exe : Deserializing unregistered type deepagents.middleware.rubric.GraderResponse from 
+checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to 
+allowed_msgpack_modules to allow explicitly: [('deepagents.middleware.rubric', 'GraderResponse')]
+At line:1 char:488
++ ... cratchpad"; .venv\Scripts\python.exe -m inquest.cli batch --arm rubri ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Deserializing u...aderResponse')]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+skills: 14 installed, lock 5f10d7aed1b3
+memory: 1 file, lock b201a61c1b78, gated
+authority: policy a866f05fec24, execute: metrics-reader (docker metrics)
+approval: policy 2bd6d6b2c220, gated: page_oncall, post_postmortem, set_incident_status on main; approver: rule
+10 runs, estimate $0.40, chapter spent $0.00
+INC-001 warmup r0: correct=True cites=True calls=19 in=225061 $0.018674 50.8s offloads=0 summaries=0 clips=0 foreign=0
+INC-011 rubric r1: correct=True cites=True calls=20 in=232395 $0.017669 55.2s offloads=0 summaries=0 clips=0 foreign=0
+INC-011 rubric r2: correct=False cites=True calls=19 in=201099 $0.015073 54.0s offloads=0 summaries=0 clips=0 foreign=0
+INC-016 rubric r1: correct=False cites=True calls=24 in=300293 $0.02253 74.0s offloads=0 summaries=0 clips=0 foreign=0
+INC-016 rubric r2: correct=False cites=True calls=19 in=246182 $0.015913 54.3s offloads=0 summaries=0 clips=0 foreign=0
+INC-018 rubric r1: correct=True cites=True calls=23 in=430995 $0.030773 107.7s offloads=0 summaries=0 clips=0 foreign=0
+INC-018 rubric r2: correct=True cites=True calls=21 in=428323 $0.026512 74.2s offloads=0 summaries=0 clips=0 foreign=0
+INC-010 rubric r1: correct=True cites=True calls=20 in=343325 $0.025 77.6s offloads=0 summaries=0 clips=0 foreign=0
+INC-010 rubric r2: correct=True cites=True calls=15 in=223258 $0.018892 70.2s offloads=0 summaries=0 clips=0 foreign=0
+INC-019 rubric r1: correct=True cites=True calls=20 in=232461 $0.014825 48.0s offloads=0 summaries=0 clips=0 foreign=0
+INC-019 rubric r2: correct=True cites=True calls=13 in=303680 $0.014626 40.9s offloads=0 summaries=0 clips=0 foreign=0
