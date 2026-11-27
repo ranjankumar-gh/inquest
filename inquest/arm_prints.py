@@ -22,9 +22,9 @@ from pathlib import Path
 from typing import Any
 
 SET_ASIDE = ("ledger_harness",)
-# The two arms that need the local Agent Server, and the two that need durable stores
-# (Chapter 15's, and Chapter 16's graph): run here, neither is durable.
-SKIPPED = ("async", "async-supervised", "durable", "graph")
+# The two arms that need the local Agent Server, and the three that need durable stores
+# (Chapter 15's, Chapter 16's graph and Chapter 18's rubric): run here, none is durable.
+SKIPPED = ("async", "async-supervised", "durable", "graph", "rubric")
 
 
 def earlier_arms() -> list[str]:

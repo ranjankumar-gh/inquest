@@ -333,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
                     "graph-arm run here, without times")
     dr.add_argument("--graph", action="store_true",
                     help="Chapter 16: the graph drill (defaults, overrides, controls); exit 1 unless as built")
+    dr.add_argument("--trajectory", action="store_true",
+                    help="Chapter 18: the scorecard drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--durable", action="store_true",
                     help="Chapter 15: with --tenants, every case on durable SQLite stores, "
                     "and the markers' bytes left in the files after purge")
@@ -502,6 +504,24 @@ def main(argv: list[str] | None = None) -> int:
     tlr.add_argument("files", nargs="+", help="run files")
     tlr.add_argument("--timelines", required=True, help="the directory the runs' timelines are in")
     tlr.add_argument("--out", default=None)
+    tj = sub.add_parser("trajectory", help="Chapter 18: the trajectory scorecard over run files, offline")
+    tj.add_argument("files", nargs="+", help="run files, FILE@ARM, or globs (expanded here)")
+    tj.add_argument("--timelines", nargs="*", default=[], help="directories of Chapter 17 timelines to join")
+    tj.add_argument("--incident", default=None, help="also print every scored run of this incident, one chain each")
+    tj.add_argument("--out", default=None)
+    rg = sub.add_parser("regression", help="Chapter 18: the regression set")
+    rgs = rg.add_subparsers(dest="regression_cmd", required=True)
+    rgb = rgs.add_parser("baseline", help="write the set from the current build's committed run files")
+    rgb.add_argument("--from", dest="specs", nargs="+", required=True, help="run files; FILE@ARM keeps one arm")
+    rgb.add_argument("--aa", default="runs/ch03/aa.jsonl", help="Chapter 3's A/A, for each grade's resolvable effect")
+    rgb.add_argument("--out", default="regression.yml")
+    rgc = rgs.add_parser("check", help="a candidate's run files against the set; exit 1 unless it passes")
+    rgc.add_argument("files", nargs="+", help="the candidate's run files; FILE@ARM keeps one arm")
+    rgc.add_argument("--set", dest="set_path", default="regression.yml")
+    rgc.add_argument("--timelines", default=None, help="the directory the candidate's timelines are in")
+    rgc.add_argument("--ceiling", type=float, default=None,
+                     help="the chapter's ceiling; each run's cost is held to its share")
+    rgc.add_argument("--out", default=None)
     led = sub.add_parser("ledger")
     led.add_argument("--model", default=DEFAULT_MODEL)
     led.add_argument("--out", default="ledger.yml")
@@ -750,6 +770,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if timeline_expected(lines) else 1
     elif args.cmd == "timeline":
         return _timeline_cmd(args)
+    elif args.cmd == "drill" and args.trajectory:
+        from inquest.authority_drill import as_expected as trajectory_expected
+        from inquest.trajectory_drill import drill_lines as trajectory_lines
+
+        lines = trajectory_lines()
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes and every control fails.
+        return 0 if trajectory_expected(lines) else 1
+    elif args.cmd == "trajectory":
+        from inquest.trajectory import card_lines
+
+        _emit(card_lines(args.files, args.timelines, incident=args.incident), args.out)
+    elif args.cmd == "regression":
+        return _regression_cmd(args)
     elif args.cmd == "drill" and args.graph:
         from inquest.authority_drill import as_expected as graph_expected
         from inquest.graph_drill import drill_lines as graph_lines
@@ -1740,6 +1774,32 @@ def _per_run(model: str) -> float:
     if not costs:
         raise SystemExit(f"no stored runs of {model} to estimate from; pass --per-run")
     return float(statistics.median(costs))
+
+
+def _regression_cmd(args: argparse.Namespace) -> int:
+    """Chapter 18: `inquest regression baseline|check`."""
+    from inquest.regression import SetRefused, baseline, check_lines, dump, load
+
+    if args.regression_cmd == "baseline":
+        _need([s.partition("@")[0] for s in args.specs] + [args.aa])
+        rs = baseline(args.specs, args.aa)
+        dump(rs, Path(args.out))
+        from collections import Counter
+
+        counts = Counter(str(i["expect"]) for i in rs.incidents.values())
+        print(f"wrote {args.out}: {len(rs.incidents)} incidents ("
+              + ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) + f") from {len(rs.built_from)} files")
+        return 0
+    _need([f.partition("@")[0] for f in args.files] + [args.set_path])
+    try:
+        lines, ok = check_lines(load(Path(args.set_path)), args.files, ceiling=args.ceiling,
+                                timelines=Path(args.timelines) if args.timelines else None,
+                                set_path=args.set_path)
+    except SetRefused as exc:
+        _emit([f"REFUSED: {exc}"], args.out)
+        return 1
+    _emit(lines, args.out)
+    return 0 if ok else 1
 
 
 def _emit(lines: list[str], out: str | None) -> None:

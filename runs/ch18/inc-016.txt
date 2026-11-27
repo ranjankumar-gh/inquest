@@ -1,0 +1,96 @@
+trajectory scorecard: 5 files, 185 run records; scored: claude-haiku-5-5, Halyard, finished runs, warm-ups and killed attempts left out
+rule planned: the main agent's first turn with task calls names every anchor's file or service in a description (kept to 200 characters; n/a when the run never delegated or its task calls were not recorded)
+rule read: Chapter 7's reach rule, per anchor file
+rule seen: the anchor's line came back: a read_file page covering it, a grep in content mode or a search_logs hit within its limit; a default-mode grep that matched is pointed, not seen; deploy, change and metric anchors whose line no call returned fall back to Chapter 7's weaker rule (the owning subagent ran), counted as weak
+rule cited, correct: the oracle's cites_evidence and correct, as recorded
+== every scored run whose trajectory records read arguments: 177 runs
+right 113, wrong 64
+first break      right  wrong
+  none             110      0
+  planned            3      2
+  cited              0      1
+  correct            0     61
+link             pass   fail    n/a
+  planned          165      5      7
+  read             177      0      0
+  seen             177      0      0
+  cited            176      1      0
+  correct          113     64      0
+wrong runs with a recorded plan: 64; planned, read and seen all pass on 62 of 64 (96.9%)
+seen misses (wrong, the labelled line seen, plan not failed): 62 of 64 (96.9%) of wrong runs
+seen by the weaker rule on some anchor: 0 runs; pointed but not seen: 0; dispatches with a clipped description: 170
+by incident: grade, runs, right, then wrong runs by first break
+  INC-001   easy      9    9  -
+  INC-002   easy      8    4  correct 4
+  INC-003   easy      8    8  -
+  INC-004   easy      8    8  -
+  INC-005   easy      8    8  -
+  INC-006   easy      8    8  -
+  INC-007   easy      8    8  -
+  INC-008   medium    9    9  -
+  INC-009   medium    8    8  -
+  INC-010   medium    8    3  correct 5
+  INC-011   medium    8    0  correct 8
+  INC-012   medium    8    4  cited 1, correct 3
+  INC-013   medium    8    0  correct 8
+  INC-014   medium    8    8  -
+  INC-015   medium    8    7  correct 1
+  INC-016   hard     12    0  correct 12
+  INC-017   hard     12    6  correct 6
+  INC-018   hard     11    3  planned 2, correct 6
+  INC-019   hard      8    8  -
+  INC-020   hard     12    4  correct 8
+the report's confidence against the oracle: confidence, right, wrong
+  high        26      3
+  medium      82     54
+  low          5      7
+Chapter 7's plan score (a todo list): 0 of 177 runs have one; the first dispatch, scored as planned: 170 of 177
+per file and arm: runs, right; first break of the wrong runs
+  runs/ch13/diff-approval.jsonl approval: 60, 42; cited 1, correct 17
+  runs/ch13/diff-approval.jsonl sentinel: 3, 2; correct 1
+  runs/ch14/baseline.jsonl approval: 60, 37; correct 22, planned 1
+  runs/ch16/pairs.jsonl durable: 20, 12; correct 7, planned 1
+  runs/ch16/pairs.jsonl graph: 20, 14; correct 6
+  runs/ch16/confirm.jsonl durable: 4, 2; correct 2
+  runs/ch16/confirm.jsonl graph: 4, 3; correct 1
+  runs/ch17/timeline.jsonl graph: 6, 1; correct 5
+== the graph arm (the shipped build): 30 runs
+right 18, wrong 12
+first break      right  wrong
+  none              17      0
+  planned            1      0
+  correct            0     12
+link             pass   fail    n/a
+  planned           28      1      1
+  read              30      0      0
+  seen              30      0      0
+  cited             30      0      0
+  correct           18     12      0
+wrong runs with a recorded plan: 12; planned, read and seen all pass on 12 of 12 (100.0%)
+seen misses (wrong, the labelled line seen, plan not failed): 12 of 12 (100.0%) of wrong runs
+seen by the weaker rule on some anchor: 0 runs; pointed but not seen: 0; dispatches with a clipped description: 29
+INC-016: 12 scored runs, one chain each (link=state@model call)
+  runs/ch13/diff-approval.jsonl sentinel r1: INC-016 wrong: planned=pass@3 read=pass@6 seen=pass@6 cited=pass@16 correct=fail@16; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log (incident INC-016, ; metrics-reader: Read /incident/metrics/payment_success_ratio.csv (incident I; deploy-historian: Check /incident/deploys.json and /incident/changes.json (bot
+  runs/ch13/diff-approval.jsonl approval r1: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@16 correct=fail@16; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden; deploy-historian: For incident INC-016 (payments-gateway, started ~2027-02-13T
+  runs/ch13/diff-approval.jsonl approval r2: INC-016 wrong: planned=pass@3 read=pass@4 seen=pass@7 cited=pass@17 correct=fail@17; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for INC-016 (paymen; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for INC-016; deploy-historian: For INC-016 (payments failures starting ~2027-02-13T18:41Z, 
+  runs/ch13/diff-approval.jsonl approval r3: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@17 correct=fail@17; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden; deploy-historian: Check /incident/deploys.json and /incident/changes.json (bot
+  runs/ch14/baseline.jsonl approval r1: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@17 correct=fail@17; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; deploy-historian: Investigate /incident/deploys.json and /incident/changes.jso; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden
+  runs/ch14/baseline.jsonl approval r2: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@19 correct=fail@19; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden; deploy-historian: Review /incident/deploys.json and /incident/changes.json for
+  runs/ch14/baseline.jsonl approval r3: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@17 correct=fail@17; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden; deploy-historian: For incident INC-016 (payments-gateway, started ~2027-02-13T
+  runs/ch16/pairs.jsonl durable r1: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@16 correct=fail@16; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden; deploy-historian: Check /incident/deploys.json and /incident/changes.json (bot
+  runs/ch16/pairs.jsonl graph r1: INC-016 wrong: planned=pass@3 read=pass@4 seen=pass@4 cited=pass@11 correct=fail@11; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden
+  runs/ch17/timeline.jsonl graph r1: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@11 correct=fail@11; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden
+  runs/ch17/timeline.jsonl graph r2: INC-016 wrong: planned=pass@3 read=pass@4 seen=pass@4 cited=pass@12 correct=fail@12; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log (incident INC-016, ; metrics-reader: Read /incident/metrics/payment_success_ratio.csv (incident I
+  runs/ch17/timeline.jsonl graph r3: INC-016 wrong: planned=pass@3 read=pass@5 seen=pass@5 cited=pass@12 correct=fail@12; first break correct
+    first dispatch at call 3: log-analyst: Read /incident/logs/payments-gateway.log for incident INC-01; metrics-reader: Read /incident/metrics/payment_success_ratio.csv for inciden

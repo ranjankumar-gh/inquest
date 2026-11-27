@@ -195,7 +195,7 @@ def test_only_the_skills_arm_installs_and_its_lock_reaches_the_fingerprint() -> 
     # arm on the memory build.
     # Chapter 16's graph arm is built on the durable build.
     assert [n for n, a in ARMS.items() if a.skills] == ["skills", "memory", "authority", "approval", "bounds", "durable",
-                                                        "graph"]
+                                                        "graph", "rubric"]
     held = Lock.load(ROOT / LOCKFILE)
     assert Installed(install(held), held).__fingerprint__() == f"lock:{held.hash}"
     assert Installed(install(held), None).__fingerprint__().startswith("unlocked:")

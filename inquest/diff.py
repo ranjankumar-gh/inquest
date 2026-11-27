@@ -490,6 +490,28 @@ def _graph() -> Any:
     return GRAPH
 
 
+def _rubric() -> Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
+    """Chapter 18: the graph arm's build plus deepagents' RubricMiddleware, last on the
+    main agent's list, graded by the run's own model."""
+    provenance = _provenance(quarantine=False)
+
+    def build(
+        model: BaseChatModel, backend: Any = None
+    ) -> tuple[list[AgentMiddleware], list[AgentMiddleware]]:
+        from inquest.rubric import grader
+
+        main, sub = provenance(model, backend)
+        return [*main, grader(model)], sub
+
+    return build
+
+
+def _rubric_spec() -> Any:
+    from inquest.rubric import SPEC
+
+    return SPEC
+
+
 def _log_findings() -> dict[str, dict[str, Any]]:
     from inquest.provenance import LogFindings
 
@@ -626,6 +648,16 @@ ARMS: dict[str, Arm] = {
     "graph": Arm(
         "graph", context=_provenance(quarantine=False),
         routes="backend_routes.yml", overrides={**VERDICTS, "graph": _graph()},
+        skills="skills.lock", memory="memory.lock", authority="authority.yml",
+        approver="rule", bounds="bounds.yml", durable="sync",
+    ),
+    # Chapter 18, on graph: the library's rubric grader, one declared variable.
+    # deepagents' RubricMiddleware, unchanged, on the main agent, graded by the run's own
+    # model against inquest.rubric.RUBRIC, which the investigate node puts on the agent's
+    # input. It loops the agent on needs_revision: a harness diff, not an observer.
+    "rubric": Arm(
+        "rubric", context=_rubric(), routes="backend_routes.yml",
+        overrides={**VERDICTS, "graph": _graph(), "rubric": _rubric_spec()},
         skills="skills.lock", memory="memory.lock", authority="authority.yml",
         approver="rule", bounds="bounds.yml", durable="sync",
     ),

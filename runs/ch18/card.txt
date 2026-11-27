@@ -1,0 +1,153 @@
+trajectory scorecard: 61 files, 1757 run records; scored: claude-haiku-5-5, Halyard, finished runs, warm-ups and killed attempts left out
+rule planned: the main agent's first turn with task calls names every anchor's file or service in a description (kept to 200 characters; n/a when the run never delegated or its task calls were not recorded)
+rule read: Chapter 7's reach rule, per anchor file
+rule seen: the anchor's line came back: a read_file page covering it, a grep in content mode or a search_logs hit within its limit; a default-mode grep that matched is pointed, not seen; deploy, change and metric anchors whose line no call returned fall back to Chapter 7's weaker rule (the owning subagent ran), counted as weak
+rule cited, correct: the oracle's cites_evidence and correct, as recorded
+== every scored run whose trajectory records read arguments: 1652 runs
+right 1108, wrong 544
+first break      right  wrong
+  none            1090      0
+  planned           17      9
+  read               1      0
+  seen               0      3
+  cited              0      3
+  correct            0    529
+link             pass   fail    n/a
+  planned          874     26    752
+  read            1651      1      0
+  seen            1648      4      0
+  cited           1649      3      0
+  correct         1108    544      0
+wrong runs with a recorded plan: 307; planned, read and seen all pass on 298 of 307 (97.1%)
+seen misses (wrong, the labelled line seen, plan not failed): 532 of 544 (97.8%) of wrong runs
+seen by the weaker rule on some anchor: 0 runs; pointed but not seen: 0; dispatches with a clipped description: 899
+by incident: grade, runs, right, then wrong runs by first break
+  INC-001   easy    101  101  -
+  INC-002   easy     77   65  cited 2, correct 10
+  INC-003   easy     77   76  correct 1
+  INC-004   easy     74   70  correct 4
+  INC-005   easy     74   73  correct 1
+  INC-006   easy     74   70  correct 4
+  INC-007   easy     75   75  -
+  INC-008   medium   93   93  -
+  INC-009   medium   74   74  -
+  INC-010   medium   74   41  correct 33
+  INC-011   medium   74    0  planned 1, correct 73
+  INC-012   medium   75   46  cited 1, correct 28
+  INC-013   medium   83    5  correct 78
+  INC-014   medium   74   68  correct 6
+  INC-014-L medium   48   44  correct 4
+  INC-015   medium   77   48  correct 29
+  INC-016   hard     91    1  seen 1, correct 89
+  INC-017   hard     86   55  correct 31
+  INC-018   hard     93    7  planned 8, seen 2, correct 76
+  INC-019   hard     74   74  -
+  INC-020   hard     84   22  correct 62
+the report's confidence against the oracle: confidence, right, wrong
+  high       286     40
+  medium     773    454
+  low         49     48
+  none         0      2
+Chapter 7's plan score (a todo list): 2 of 1652 runs have one; the first dispatch, scored as planned: 900 of 1652
+per file and arm: runs, right; first break of the wrong runs
+  runs/ch04/aa.jsonl A: 3, 0; correct 3
+  runs/ch04/aa.jsonl A2: 3, 0; correct 3
+  runs/ch04/diff-context-budget.jsonl context-budget: 58, 38; correct 20
+  runs/ch04/diff-context-budget.jsonl sentinel: 3, 2; correct 1
+  runs/ch04/diff-summarize-early.jsonl sentinel: 3, 2; correct 1
+  runs/ch04/diff-summarize-early.jsonl summarize-early: 18, 11; correct 7
+  runs/ch05/baseline.jsonl context-budget: 60, 43; correct 17
+  runs/ch05/diff-backend-routes.jsonl backend-routes: 60, 37; correct 23
+  runs/ch05/diff-backend-routes.jsonl sentinel: 3, 2; correct 1
+  runs/ch05/recheck-backend-routes.jsonl backend-routes: 6, 3; correct 3
+  runs/ch05/recheck-baseline.jsonl context-budget: 6, 3; correct 3
+  runs/ch06/baseline.jsonl backend-routes: 60, 39; correct 21
+  runs/ch06/diff-quarantine.jsonl quarantine: 60, 36; cited 2, correct 22
+  runs/ch06/diff-quarantine.jsonl sentinel: 3, 2; correct 1
+  runs/ch06/diff-workspace-provenance.jsonl sentinel: 3, 2; correct 1
+  runs/ch06/diff-workspace-provenance.jsonl workspace-provenance: 60, 46; correct 14
+  runs/ch06/payload-baseline.jsonl backend-routes: 6, 6
+  runs/ch06/payload-quarantine.jsonl quarantine: 6, 6
+  runs/ch06/payload-workspace-provenance.jsonl workspace-provenance: 6, 6
+  runs/ch07/baseline.jsonl workspace-provenance: 60, 40; correct 20
+  runs/ch07/diff-todo-list.jsonl sentinel: 3, 2; correct 1
+  runs/ch07/diff-todo-list.jsonl todo-list: 60, 42; correct 16, planned 1, seen 1
+  runs/ch07/payload-todo-list.jsonl todo-list: 6, 4; correct 2
+  runs/ch08/baseline.jsonl workspace-provenance: 60, 40; correct 19, planned 1
+  runs/ch08/diff-inline.jsonl inline: 60, 43; correct 17
+  runs/ch08/diff-inline.jsonl sentinel: 3, 2; correct 1
+  runs/ch08/diff-scoped-main.jsonl scoped-main: 60, 41; correct 17, planned 2
+  runs/ch08/diff-scoped-main.jsonl sentinel: 3, 2; correct 1
+  runs/ch08/payload-inline.jsonl inline: 6, 6
+  runs/ch08/payload-scoped-main.jsonl scoped-main: 6, 5; correct 1
+  runs/ch09/baseline.jsonl delegate-verdicts: 60, 40; correct 20
+  runs/ch09/diff-async-supervised.jsonl async-supervised: 60, 42; correct 18
+  runs/ch09/diff-async-supervised.jsonl sentinel: 3, 2; correct 1
+  runs/ch09/diff-async.jsonl async: 60, 44; correct 15, seen 1
+  runs/ch09/diff-async.jsonl sentinel: 3, 2; correct 1
+  runs/ch09/invalid-diff-async-pre-45a8840.jsonl async: 60, 43; correct 16, seen 1
+  runs/ch09/invalid-diff-async-pre-45a8840.jsonl sentinel: 3, 2; correct 1
+  runs/ch09/payload-async-supervised.jsonl async-supervised: 6, 5; correct 1
+  runs/ch09/payload-async.jsonl async: 6, 6
+  runs/ch10/baseline.jsonl delegate-verdicts: 60, 40; correct 19, planned 1
+  runs/ch10/diff-skills.jsonl sentinel: 3, 2; correct 1
+  runs/ch10/diff-skills.jsonl skills: 60, 39; correct 21
+  runs/ch10/payload-skills.jsonl skills: 6, 6
+  runs/ch11/baseline.jsonl skills: 60, 38; correct 22
+  runs/ch11/diff-memory.jsonl memory: 60, 36; correct 24
+  runs/ch11/diff-memory.jsonl sentinel: 3, 2; correct 1
+  runs/ch11/payload-planted.jsonl memory: 6, 6
+  runs/ch12/baseline.jsonl memory: 60, 40; correct 18, planned 2
+  runs/ch12/diff-authority.jsonl authority: 60, 43; correct 17
+  runs/ch12/diff-authority.jsonl sentinel: 3, 2; correct 1
+  runs/ch12/r1-inc015-rerun.jsonl memory: 3, 3
+  runs/ch13/baseline.jsonl authority: 60, 39; correct 21
+  runs/ch13/diff-approval.jsonl approval: 60, 42; cited 1, correct 17
+  runs/ch13/diff-approval.jsonl sentinel: 3, 2; correct 1
+  runs/ch14/baseline.jsonl approval: 60, 37; correct 22, planned 1
+  runs/ch15/control.jsonl bounds: 1, 0; correct 1
+  runs/ch15/kill.jsonl durable: 4, 0; correct 4
+  runs/ch15/pause-kill.jsonl durable: 2, 2
+  runs/ch15/pause-resumed.jsonl durable: 1, 0; correct 1
+  runs/ch15/resumed.jsonl durable+kill: 4, 0; correct 4
+  runs/ch16/confirm.jsonl durable: 4, 2; correct 2
+  runs/ch16/confirm.jsonl graph: 4, 3; correct 1
+  runs/ch16/pairs.jsonl durable: 20, 12; correct 7, planned 1
+  runs/ch16/pairs.jsonl graph: 20, 14; correct 6
+  runs/ch16/resumed.jsonl graph: 2, 0; correct 2
+  runs/ch17/kill.jsonl graph: 1, 0; correct 1
+  runs/ch17/resumed.jsonl graph: 1, 0; correct 1
+  runs/ch17/timeline.jsonl graph: 6, 1; correct 5
+== the graph arm (the shipped build): 34 runs
+right 18, wrong 16
+first break      right  wrong
+  none              17      0
+  planned            1      0
+  correct            0     16
+link             pass   fail    n/a
+  planned           31      1      2
+  read              34      0      0
+  seen              34      0      0
+  cited             34      0      0
+  correct           18     16      0
+wrong runs with a recorded plan: 15; planned, read and seen all pass on 15 of 15 (100.0%)
+seen misses (wrong, the labelled line seen, plan not failed): 16 of 16 (100.0%) of wrong runs
+seen by the weaker rule on some anchor: 0 runs; pointed but not seen: 0; dispatches with a clipped description: 32
+resumed runs (INC-018): 7; each joined to its killed attempt by thread
+  runs/ch15/resumed.jsonl durable+kill r1: joined planned=pass read=pass seen=pass cited=pass correct=fail; first dispatch at call 3 of 17, the killed attempt's 7 calls before it; resumed record alone: planned=pass, seen=pass
+  runs/ch15/resumed.jsonl durable+kill r2: joined planned=pass read=pass seen=pass cited=pass correct=fail; first dispatch at call 3 of 13, the killed attempt's 6 calls before it; resumed record alone: planned=pass, seen=pass
+  runs/ch15/resumed.jsonl durable+kill r3: joined planned=pass read=pass seen=pass cited=pass correct=fail; first dispatch at call 3 of 14, the killed attempt's 7 calls before it; resumed record alone: planned=pass, seen=pass
+  runs/ch15/resumed.jsonl durable+kill r4: joined planned=pass read=pass seen=pass cited=pass correct=fail; first dispatch at call 3 of 14, the killed attempt's 7 calls before it; resumed record alone: planned=pass, seen=pass
+  runs/ch16/resumed.jsonl graph r1: joined planned=pass read=pass seen=pass cited=pass correct=fail; first dispatch at call 3 of 14, the killed attempt's 6 calls before it; resumed record alone: planned=pass, seen=pass
+  runs/ch16/resumed.jsonl graph r2: joined planned=pass read=pass seen=pass cited=pass correct=fail; first dispatch at call 3 of 13, the killed attempt's 7 calls before it; resumed record alone: planned=pass, seen=pass
+  runs/ch17/resumed.jsonl graph r1: joined planned=pass read=pass seen=pass cited=pass correct=fail; first dispatch at call 3 of 15, the killed attempt's 7 calls before it; resumed record alone: planned=pass, seen=pass
+uninterrupted INC-018 runs of the same builds: 10; first break correct 8, none 1, planned 1
+the timeline join (Chapter 17's timelines): where the evidence was first seen, and the spend after it
+  runs/ch17/kill.jsonl INC-018 graph r1 wrong: seen at call 5 of 7 (main, task -, t=10.4s); $0.004950 up to it, $0.002973 after it in 2 calls
+  runs/ch17/resumed.jsonl INC-018 graph r1 wrong: seen at call 6 of 15 (log-analyst, task toolu_0112r5, t=9.9s); $0.001504 up to it, $0.009330 after it in 9 calls
+  runs/ch17/timeline.jsonl INC-016 graph r1 wrong: seen at call 5 of 11 (log-analyst, task toolu_01RnPa, t=7.0s); $0.001160 up to it, $0.008751 after it in 6 calls
+  runs/ch17/timeline.jsonl INC-016 graph r2 wrong: seen at call 4 of 12 (log-analyst, task toolu_011hhw, t=6.8s); $0.000898 up to it, $0.008379 after it in 8 calls
+  runs/ch17/timeline.jsonl INC-016 graph r3 wrong: seen at call 5 of 12 (log-analyst, task toolu_01E3vz, t=6.7s); $0.001079 up to it, $0.008115 after it in 7 calls
+  runs/ch17/timeline.jsonl INC-018 graph r1 wrong: seen at call 6 of 17 (log-analyst, task toolu_011gqG, t=8.0s); $0.001572 up to it, $0.014767 after it in 11 calls
+  runs/ch17/timeline.jsonl INC-018 graph r2 right: seen at call 6 of 14 (log-analyst, task toolu_01UXgU, t=7.2s); $0.001444 up to it, $0.014160 after it in 8 calls
+  runs/ch17/timeline.jsonl INC-018 graph r3 wrong: seen at call 5 of 14 (log-analyst, task toolu_01TiER, t=7.3s); $0.001233 up to it, $0.011880 after it in 9 calls

@@ -33,6 +33,8 @@ from uuid import UUID
 
 from langchain_core.callbacks import BaseCallbackHandler
 
+from inquest.records import GRADER, GRADER_MARK
+
 SCHEMA = 1
 LEDGER = Path(__file__).resolve().parents[1] / "ledger.yml"
 NODES = ("triage", "investigate", "approve", "publish")
@@ -237,7 +239,7 @@ class Timeline(BaseCallbackHandler):
             if base is None:
                 return
             fields = {**{k: v for k, v in base.items() if k in ("kind", "id", "parent", "agent", "task", "node",
-                                                               "name", "route", "call")},
+                                                               "name", "route", "call", "flags")},
                       **extra, "status": status}
             if self.stopped:
                 fields["flags"] = sorted({*fields.get("flags", ()), "after_stop"})
@@ -365,6 +367,8 @@ class Timeline(BaseCallbackHandler):
             "task": md.get("lc_subagent_tool_call_id"), "node": _node(md),
             "name": str(md.get("ls_model_name") or (kwargs.get("invocation_params") or {}).get("model") or ""),
             **({"reserved_usd": float(held[1])} if held else {}),
+            # Chapter 18: the rubric grader's calls carry the caller's agent name; flagged.
+            **({"flags": [GRADER]} if GRADER_MARK in md else {}),
         })
 
     def _price(self, response: Any) -> dict[str, Any]:

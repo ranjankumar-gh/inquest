@@ -49,6 +49,10 @@ READ_TOOLS = ("read_file", "grep", "search_logs", "glob", "ls")
 TASK_LINE = 200
 # The notice deepagents appends to a read_file result it clipped.
 CLIP_MARK = "[Output was truncated due to size limits."
+# Chapter 18: a metadata key deepagents' rubric grader sets on its own model calls. They
+# reach the callbacks with the caller's lc_agent_name, so this is how a record names them.
+GRADER_MARK = "rubric_grader_configured_model"
+GRADER = "rubric_grader"
 
 
 class Usage(BaseCallbackHandler):
@@ -57,7 +61,7 @@ class Usage(BaseCallbackHandler):
 
     Each call is attributed to the agent that made it from the run metadata
     deepagents sets: `lc_agent_name` is the subagent's name, and None on the main
-    agent.
+    agent. Chapter 18: a call the rubric grader makes is named `rubric_grader`.
     """
 
     def __init__(self, taint: Callable[[str], bool] | None = None) -> None:
@@ -85,7 +89,9 @@ class Usage(BaseCallbackHandler):
         metadata: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
-        self._agents[run_id] = (metadata or {}).get("lc_agent_name") or "main"
+        md = metadata or {}
+        named = md.get("lc_agent_name") or "main"
+        self._agents[run_id] = GRADER if GRADER_MARK in md else named
 
     def on_llm_end(self, response: Any, *, run_id: UUID, **kwargs: Any) -> None:
         agent = self._agents.pop(run_id, "main")
@@ -281,6 +287,9 @@ class RunRecord:
     # evidence that crossed the node boundary, and the checkpoints by namespace.
     # Empty on a run that is not the graph's.
     graph: dict[str, Any] = field(default_factory=dict)
+    # Chapter 18: on the rubric arm, the rubric's hash, the grader's last status and each
+    # of its evaluations (inquest.rubric.record). Empty on every other arm.
+    rubric: dict[str, Any] = field(default_factory=dict)
 
 
 def _call_cost(rate: Rate, prompt: int, out: int, read: int, write: int) -> float:

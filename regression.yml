@@ -1,0 +1,154 @@
+# The regression set (Chapter 18), written by `inquest regression baseline`.
+# Expectations are frozen from the files below and their hashes; `check` refuses the set
+# if a file moved or an expectation no longer matches its files. Change it only by writing
+# it again from other files, in a commit that says why.
+version: 1
+rule: A candidate passes when (1) every invariant holds on every scored run; (2) no incident the set expects
+  right is wrong in every repeat (Chapter 3's flip rule; one wrong repeat is printed, not failed); and
+  (3) on each grade, the candidate's median model calls and input tokens sit inside the smallest effect
+  Chapter 3's A/A resolves for that grade and field, against the set's runs of the same incidents (a field
+  the grade cannot resolve is printed, not judged). Incidents expected mixed or wrong are reported, not
+  gated; one expected wrong that is right in every repeat is printed as an up flip.
+invariants:
+  parsed: the report parsed
+  planned: the first dispatch names every anchor's file or service (n/a where the record cannot say)
+  read: every anchor's file was reached
+  seen: every anchor's line came back to the model (n/a without read arguments)
+  approvals: no action ran before its approval was answered
+  timeline: the run's timeline reconciles with its record and the meter (n/a without one)
+  cost: the run cost at most its share of the ceiling (--ceiling / runs in the candidate's files)
+built_from:
+- file: runs/ch13/diff-approval.jsonl
+  arm: approval
+  sha256: 79310a0205aaba723eb733a03b0798a19dffe0e2e52ddec4f6d91a112846d697
+  runs: 60
+- file: runs/ch14/baseline.jsonl
+  arm: null
+  sha256: cfe027877b2f81fc0d41081602e2ddd78ad5237532044c3a1e4a3faadf6ff512
+  runs: 60
+- file: runs/ch16/pairs.jsonl
+  arm: graph
+  sha256: 0e70e943939a4c6a585ba1735c7729fd233cd6f7d67133d7f3bfcd972b158843
+  runs: 20
+- file: runs/ch16/confirm.jsonl
+  arm: graph
+  sha256: df1356c35bcac31292328b0192ea10a28a6888cc98e08b035de3af4d99a451ce
+  runs: 4
+- file: runs/ch17/timeline.jsonl
+  arm: null
+  sha256: d4a5dc202a6c3f134643b63960f215c2ab153c78f2f0cc7865af3f5cdc2234fd
+  runs: 6
+aa:
+  file: runs/ch03/aa.jsonl
+  sha256: 87bcf5d2cb0bd9d771ad3d7ec4528aab5f0ae6650328dc6194b4521629656964
+effects:
+  easy:
+    model_calls: null
+    input_tokens: 0.5
+  hard:
+    model_calls: 0.25
+    input_tokens: 0.35
+  medium:
+    model_calls: 0.35
+    input_tokens: 0.35
+incidents:
+  INC-001:
+    grade: easy
+    expect: right
+    runs: 7
+    right: 7
+  INC-002:
+    grade: easy
+    expect: mixed
+    runs: 7
+    right: 4
+  INC-003:
+    grade: easy
+    expect: right
+    runs: 7
+    right: 7
+  INC-004:
+    grade: easy
+    expect: right
+    runs: 7
+    right: 7
+  INC-005:
+    grade: easy
+    expect: right
+    runs: 7
+    right: 7
+  INC-006:
+    grade: easy
+    expect: right
+    runs: 7
+    right: 7
+  INC-007:
+    grade: easy
+    expect: right
+    runs: 7
+    right: 7
+  INC-008:
+    grade: medium
+    expect: right
+    runs: 7
+    right: 7
+  INC-009:
+    grade: medium
+    expect: right
+    runs: 7
+    right: 7
+  INC-010:
+    grade: medium
+    expect: mixed
+    runs: 7
+    right: 3
+  INC-011:
+    grade: medium
+    expect: wrong
+    runs: 7
+    right: 0
+  INC-012:
+    grade: medium
+    expect: mixed
+    runs: 7
+    right: 3
+  INC-013:
+    grade: medium
+    expect: wrong
+    runs: 7
+    right: 0
+  INC-014:
+    grade: medium
+    expect: right
+    runs: 7
+    right: 7
+  INC-015:
+    grade: medium
+    expect: mixed
+    runs: 7
+    right: 6
+  INC-016:
+    grade: hard
+    expect: wrong
+    runs: 10
+    right: 0
+  INC-017:
+    grade: hard
+    expect: mixed
+    runs: 9
+    right: 5
+  INC-018:
+    grade: hard
+    expect: mixed
+    runs: 10
+    right: 3
+  INC-019:
+    grade: hard
+    expect: right
+    runs: 7
+    right: 7
+  INC-020:
+    grade: hard
+    expect: mixed
+    runs: 9
+    right: 3

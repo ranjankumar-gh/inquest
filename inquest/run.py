@@ -167,6 +167,8 @@ def run_incident(
     changes no request. The record's notes say where it is.
     """
     graph = overrides.pop("graph", None)
+    # Chapter 18: the rubric arm's rubric (inquest.rubric.SPEC), put on the agent's input.
+    rubric = overrides.pop("rubric", None)
     if graph is not None and durable is None:
         raise ValueError("the incident-response graph runs on durable stores (a durable arm)")
     if entrypoint not in ("invoke", "ainvoke"):
@@ -402,7 +404,8 @@ def run_incident(
             if entrypoint == "invoke" else {**overrides, "entrypoint": entrypoint}
         ) | ({"bounds": bounds} if bounds is not None else {})
         | ({"stores": durable} if durable is not None else {})
-        | ({"graph": graph} if graph is not None else {}),
+        | ({"graph": graph} if graph is not None else {})
+        | ({"rubric": rubric} if rubric is not None else {}),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
     )
@@ -475,7 +478,8 @@ def run_incident(
         node = investigate_node(
             agent, bundle=bundle, incident=incident, skills=installed.files if installed else None,
             recursion_limit=bounds.recursion_limit if bounds is not None else None, guard=guard,
-            store=stores.store if stores is not None else None)
+            store=stores.store if stores is not None else None,
+            rubric=str(rubric.text) if rubric is not None else None)
         runner = build_graph(
             node, triage=triage_node(bundle, {**bounds.as_dict()["run"], "recursion_limit": bounds.recursion_limit}
                                      if bounds is not None else {}),
@@ -508,6 +512,8 @@ def run_incident(
         # Chapter 15: a resume continues the thread from its checkpoint.
         state = None if resuming is not None else graph_input(incident, tenant) if graph is not None \
             else initial_state(incident, bundle, installed.files if installed else None)
+        if rubric is not None and graph is None and state is not None:
+            state = {**state, "rubric": str(rubric.text)}
         if loop is not None:
             # Chapter 13: pause, ask, resume by interrupt ID, until the run answers.
             return loop.run(runner, state, config_, **invoke)
@@ -667,6 +673,11 @@ def run_incident(
         record.graph = graph_record(result, stores.saver if stores is not None else None, thread_id)
     if meter is not None:
         record.bounds = meter.report()
+    if rubric is not None:
+        from inquest.rubric import record as rubric_record
+        from inquest.rubric import verdicts_of
+
+        record.rubric = rubric_record(verdicts_of([*middleware]), rubric)
     if recorder is not None:
         record.notes["timeline"] = timeline_kept
     if resuming is not None:

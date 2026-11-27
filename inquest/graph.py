@@ -240,11 +240,13 @@ def investigate_node(
     store: Any = None,
     call_config: Mapping[str, Any] | None = None,
     refuse: bool = True,
+    rubric: str | None = None,
 ) -> Callable[..., dict[str, Any]]:
     """The deep-agent node wrapper for AGENT (Inquest built with ACTIONS=False). Checks
     the build now and the graph's loan at each run; STORE is the store Inquest's store
     routes hold, which must be the graph's. REFUSE=False is the drill's control: no
-    check at all, and a parent Command passes through."""
+    check at all, and a parent Command passes through. Chapter 18: RUBRIC goes on the
+    node's input to the agent, where deepagents' RubricMiddleware looks for it."""
     from langgraph.errors import ParentCommand
 
     from inquest.agent import initial_state
@@ -267,6 +269,8 @@ def investigate_node(
             if store is not None and get_store() is not store:
                 raise LentRuntime(STORE_SPLIT)
         first = initial_state(state["incident"], bundle, skills)
+        if rubric is not None:
+            first = {**first, "rubric": rubric}
         try:
             out = agent.invoke(first, inner or None)
         except ParentCommand as exc:
