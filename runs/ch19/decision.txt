@@ -3,6 +3,10 @@ rule (fixed before any run): Ship when the free tier has no broken item, every m
 clause free: 0 broken; moved, named in the file: ledger, tools, drills
 clause straddle: identical
 clause before passes the set: verdict: FAIL (clauses 1)
+  candidate: runs/ch19/before.jsonl@graph: 60 scored runs over 20 incidents; ceiling $1.25 over 60 runs, a share of $0.0208 a run
+  failing: INC-013 r3 cost
 clause after passes the set: verdict: FAIL (clauses 1)
+  candidate: runs/ch19/after.jsonl@graph: 60 scored runs over 20 incidents; ceiling $1.25 over 60 runs, a share of $0.0208 a run
+  failing: INC-014 r2 planned
 clause flips: down flips before -> after: none
-decision: NO VERDICT: the before run fails the set, so the set or the provider moved; Inquest stays on its pin
+decision: NO VERDICT: the control (the before run) fails the set, so the gate cannot attribute a difference to the upgrade; Inquest stays on its pin

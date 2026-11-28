@@ -1,0 +1,21 @@
+decision.txt, regenerated after the live runs (2026-11-28)
+
+What changed: the output of `inquest upgrade decide`, not its rule, its clauses or its verdicts.
+- Under each "clause <side> passes the set" line, decide now prints the regression check's own
+  "candidate:" line (the ceiling the side is given and each run's share of it) and its
+  "failing:" lines, so the file names the runs that fail a side.
+- The NO VERDICT line no longer says why the control failed ("the set or the provider moved").
+  It now says only that the control failed, so the gate cannot attribute a difference to the
+  upgrade.
+
+What did not change: RULE (printed on the file's second line, word for word as before any run),
+the clauses, the verdict (NO VERDICT before the change and after it), and both run files.
+
+Same command as the first decision.txt:
+  uv run inquest upgrade decide --free runs/ch19/free-0.7.42.txt \
+    --before runs/ch19/before.jsonl@graph --after runs/ch19/after.jsonl@graph \
+    --timelines-before runs/ch19/timelines-before --timelines-after runs/ch19/timelines-after \
+    --ceiling 2.50 --out runs/ch19/decision.txt
+
+decide gives each side half of --ceiling, so each run's share is $1.25 over 60 runs.
+tests/test_upgrade.py checks the new lines and that this file is what the command prints.

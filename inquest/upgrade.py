@@ -667,6 +667,8 @@ def decide(free: Path, before: str, after: str, *, set_path: Path = ROOT / "regr
                               set_path=set_path.name)
         verdicts[side] = ok
         lines.append(f"clause {side} passes the set: {out[-1]}")
+        lines += [f"  {line.strip()}" for line in out if line.startswith("candidate: ")
+                  or line.strip().startswith("failing: ")]
     flips = down_flips(_runs(before), _runs(after))
     lines.append(f"clause flips: down flips before -> after: {', '.join(flips) or 'none'}")
     if flips:
@@ -674,8 +676,8 @@ def decide(free: Path, before: str, after: str, *, set_path: Path = ROOT / "regr
     if not verdicts["after"]:
         fail.append("after")
     if not verdicts["before"]:
-        lines.append("decision: NO VERDICT: the before run fails the set, so the set or the provider moved; "
-                     "Inquest stays on its pin")
+        lines.append("decision: NO VERDICT: the control (the before run) fails the set, so the gate cannot "
+                     "attribute a difference to the upgrade; Inquest stays on its pin")
         return lines, "no verdict"
     if fail:
         lines.append(f"decision: HOLD (clauses {', '.join(fail)}): Inquest stays on its pin, and this file says why")

@@ -9,6 +9,7 @@ from inquest.upgrade import (
     RULE,
     _free_file,
     _pin,
+    decide,
     down_flips,
     drills_compare,
     ledger_compare,
@@ -121,3 +122,20 @@ def test_the_decision_reads_each_item_state_from_the_free_tiers_file(tmp_path: P
     got = _free_file(f)
     assert got["states"] == {"ledger": "moved", "straddle": "identical"}
     assert "No verdict when the before run fails the set" in RULE
+
+
+def test_the_decision_prints_each_sides_failing_runs_and_matches_the_committed_file() -> None:
+    lines, outcome = decide(Path("runs/ch19/free-0.7.42.txt"), "runs/ch19/before.jsonl@graph",
+                            "runs/ch19/after.jsonl@graph", timelines_before=Path("runs/ch19/timelines-before"),
+                            timelines_after=Path("runs/ch19/timelines-after"), ceiling=2.5)
+    assert outcome == "no verdict"
+    at = {line: n for n, line in enumerate(lines)}
+    before = at["clause before passes the set: verdict: FAIL (clauses 1)"]
+    after = at["clause after passes the set: verdict: FAIL (clauses 1)"]
+    assert lines[before + 1].endswith("ceiling $1.25 over 60 runs, a share of $0.0208 a run")
+    assert lines[before + 2] == "  failing: INC-013 r3 cost"
+    assert lines[after + 2] == "  failing: INC-014 r2 planned"
+    assert lines[-1].startswith("decision: NO VERDICT: the control (the before run) fails the set")
+    assert "provider moved" not in lines[-1]
+    committed = Path("runs/ch19/decision.txt").read_text(encoding="utf-8").splitlines()
+    assert committed == lines
