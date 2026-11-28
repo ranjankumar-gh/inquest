@@ -769,9 +769,10 @@
     not decided by a live run'
 - id: own.dependency_pin
   decision: own
-  default: deepagents requires its dependencies by minimum version, langchain,
-    langchain-core and langchain-anthropic below 2.0 and langsmith uncapped,
-    and nothing in the package records or checks the version a build ran on
+  default: 'deepagents requires its dependencies by minimum version: langchain,
+    langchain-core and langchain-anthropic below 2.0, langchain-google-genai
+    below 5.0, and langsmith, packaging and wcmatch uncapped; nothing in the
+    package records or checks the version a build ran on'
   value: deepagents 0.7.37 requires langchain-anthropic<2.0.0,>=1.7.10; langchain-core<2.0.0,>=1.8.0;
     langchain-google-genai<5.0.0,>=4.4.3; langchain<2.0.0,>=1.5.0; langsmith>=0.14.17;
     packaging>=23.2; wcmatch>=11.0; pinned exactly in pyproject.toml (deepagents==0.7.37),

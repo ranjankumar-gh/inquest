@@ -644,9 +644,10 @@ def inspect_defaults(
         Row(
             "own.dependency_pin",
             "own",
-            "deepagents requires its dependencies by minimum version, langchain, langchain-core "
-            "and langchain-anthropic below 2.0 and langsmith uncapped, and nothing in the package "
-            "records or checks the version a build ran on",
+            "deepagents requires its dependencies by minimum version: langchain, langchain-core "
+            "and langchain-anthropic below 2.0, langchain-google-genai below 5.0, and langsmith, "
+            "packaging and wcmatch uncapped; nothing in the package records or checks the "
+            "version a build ran on",
             dependency_pin_value(agent),
             "deepagents' Requires-Dist; pyproject.toml, uv.lock; inquest.upgrade (inquest upgrade "
             "plan|free|decide), .github/workflows/upgrade.yml",

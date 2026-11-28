@@ -1,0 +1,15 @@
+own.dependency_pin's default text, extended after the live runs (2026-11-28)
+
+What changed: the row's `default` in inquest/ledger.py and ledger.yml. It named four of the seven
+ranges deepagents 0.7.37 declares in its METADATA (Requires-Dist). It now names all seven:
+langchain, langchain-core and langchain-anthropic below 2.0, langchain-google-genai below 5.0,
+and langsmith, packaging and wcmatch uncapped. ledger.yml was rewritten the way `merge` writes it
+(yaml.safe_dump, width 72), and only this row's default moved.
+
+What did not change: the row's value, verdict, and evidence, and every other row. Nothing in
+runs/ch19/ was regenerated, because nothing there reads the default text:
+- the ledger_harness hash in every arm print, drill and run record hashes (id, value) pairs,
+  never a default (inquest/diff.py);
+- the free tier's ledger item and its control compare values (inquest/upgrade.py), so
+  free-pin.txt and free-0.7.42.txt are what the commands print;
+- profile.yml hashes policy files and locks, not ledger.yml.
