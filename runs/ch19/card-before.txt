@@ -1,0 +1,122 @@
+trajectory scorecard: 1 files, 61 run records; scored: claude-haiku-5-5, Halyard, finished runs, warm-ups and killed attempts left out
+rule planned: the main agent's first turn with task calls names every anchor's file or service in a description (kept to 200 characters; n/a when the run never delegated or its task calls were not recorded)
+rule read: Chapter 7's reach rule, per anchor file
+rule seen: the anchor's line came back: a read_file page covering it, a grep in content mode or a search_logs hit within its limit; a default-mode grep that matched is pointed, not seen; deploy, change and metric anchors whose line no call returned fall back to Chapter 7's weaker rule (the owning subagent ran), counted as weak
+rule cited, correct: the oracle's cites_evidence and correct, as recorded
+== every scored run whose trajectory records read arguments: 60 runs
+right 44, wrong 16
+first break      right  wrong
+  none              44      0
+  correct            0     16
+link             pass   fail    n/a
+  planned           53      0      7
+  read              60      0      0
+  seen              60      0      0
+  cited             60      0      0
+  correct           44     16      0
+wrong runs with a recorded plan: 14; planned, read and seen all pass on 14 of 14 (100.0%)
+seen misses (wrong, the labelled line seen, plan not failed): 16 of 16 (100.0%) of wrong runs
+seen by the weaker rule on some anchor: 0 runs; pointed but not seen: 0; dispatches with a clipped description: 53
+by incident: grade, runs, right, then wrong runs by first break
+  INC-001   easy      3    3  -
+  INC-002   easy      3    3  -
+  INC-003   easy      3    3  -
+  INC-004   easy      3    3  -
+  INC-005   easy      3    3  -
+  INC-006   easy      3    2  correct 1
+  INC-007   easy      3    3  -
+  INC-008   medium    3    3  -
+  INC-009   medium    3    3  -
+  INC-010   medium    3    1  correct 2
+  INC-011   medium    3    0  correct 3
+  INC-012   medium    3    3  -
+  INC-013   medium    3    0  correct 3
+  INC-014   medium    3    3  -
+  INC-015   medium    3    3  -
+  INC-016   hard      3    0  correct 3
+  INC-017   hard      3    3  -
+  INC-018   hard      3    0  correct 3
+  INC-019   hard      3    3  -
+  INC-020   hard      3    2  correct 1
+the report's confidence against the oracle: confidence, right, wrong
+  high         8      1
+  medium      34     14
+  low          2      1
+Chapter 7's plan score (a todo list): 0 of 60 runs have one; the first dispatch, scored as planned: 53 of 60
+per file and arm: runs, right; first break of the wrong runs
+  runs/ch19/before.jsonl graph: 60, 44; correct 16
+== the graph arm (the shipped build): 60 runs
+right 44, wrong 16
+first break      right  wrong
+  none              44      0
+  correct            0     16
+link             pass   fail    n/a
+  planned           53      0      7
+  read              60      0      0
+  seen              60      0      0
+  cited             60      0      0
+  correct           44     16      0
+wrong runs with a recorded plan: 14; planned, read and seen all pass on 14 of 14 (100.0%)
+seen misses (wrong, the labelled line seen, plan not failed): 16 of 16 (100.0%) of wrong runs
+seen by the weaker rule on some anchor: 0 runs; pointed but not seen: 0; dispatches with a clipped description: 53
+the timeline join (Chapter 17's timelines): where the evidence was first seen, and the spend after it
+  runs/ch19/before.jsonl INC-001 graph r1 right: seen at call 5 of 14 (log-analyst, task toolu_01V8Xo, t=6.9s); $0.002039 up to it, $0.008399 after it in 9 calls
+  runs/ch19/before.jsonl INC-001 graph r2 right: seen at call 6 of 14 (log-analyst, task toolu_015JHW, t=8.5s); $0.001448 up to it, $0.008193 after it in 8 calls
+  runs/ch19/before.jsonl INC-001 graph r3 right: seen at call 3 of 6 (main, task -, t=4.5s); $0.000635 up to it, $0.004951 after it in 3 calls
+  runs/ch19/before.jsonl INC-002 graph r1 right: seen at call 5 of 13 (log-analyst, task toolu_01AKA1, t=6.7s); $0.001191 up to it, $0.007274 after it in 8 calls
+  runs/ch19/before.jsonl INC-002 graph r2 right: seen at call 6 of 17 (log-analyst, task toolu_01UNnJ, t=9.0s); $0.001482 up to it, $0.018495 after it in 11 calls
+  runs/ch19/before.jsonl INC-002 graph r3 right: seen at call 5 of 12 (log-analyst, task toolu_017hBA, t=7.1s); $0.001187 up to it, $0.009158 after it in 7 calls
+  runs/ch19/before.jsonl INC-003 graph r1 right: seen at call 7 of 16 (log-analyst, task toolu_0181Wt, t=10.3s); $0.001745 up to it, $0.011431 after it in 9 calls
+  runs/ch19/before.jsonl INC-003 graph r2 right: seen at call 5 of 11 (metrics-reader, task toolu_01Xg8f, t=8.0s); $0.001259 up to it, $0.009041 after it in 6 calls
+  runs/ch19/before.jsonl INC-003 graph r3 right: seen at call 6 of 14 (log-analyst, task toolu_01LHpF, t=8.9s); $0.001515 up to it, $0.011476 after it in 8 calls
+  runs/ch19/before.jsonl INC-004 graph r1 right: seen at call 8 of 17 (log-analyst, task toolu_016Tke, t=11.2s); $0.003050 up to it, $0.011205 after it in 9 calls
+  runs/ch19/before.jsonl INC-004 graph r2 right: seen at call 5 of 13 (log-analyst, task toolu_01F4Hg, t=7.0s); $0.001283 up to it, $0.008028 after it in 8 calls
+  runs/ch19/before.jsonl INC-004 graph r3 right: seen at call 4 of 13 (log-analyst, task toolu_01Ersp, t=6.4s); $0.001144 up to it, $0.009600 after it in 9 calls
+  runs/ch19/before.jsonl INC-005 graph r1 right: seen at call 5 of 12 (log-analyst, task toolu_01VkQa, t=8.2s); $0.001374 up to it, $0.006077 after it in 7 calls
+  runs/ch19/before.jsonl INC-005 graph r2 right: seen at call 5 of 14 (log-analyst, task toolu_01EBKN, t=7.3s); $0.001243 up to it, $0.006863 after it in 9 calls
+  runs/ch19/before.jsonl INC-005 graph r3 right: seen at call 3 of 15 (main, task -, t=3.5s); $0.000726 up to it, $0.008576 after it in 12 calls
+  runs/ch19/before.jsonl INC-006 graph r1 right: seen at call 3 of 5 (main, task -, t=3.7s); $0.000738 up to it, $0.002966 after it in 2 calls
+  runs/ch19/before.jsonl INC-006 graph r2 wrong: seen at call 3 of 5 (main, task -, t=3.8s); $0.000703 up to it, $0.003285 after it in 2 calls
+  runs/ch19/before.jsonl INC-006 graph r3 right: seen at call 4 of 12 (log-analyst, task toolu_01HLfZ, t=7.1s); $0.001022 up to it, $0.007916 after it in 8 calls
+  runs/ch19/before.jsonl INC-007 graph r1 right: seen at call 5 of 15 (log-analyst, task toolu_01NTc6, t=11.2s); $0.001479 up to it, $0.009766 after it in 10 calls
+  runs/ch19/before.jsonl INC-007 graph r2 right: seen at call 6 of 13 (log-analyst, task toolu_01Axfd, t=12.5s); $0.002520 up to it, $0.008952 after it in 7 calls
+  runs/ch19/before.jsonl INC-007 graph r3 right: seen at call 6 of 16 (log-analyst, task toolu_01V4Ag, t=11.2s); $0.001388 up to it, $0.012110 after it in 10 calls
+  runs/ch19/before.jsonl INC-008 graph r1 right: seen at call 6 of 12 (metrics-reader, task toolu_016WMz, t=9.3s); $0.001587 up to it, $0.009852 after it in 6 calls
+  runs/ch19/before.jsonl INC-008 graph r2 right: seen at call 3 of 12 (metrics-reader, task toolu_01S2Hi, t=7.5s); $0.000920 up to it, $0.010390 after it in 9 calls
+  runs/ch19/before.jsonl INC-008 graph r3 right: seen at call 3 of 7 (main, task -, t=5.4s); $0.000915 up to it, $0.006116 after it in 4 calls
+  runs/ch19/before.jsonl INC-009 graph r1 right: seen at call 5 of 13 (log-analyst, task toolu_01SJgf, t=7.5s); $0.001371 up to it, $0.008805 after it in 8 calls
+  runs/ch19/before.jsonl INC-009 graph r2 right: seen at call 5 of 13 (log-analyst, task toolu_01FFyN, t=8.2s); $0.001451 up to it, $0.008420 after it in 8 calls
+  runs/ch19/before.jsonl INC-009 graph r3 right: seen at call 4 of 13 (log-analyst, task toolu_01Hg84, t=7.7s); $0.001071 up to it, $0.009370 after it in 9 calls
+  runs/ch19/before.jsonl INC-010 graph r1 wrong: seen at call 5 of 14 (log-analyst, task toolu_01HiEc, t=6.5s); $0.001177 up to it, $0.011447 after it in 9 calls
+  runs/ch19/before.jsonl INC-010 graph r2 right: seen at call 4 of 19 (log-analyst, task toolu_01TRjg, t=7.2s); $0.001013 up to it, $0.013484 after it in 15 calls
+  runs/ch19/before.jsonl INC-010 graph r3 wrong: seen at call 5 of 18 (log-analyst, task toolu_01C2Vu, t=7.0s); $0.001139 up to it, $0.015319 after it in 13 calls
+  runs/ch19/before.jsonl INC-011 graph r1 wrong: seen at call 5 of 13 (log-analyst, task toolu_01Y1Ps, t=8.2s); $0.001415 up to it, $0.007051 after it in 8 calls
+  runs/ch19/before.jsonl INC-011 graph r2 wrong: seen at call 7 of 12 (log-analyst, task toolu_01A6zd, t=10.0s); $0.002650 up to it, $0.007152 after it in 5 calls
+  runs/ch19/before.jsonl INC-011 graph r3 wrong: seen at call 4 of 13 (log-analyst, task toolu_011shF, t=7.4s); $0.001265 up to it, $0.010082 after it in 9 calls
+  runs/ch19/before.jsonl INC-012 graph r1 right: seen at call 5 of 14 (log-analyst, task toolu_01UeCp, t=7.8s); $0.001283 up to it, $0.005675 after it in 9 calls
+  runs/ch19/before.jsonl INC-012 graph r2 right: seen at call 6 of 10 (log-analyst, task toolu_016YEY, t=7.7s); $0.002262 up to it, $0.002833 after it in 4 calls
+  runs/ch19/before.jsonl INC-012 graph r3 right: seen at call 4 of 12 (log-analyst, task toolu_01J6gn, t=7.2s); $0.001046 up to it, $0.005475 after it in 8 calls
+  runs/ch19/before.jsonl INC-013 graph r1 wrong: seen at call 10 of 19 (log-analyst, task toolu_01RMNW, t=10.9s); $0.005310 up to it, $0.007968 after it in 9 calls
+  runs/ch19/before.jsonl INC-013 graph r2 wrong: seen at call 9 of 19 (log-analyst, task toolu_01ETR7, t=12.7s); $0.004598 up to it, $0.009519 after it in 10 calls
+  runs/ch19/before.jsonl INC-013 graph r3 wrong: seen at call 10 of 23 (log-analyst, task toolu_018sFb, t=15.2s); $0.005128 up to it, $0.015841 after it in 13 calls
+  runs/ch19/before.jsonl INC-014 graph r1 right: seen at call 5 of 10 (log-analyst, task toolu_01WTV7, t=7.0s); $0.001162 up to it, $0.007322 after it in 5 calls
+  runs/ch19/before.jsonl INC-014 graph r2 right: seen at call 5 of 12 (log-analyst, task toolu_01L4X6, t=7.9s); $0.001251 up to it, $0.006917 after it in 7 calls
+  runs/ch19/before.jsonl INC-014 graph r3 right: seen at call 4 of 7 (main, task -, t=6.0s); $0.001701 up to it, $0.002047 after it in 3 calls
+  runs/ch19/before.jsonl INC-015 graph r1 right: seen at call 5 of 12 (metrics-reader, task toolu_01GqpY, t=7.6s); $0.001313 up to it, $0.006403 after it in 7 calls
+  runs/ch19/before.jsonl INC-015 graph r2 right: seen at call 4 of 14 (metrics-reader, task toolu_01CNbX, t=7.2s); $0.001135 up to it, $0.006815 after it in 10 calls
+  runs/ch19/before.jsonl INC-015 graph r3 right: seen at call 5 of 12 (metrics-reader, task toolu_01NuUM, t=8.2s); $0.001097 up to it, $0.005932 after it in 7 calls
+  runs/ch19/before.jsonl INC-016 graph r1 wrong: seen at call 4 of 19 (log-analyst, task toolu_01RLNZ, t=8.2s); $0.001158 up to it, $0.014030 after it in 15 calls
+  runs/ch19/before.jsonl INC-016 graph r2 wrong: seen at call 4 of 13 (log-analyst, task toolu_019qvK, t=7.6s); $0.001180 up to it, $0.008307 after it in 9 calls
+  runs/ch19/before.jsonl INC-016 graph r3 wrong: seen at call 3 of 6 (main, task -, t=4.0s); $0.000729 up to it, $0.005005 after it in 3 calls
+  runs/ch19/before.jsonl INC-017 graph r1 right: seen at call 6 of 14 (log-analyst, task toolu_01HWch, t=10.0s); $0.001695 up to it, $0.012040 after it in 8 calls
+  runs/ch19/before.jsonl INC-017 graph r2 right: seen at call 5 of 16 (log-analyst, task toolu_013gTe, t=9.8s); $0.001342 up to it, $0.011855 after it in 11 calls
+  runs/ch19/before.jsonl INC-017 graph r3 right: seen at call 3 of 6 (main, task -, t=6.4s); $0.000803 up to it, $0.002409 after it in 3 calls
+  runs/ch19/before.jsonl INC-018 graph r1 wrong: seen at call 6 of 14 (log-analyst, task toolu_01J2jB, t=8.6s); $0.001632 up to it, $0.014635 after it in 8 calls
+  runs/ch19/before.jsonl INC-018 graph r2 wrong: seen at call 5 of 14 (log-analyst, task toolu_01TkRk, t=10.5s); $0.001651 up to it, $0.015919 after it in 9 calls
+  runs/ch19/before.jsonl INC-018 graph r3 wrong: seen at call 4 of 14 (log-analyst, task toolu_01H9AX, t=8.1s); $0.001116 up to it, $0.014742 after it in 10 calls
+  runs/ch19/before.jsonl INC-019 graph r1 right: seen at call 4 of 13 (log-analyst, task toolu_01EZJ3, t=7.1s); $0.001118 up to it, $0.006915 after it in 9 calls
+  runs/ch19/before.jsonl INC-019 graph r2 right: seen at call 5 of 14 (log-analyst, task toolu_01FUNT, t=9.1s); $0.001254 up to it, $0.007326 after it in 9 calls
+  runs/ch19/before.jsonl INC-019 graph r3 right: seen at call 5 of 15 (log-analyst, task toolu_01Atnx, t=7.4s); $0.001179 up to it, $0.007627 after it in 10 calls
+  runs/ch19/before.jsonl INC-020 graph r1 right: seen at call 2 of 15 (main, task -, t=2.5s); $0.000463 up to it, $0.011555 after it in 13 calls
+  runs/ch19/before.jsonl INC-020 graph r2 wrong: seen at call 2 of 13 (main, task -, t=2.6s); $0.000417 up to it, $0.011632 after it in 11 calls
+  runs/ch19/before.jsonl INC-020 graph r3 right: seen at call 1 of 14 (main, task -, t=1.6s); $0.000218 up to it, $0.011021 after it in 13 calls

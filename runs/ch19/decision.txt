@@ -1,0 +1,8 @@
+upgrade decision: free tier runs/ch19/free-0.7.42.txt, before runs/ch19/before.jsonl@graph, after runs/ch19/after.jsonl@graph
+rule (fixed before any run): Ship when the free tier has no broken item, every moved item is named with its rows marked unproven until re-proved, the straddle holds, the same-day before run passes the regression set (the control), the after run passes it, and no incident flips down from before to after (right in every before repeat, wrong in every after repeat). Hold otherwise, with every failing clause printed. No verdict when the before run fails the set: the set or the provider moved, not the harness, and the upgrade does not ship.
+clause free: 0 broken; moved, named in the file: ledger, tools, drills
+clause straddle: identical
+clause before passes the set: verdict: FAIL (clauses 1)
+clause after passes the set: verdict: FAIL (clauses 1)
+clause flips: down flips before -> after: none
+decision: NO VERDICT: the before run fails the set, so the set or the provider moved; Inquest stays on its pin
