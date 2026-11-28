@@ -895,6 +895,76 @@ def paths_in(target: Path) -> list[Path]:
     return sorted(target.glob("*.jsonl")) if target.is_dir() else [target]
 
 
+# -- two timelines of each incident, before and after an upgrade (Chapter 19) --
+
+
+def _side(specs: Sequence[str], directory: Path) -> dict[str, list[dict[str, Any]]]:
+    """Per incident, one row per scored run: its timeline's counts, and the spend up to
+    and after the model call where every anchor's line came back (the first sighting)."""
+    from inquest.fixtures import load_label
+    from inquest.regression import _runs
+    from inquest.trajectory import chain, join_timeline
+
+    out: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for spec in specs:
+        for r in _runs(spec):
+            events = read(timeline_path(directory, str(r.get("thread_id") or "")))
+            if not events:
+                continue
+            s = summary(events)
+            seen = next(link for link in chain(r, load_label(str(r["incident"]))) if link.name == "seen")
+            joined = join_timeline(r, seen.call, events)
+            out[str(r["incident"])].append({
+                "schema": sorted({int(e.get("v", 0)) for e in events}),
+                "agents": len({str(e.get("agent")) for e in events if e.get("kind") == "model"}),
+                "tasks": s["tasks"], "model_calls": s["model_calls"], "usd": s["usd"],
+                "seen": seen.call is not None,
+                "before_usd": joined.get("before_usd"), "after_usd": joined.get("after_usd")})
+    return out
+
+
+def _med(rows: Sequence[Mapping[str, Any]], key: str) -> float | None:
+    import statistics
+
+    vals = [float(r[key]) for r in rows if r.get(key) is not None]
+    return float(statistics.median(vals)) if vals else None
+
+
+def diff_lines(before: Sequence[str], after: Sequence[str], before_dir: Path, after_dir: Path) -> list[str]:
+    """Each incident's timelines before and after, side by side: medians of agents, `task`
+    calls, model calls and dollars, and of the dollars spent up to and after the first
+    sighting, over the runs where every anchor was seen. Descriptive: nothing here is
+    judged, and at three repeats no equality is claimed."""
+    a, b = _side(before, before_dir), _side(after, after_dir)
+    schemas = sorted({v for side in (a, b) for rows in side.values() for r in rows for v in r["schema"]})
+    lines = [f"timeline diff: before {', '.join(before)} ({before_dir.as_posix()}), after {', '.join(after)} "
+             f"({after_dir.as_posix()})",
+             f"schema versions on both sides: {', '.join(map(str, schemas)) or 'none'}"
+             + ("" if schemas == [SCHEMA] else f" (this code reads v{SCHEMA})"),
+             "medians per incident, before -> after: runs, agents, task calls, model calls, dollars; "
+             "seen runs, dollars to the first sighting and after it"]
+
+    def cell(rows: Sequence[Mapping[str, Any]], key: str, fmt: str) -> str:
+        m = _med(rows, key)
+        return "-" if m is None else format(m, fmt)
+
+    for inc in sorted(set(a) | set(b)):
+        x, y = a.get(inc, []), b.get(inc, [])
+        sx = [r for r in x if r["seen"]]
+        sy = [r for r in y if r["seen"]]
+        lines.append(
+            f"  {inc}  {len(x)} -> {len(y)} runs; agents {cell(x, 'agents', 'g')} -> {cell(y, 'agents', 'g')}; "
+            f"tasks {cell(x, 'tasks', 'g')} -> {cell(y, 'tasks', 'g')}; calls {cell(x, 'model_calls', 'g')} -> "
+            f"{cell(y, 'model_calls', 'g')}; ${cell(x, 'usd', '.4f')} -> ${cell(y, 'usd', '.4f')}; seen "
+            f"{len(sx)} -> {len(sy)}, ${cell(sx, 'before_usd', '.4f')}+${cell(sx, 'after_usd', '.4f')} -> "
+            f"${cell(sy, 'before_usd', '.4f')}+${cell(sy, 'after_usd', '.4f')}")
+    tx = sum(r["usd"] for rows in a.values() for r in rows)
+    ty = sum(r["usd"] for rows in b.values() for r in rows)
+    lines.append(f"total: {sum(map(len, a.values()))} -> {sum(map(len, b.values()))} timelines, "
+                 f"${tx:.4f} -> ${ty:.4f}")
+    return lines
+
+
 # -- ledger readers (Chapter 17's rows, read per build by inspect_defaults) --
 
 

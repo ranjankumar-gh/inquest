@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
@@ -145,8 +146,20 @@ def model_factory(name: str) -> Callable[[], BaseChatModel]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Chapter 19: the upgrade gate and the shared harness profile parse their own arguments.
+    args_in = list(sys.argv[1:] if argv is None else argv)
+    if args_in[:1] == ["upgrade"]:
+        from inquest.upgrade import main as upgrade_main
+
+        return upgrade_main(args_in[1:])
+    if args_in[:1] == ["profile"]:
+        from inquest.profile import main as profile_main
+
+        return profile_main(args_in[1:])
     ap = argparse.ArgumentParser(prog="inquest")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("upgrade", help="Chapter 19: the upgrade gate (plan, capture, free, decide)", add_help=False)
+    sub.add_parser("profile", help="Chapter 19: the shared harness profile (show, check, seal)", add_help=False)
     sub.add_parser("generate")
     r = sub.add_parser("run")
     r.add_argument("incident")
@@ -333,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
                     "graph-arm run here, without times")
     dr.add_argument("--graph", action="store_true",
                     help="Chapter 16: the graph drill (defaults, overrides, controls); exit 1 unless as built")
+    dr.add_argument("--profile", action="store_true",
+                    help="Chapter 19: the profile drill (two teams, one profile; defaults, overrides, controls)")
     dr.add_argument("--trajectory", action="store_true",
                     help="Chapter 18: the scorecard drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--durable", action="store_true",
@@ -500,6 +515,12 @@ def main(argv: list[str] | None = None) -> int:
     tlex.add_argument("--endpoint", default=None,
                       help="send the spans to this OTLP/HTTP traces endpoint (headers from OTEL_EXPORTER_OTLP_HEADERS)")
     tlex.add_argument("--out", default=None)
+    tld = tls.add_parser("diff", help="Chapter 19: each incident's timelines before and after an upgrade, offline")
+    tld.add_argument("--before", nargs="+", required=True, help="the before run files; FILE@ARM keeps one arm")
+    tld.add_argument("--after", nargs="+", required=True, help="the after run files")
+    tld.add_argument("--before-timelines", required=True)
+    tld.add_argument("--after-timelines", required=True)
+    tld.add_argument("--out", default=None)
     tlr = tls.add_parser("reconcile", help="each run record against its timeline (R3-R7), offline")
     tlr.add_argument("files", nargs="+", help="run files")
     tlr.add_argument("--timelines", required=True, help="the directory the runs' timelines are in")
@@ -770,6 +791,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if timeline_expected(lines) else 1
     elif args.cmd == "timeline":
         return _timeline_cmd(args)
+    elif args.cmd == "drill" and args.profile:
+        from inquest.authority_drill import as_expected as profile_expected
+        from inquest.profile_drill import drill_lines as profile_lines
+
+        lines = profile_lines()
+        _emit(lines, args.out)
+        # Exit 1 unless every default and override passes and every control fails.
+        return 0 if profile_expected(lines) else 1
     elif args.cmd == "drill" and args.trajectory:
         from inquest.authority_drill import as_expected as trajectory_expected
         from inquest.trajectory_drill import drill_lines as trajectory_lines
@@ -1303,8 +1332,13 @@ def _skills_command(args: Any) -> int:
 
 def _timeline_cmd(args: Any) -> int:
     """Chapter 17: `inquest timeline show|export|reconcile`."""
-    from inquest.timeline import export, paths_in, read, reconcile_lines, show_lines
+    from inquest.timeline import diff_lines, export, paths_in, read, reconcile_lines, show_lines
 
+    if args.timeline_cmd == "diff":
+        _need([s.partition("@")[0] for s in [*args.before, *args.after]])
+        _emit(diff_lines(args.before, args.after, Path(args.before_timelines), Path(args.after_timelines)),
+              args.out)
+        return 0
     if args.timeline_cmd == "reconcile":
         from inquest.records import read as read_records
 

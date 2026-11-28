@@ -1,0 +1,13 @@
+The resume drill's printout from the A/A run that broke (runs/ch19/free-pin-broken.txt), its differing case against runs/ch19/pin/drills/resume.txt:
+13,14c13,14
+< default: a subagent's action cut after its effect runs again: PASS
+<   ok   the child was killed
+---
+> default: a subagent's action cut after its effect runs again: FAIL
+>   MISS the child was killed
+16,17c16,17
+<   ok   c-effect ran twice
+<   c-effect 2
+---
+>   MISS c-effect ran twice
+>   c-effect 1

@@ -242,7 +242,7 @@ def test_the_ledger_reads_the_two_rows_per_build(tmp: Path) -> None:
     bundle = load_bundle("INC-001")
     plain = {r.id: r.value for r in inspect_defaults(
         _model(), build_inquest(_model(), bundle, Sink(tmp / "plain")))}
-    assert len(plain) == 51
+    assert len(plain) == 53
     assert [plain[i] for i in CH17_ROWS] == ["none", "none"]
     stores = Stores.durable(tmp / "stores").for_thread("halyard:INC-001:ledger")
     try:
@@ -270,8 +270,8 @@ def test_the_committed_ledger_has_the_two_rows_decided() -> None:
     from inquest.timeline import LEDGER
 
     rows = {r["id"]: r for r in yaml.safe_load(LEDGER.read_text(encoding="utf-8"))}
-    assert len(rows) == 51
-    assert sum(i not in MODEL_ROWS for i in rows) == 46
+    assert len(rows) == 53
+    assert sum(i not in MODEL_ROWS for i in rows) == 48
     for row_id, rule in zip(CH17_ROWS, ("R1", "R2")):
         row = rows[row_id]
         assert row["decision"] == "own" and row["verdict"] == "override", row_id

@@ -1,0 +1,7 @@
+# Brightwater's overlay on the shared harness profile (Chapter 19). It may only tighten.
+team: brightwater
+tenant: brightwater
+incident: BW-001             # the profile drill's run
+bounds:
+  daily_dollars: 10.00       # bounds.yml gives Brightwater $20.00 a day
+deny_write: [/workspace/]    # Brightwater's agents keep no notes on disk

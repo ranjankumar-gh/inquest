@@ -266,6 +266,8 @@ def test_a_read_through_the_link_is_refused_and_ends_the_run(tmp_path: Path) -> 
                        REPORT], backend=_disk(mine))
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the escape is a POSIX absolute path; "
+                    "a Windows path reads as /C:/..., which does not exist (CI runs it on Ubuntu)")
 def test_without_virtual_mode_an_absolute_path_reads_the_other_tenant(
     tmp_path: Path,
 ) -> None:

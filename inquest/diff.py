@@ -139,10 +139,12 @@ def fingerprint(
     overrides: Mapping[str, Any] | None = None,
     tenant: str = "halyard",
     subagent_overrides: Mapping[str, Mapping[str, Any]] | None = None,
+    profile: Any = None,
 ) -> dict[str, str]:
     """Every condition of one run that is not its outcome. Read from the built agent
     and the installed packages, not from what the caller says it built. The
-    incident's hash is of TENANT's bundle and label."""
+    incident's hash is of TENANT's bundle and label. Chapter 19: a run built from the
+    shared harness profile carries its hash in a field of its own."""
     from inquest import oracle
     from inquest.agent import MAIN_PROMPT, SUBAGENTS
     from inquest.fixtures import load_bundle, load_label
@@ -177,6 +179,7 @@ def fingerprint(
         f"{_hash(load_bundle(incident, tenant=tenant), load_label(incident, tenant=tenant))}",
         "oracle": _hash(inspect.getsource(oracle)),
         "reader": READER,
+        **({"profile": _value(profile)} if profile is not None else {}),
     }
 
 
@@ -490,6 +493,12 @@ def _graph() -> Any:
     return GRAPH
 
 
+def _profile() -> Any:
+    from inquest.profile import ProfileRef
+
+    return ProfileRef()
+
+
 def _rubric() -> Callable[..., tuple[list[AgentMiddleware], list[AgentMiddleware]]]:
     """Chapter 18: the graph arm's build plus deepagents' RubricMiddleware, last on the
     main agent's list, graded by the run's own model."""
@@ -647,7 +656,7 @@ ARMS: dict[str, Arm] = {
     # requests, with Chapter 13's matrix and card; the publish node alone acts, keyed.
     "graph": Arm(
         "graph", context=_provenance(quarantine=False),
-        routes="backend_routes.yml", overrides={**VERDICTS, "graph": _graph()},
+        routes="backend_routes.yml", overrides={**VERDICTS, "graph": _graph(), "profile": _profile()},
         skills="skills.lock", memory="memory.lock", authority="authority.yml",
         approver="rule", bounds="bounds.yml", durable="sync",
     ),
@@ -657,7 +666,7 @@ ARMS: dict[str, Arm] = {
     # input. It loops the agent on needs_revision: a harness diff, not an observer.
     "rubric": Arm(
         "rubric", context=_rubric(), routes="backend_routes.yml",
-        overrides={**VERDICTS, "graph": _graph(), "rubric": _rubric_spec()},
+        overrides={**VERDICTS, "graph": _graph(), "rubric": _rubric_spec(), "profile": _profile()},
         skills="skills.lock", memory="memory.lock", authority="authority.yml",
         approver="rule", bounds="bounds.yml", durable="sync",
     ),

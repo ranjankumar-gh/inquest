@@ -1,0 +1,26 @@
+Chapter 15's earlier-arm check, as Chapter 18 left it, on the candidate: runs/ch19/pin/ (deepagents 0.7.37) against the free tier's capture at 0.7.42 (deepagents 0.7.42)
+compared arm-prints.txt and arm-prints-0.7.42.txt, ledger_harness set aside
+defaults: MOVED versions
+completion-check: MOVED versions
+verify-before-stop: MOVED versions
+context-budget: MOVED versions
+summarize-early: MOVED versions
+backend-routes: MOVED versions
+workspace-provenance: MOVED versions
+quarantine: MOVED versions
+todo-list: MOVED versions
+plan-validator: MOVED versions
+scoped-main: MOVED versions
+inline: MOVED versions
+delegate-verdicts: MOVED versions
+skills: MOVED versions
+memory: MOVED versions
+authority: MOVED versions
+approval: MOVED versions
+bounds: MOVED versions
+0 of 18 arms identical in every other field and in their requests
+compared durable-prints.txt and durable-prints-0.7.42.txt, ledger_harness set aside
+durable: MOVED versions
+graph: MOVED profile, versions
+rubric: MOVED profile, requests, versions
+0 of 3 arms identical in every other field and in their requests

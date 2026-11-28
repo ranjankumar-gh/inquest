@@ -180,7 +180,8 @@ def build_inquest(
     elif skills is not None:
         overrides = {**overrides, "skills": list(skills)}
     if isinstance(memory, Memory):
-        overrides = {**overrides, "memory": [MEMORY_PATH]}
+        # Chapter 19: a team build's lock holds the organisation's file beside its own.
+        overrides = {**overrides, "memory": sorted(memory.files) or [MEMORY_PATH]}
     elif memory is not None:
         overrides = {**overrides, "memory": list(memory)}
 

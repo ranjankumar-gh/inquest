@@ -201,7 +201,7 @@ def test_the_ledger_reads_the_two_rows_per_build(tmp_path: Path) -> None:
 
     bundle = load_bundle("INC-001")
     plain = {r.id: r.value for r in inspect_defaults(_model(), build_inquest(_model(), bundle, Sink(tmp_path / "a")))}
-    assert len(plain) == 51
+    assert len(plain) == 53
     assert plain["own.rubric_grader"] == "off"
     assert plain["own.run_evaluation"].startswith("the run's own stop and the report's confidence, none against")
     model = _model()
@@ -219,15 +219,16 @@ def test_the_committed_ledger_has_the_two_rows_decided() -> None:
     from inquest.timeline import LEDGER, ROWS, check_rows, row_for
 
     rows = {r["id"]: r for r in yaml.safe_load(LEDGER.read_text(encoding="utf-8"))}
-    assert len(rows) == 51
-    assert sum(i not in MODEL_ROWS for i in rows) == 46
+    assert len(rows) == 53
+    assert sum(i not in MODEL_ROWS for i in rows) == 48
     grader, scored = rows["own.rubric_grader"], rows["own.run_evaluation"]
     assert grader["decision"] == "own" and grader["verdict"] == "keep" and grader["value"] == "off"
     assert "by R1:" in grader["evidence"] and "runs/ch18/flips.txt" in grader["evidence"]
     assert scored["decision"] == "own" and scored["verdict"] == "override"
     assert "by R2:" in scored["evidence"] and scored["evidence"].endswith("not decided by a live run")
     assert not grader.get("stale") and not scored.get("stale")
-    assert tuple(list(rows)[-2:]) == CH18_ROWS
+    # Chapter 19's two rows come after them.
+    assert tuple(list(rows)[-4:-2]) == CH18_ROWS
     # The timeline keys the grader's calls by their flag, ahead of every other model rule.
     assert ROWS[0].row == "own.rubric_grader" and check_rows() == ROWS
     assert row_for({"kind": "model", "agent": "main", "flags": ["rubric_grader"]}) == "own.rubric_grader"

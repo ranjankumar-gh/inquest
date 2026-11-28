@@ -1,0 +1,28 @@
+R0's earlier-arm check: 9bcde00's code (with this chapter's inquest/arm_prints.py and inquest/surface.py, which only read what run_incident returns) against this commit's runs/ch19/pin/, on the pin
+compared arm-prints-9bcde00.txt and arm-prints.txt, ledger_harness set aside
+defaults: identical (ledger_harness moved, set aside)
+completion-check: identical (ledger_harness moved, set aside)
+verify-before-stop: identical (ledger_harness moved, set aside)
+context-budget: identical (ledger_harness moved, set aside)
+summarize-early: identical (ledger_harness moved, set aside)
+backend-routes: identical (ledger_harness moved, set aside)
+workspace-provenance: identical (ledger_harness moved, set aside)
+quarantine: identical (ledger_harness moved, set aside)
+todo-list: identical (ledger_harness moved, set aside)
+plan-validator: identical (ledger_harness moved, set aside)
+scoped-main: identical (ledger_harness moved, set aside)
+inline: identical (ledger_harness moved, set aside)
+delegate-verdicts: identical (ledger_harness moved, set aside)
+skills: identical (ledger_harness moved, set aside)
+memory: identical (ledger_harness moved, set aside)
+authority: identical (ledger_harness moved, set aside)
+approval: identical (ledger_harness moved, set aside)
+bounds: identical (ledger_harness moved, set aside)
+18 of 18 arms identical in every other field and in their requests
+compared durable-prints-9bcde00.txt and durable-prints.txt, ledger_harness set aside
+durable: identical (ledger_harness moved, set aside)
+graph: MOVED profile
+rubric: MOVED profile, requests
+1 of 3 arms identical in every other field and in their requests
+(graph and rubric: the profile field is new, on the two arms the profile builds; rubric's requests: the grader's per-payload nonce, as in Chapter 18)
+tool prints: identical, every arm and agent, byte for byte

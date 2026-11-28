@@ -1,0 +1,20 @@
+upgrade gate, free tier: candidate .upgrade/pin (deepagents 0.7.37) against runs/ch19/pin (deepagents 0.7.37); no key, no model call
+packages that differ from this checkout's uv.lock: none
+1 ledger: identical: 53 of 53 values as ledger.yml holds them
+2 prints: identical: scripted: 18 arms identical in every other field and in their requests (the rubric arm's request hash set aside: its grader's nonce); durable: 3 arms identical in every other field and in their requests (the rubric arm's request hash set aside: its grader's nonce)
+3 tools: identical: 17 tools on 77 agent lists, every schema identical
+4 drills: identical: 17 of 17 printouts identical byte for byte, every exit as at the reference
+5 tests: identical: pytest: 475 passed, 1 skipped in 243.47s (0:04:03); mypy: Success: no issues found in 90 source files
+6 private: identical: 15 of 15 private names resolve in the candidate
+7 straddle: identical: the run killed on the pin resumes on the candidate as it does on the pin
+  straddle (killed by 0.7.37, resumed by 0.7.37): 6 of 6 hold
+    model calls on resume: {"main": 1}
+  control (killed by 0.7.37, resumed by 0.7.37): 6 of 6 hold
+    model calls on resume: {"main": 1}
+controls: each comparison shown one change it must report
+  ledger, one value edited: moved
+  prints, one request hash edited: moved
+  tools, one word of one description edited: moved
+  drills, one line of one printout edited: moved
+  private, a name the library does not have: broken
+verdict: no item broken; nothing moved

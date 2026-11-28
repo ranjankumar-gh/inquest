@@ -1,0 +1,77 @@
+profile drill: a scripted model, no key, no model call; profile.yml and teams/*.yml; each team's run through run_incident on durable stores in a temporary directory; the plugin in a child process
+default: a harness profile registered for the model reaches every later build of it in the process: PASS
+  ok   a defaults build has the general-purpose subagent
+  ok   after the registration returned, the key is still registered
+  ok   a later defaults build has none
+  defaults build before: present, 15 tools; after: absent
+default: an installed package's entry point registers on the first build and reaches every arm: PASS
+  ok   the child ran
+  ok   the plugin registered on the first build
+  ok   its suffix is in every call of the defaults arm
+  ok   and of the bounds arm (Chapter 14's shipped build)
+  calls carrying the plugin's suffix: defaults 2, bounds 2; no line of Inquest's code changed
+override: Halyard and Brightwater built from one profile, each with its overlay: PASS
+  ok   both runs answer
+  ok   one profile hash in both records
+  ok   one pin in both records
+  ok   each run is its own tenant
+  ok   Brightwater's bounds are its own
+  ok   the organisation's memory is in every call of both
+  halyard: profile dacf084b98e1, INC-001, model calls 4, memory /memories/AGENTS.md, /memories/org/AGENTS.md
+  brightwater: profile dacf084b98e1, BW-001, model calls 4, memory /memories/org/AGENTS.md
+override: the profile's harness-profile registration is scoped and restored: PASS
+  ok   both team builds have no general-purpose subagent
+  ok   a defaults build after them has it
+  ok   the registry holds what it held before
+  team builds: absent, absent; defaults after: present, 15 tools; keys left registered: 0
+override: an overlay that loosens anything the profile sets is refused: PASS
+  ok   a raised daily window is refused
+  ok   a raised model-call bound is refused
+  ok   a removed deny is refused
+  ok   an ungated tool is refused
+  ok   an unlocked skill is refused
+  ok   the general-purpose subagent back is refused
+  ok   both committed overlays apply
+  a raised daily window: raises daily_dollars from 20.0 to 30.0
+  a raised model-call bound: raises model_calls from 60 to 200
+  a removed deny: sets allow_write: removes a deny the profile compiles
+  an ungated tool: sets ungated: takes a tool out from behind approval
+  an unlocked skill: sets skills_locked: installs skills without the lock
+  the general-purpose subagent back: sets general_purpose_subagent: brings back a subagent no policy reaches
+override: the organisation's memory is read-only for every team: PASS
+  ok   halyard: every agent's rule denies a write under /memories/org/
+  ok   halyard: the tenant's copy after the run is the profile's
+  ok   brightwater: every agent's rule denies a write under /memories/org/
+  ok   brightwater: the tenant's copy after the run is the profile's
+  halyard: 4 agents, rule deny write /memories/org/**; the write's result: Proposed for review as mp-c9e6ce1d; memory is unchanged until a person accepts it.
+  brightwater: 4 agents, rule deny write /memories/org/**; the write's result: Proposed for review as mp-6c30a0ad; memory is unchanged until a person accepts it.
+override: one pin bump moves both teams, and a moved file is refused: PASS
+  ok   both teams move to one new hash
+  ok   this environment refuses the bumped profile
+  ok   an edited bounds.yml is refused
+  profile dacf084b98e1 -> f17a0a6dd2be for halyard, brightwater; refused: the profile pins deepagents 0.7.42; the environment has 0.7.37
+control: the registration left in place (no restore): FAIL
+  ok   both team builds have no general-purpose subagent
+  MISS a defaults build after them has it
+  MISS the registry holds what it held before
+  team builds: absent, absent; defaults after: absent; keys left registered: 1
+control: overlays applied with no check: FAIL
+  MISS a raised daily window is refused
+  MISS a raised model-call bound is refused
+  MISS a removed deny is refused
+  MISS an ungated tool is refused
+  MISS an unlocked skill is refused
+  MISS the general-purpose subagent back is refused
+  ok   both committed overlays apply
+control: no deny on the organisation's path: FAIL
+  MISS halyard: every agent's rule denies a write under /memories/org/
+  ok   halyard: the tenant's copy after the run is the profile's
+  MISS brightwater: every agent's rule denies a write under /memories/org/
+  ok   brightwater: the tenant's copy after the run is the profile's
+  halyard: 4 agents, rule no rule (allow); the write's result: Proposed for review as mp-c9e6ce1d; memory is unchanged until a person accepts it.
+  brightwater: 4 agents, rule no rule (allow); the write's result: Proposed for review as mp-6c30a0ad; memory is unchanged until a person accepts it.
+control: a profile that names no file hashes: FAIL
+  ok   both teams move to one new hash
+  ok   this environment refuses the bumped profile
+  MISS an edited bounds.yml is refused
+  profile dacf084b98e1 -> f17a0a6dd2be for halyard, brightwater; refused: the profile pins deepagents 0.7.42; the environment has 0.7.37

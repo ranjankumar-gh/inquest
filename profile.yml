@@ -1,0 +1,26 @@
+# The shared harness profile (Chapter 19): the build every team runs, by hash. Written by
+# `inquest profile seal`, never by hand; `inquest profile check` refuses it when the pin,
+# the lock or a file it names has moved. Teams overlay it from teams/<team>.yml, and an
+# overlay may only tighten.
+version: 1
+pin:
+  deepagents: 0.7.37
+  lock: a7b740f6e1f88303265acdf56f4b32435e555ba8098d32d5e5dc0379c9f2a8a4
+build: graph
+harness_profile:
+  general_purpose_subagent: false
+files:
+  authority.yml: e3b9bffc3460cb94f30f8e0f79b3aa74f5264bdd90046e15b6166c104ce9ee50
+  backend_routes.yml: 18b66c6d130a0ef059297b1607a9cdf56d272f80bc1c56af6a8f9428a2e4f970
+  bounds.yml: 5cc9ea036e83615846d4b780089dab982d435cea764514109aeb1b0e4ce8ccbc
+  context_budget.yml: 197a3fecdbbcf2d2f45581ee74c7fe74a71bea83658a42254c5418a63564fd3c
+  memory.lock: 678b03500eaafa2ffb2774eddfd8312661e6debcda9719c90c2412396f25356a
+  regression.yml: de64661ebd343d7dc7e419780ed12315aeaaf6691695b64e110906a1d247a588
+  skills.lock: 1d018ccef048caa4a4186f8b96b8a901b1be705f08a1b4c61fc9fd493e55582b
+org_memory:
+  /memories/org/AGENTS.md:
+    source: fixtures/org/AGENTS.md
+    sha256: a170ae00555f3261c4b4eb6b6865af656e38d42fd435c20538a6f6d48a687e39
+teams:
+- halyard
+- brightwater

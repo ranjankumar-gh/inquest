@@ -169,6 +169,16 @@ def run_incident(
     graph = overrides.pop("graph", None)
     # Chapter 18: the rubric arm's rubric (inquest.rubric.SPEC), put on the agent's input.
     rubric = overrides.pop("rubric", None)
+    # Chapter 19: an arm built from the shared harness profile is refused before anything
+    # is built when the profile is not the build it names (inquest.profile.verify).
+    profile = overrides.pop("profile", None)
+    if profile is not None:
+        from inquest.profile import ProfileRefused
+
+        try:
+            profile = profile.resolve()
+        except ProfileRefused as exc:
+            return _refused(incident, arm, model_name, repeat, tenant, exc, "notes")
     if graph is not None and durable is None:
         raise ValueError("the incident-response graph runs on durable stores (a durable arm)")
     if entrypoint not in ("invoke", "ainvoke"):
@@ -390,6 +400,10 @@ def run_incident(
         as_node(agent, saver=stores.saver if stores is not None else None,
                 store=stores.store if stores is not None else None,
                 keyed=durable is None or durable.keyed != "none")
+    if profile is not None:
+        from inquest.profile import mark
+
+        mark(agent, profile)
     prints = fingerprint(
         model_name,
         model,
@@ -408,6 +422,7 @@ def run_incident(
         | ({"rubric": rubric} if rubric is not None else {}),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
+        profile=profile,
     )
     guard = _guard([*middleware, *subagent_middleware])
     usage = Usage(taint=(lambda agent: bool(guard.taint.get(agent))) if guard else None)

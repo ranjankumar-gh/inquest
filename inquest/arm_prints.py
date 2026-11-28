@@ -41,9 +41,10 @@ def durable_arms() -> list[str]:
     return [name for name, arm in ARMS.items() if arm.durable is not None]
 
 
-def _durable(name: str) -> tuple[Any, Any]:
+def _durable(name: str, model: Any = None) -> tuple[Any, Any]:
     """One scripted run of a durable arm on new durable stores, its thread fixed, so two
-    trees print the same request bytes for it."""
+    trees print the same request bytes for it. Chapter 19: MODEL replaces the script
+    (the tool prints' own, inquest.surface)."""
     import shutil
     import tempfile
 
@@ -59,8 +60,8 @@ def _durable(name: str) -> tuple[Any, Any]:
     from inquest.skills_drill import Recording, _call, _report
 
     arm = ARMS[name]
-    model = Recording(messages=iter([*[_call("read_file", i, file_path="/incident/incident.yml")
-                                       for i in range(3)], _report(), _report(), _report()]))
+    model = model or Recording(messages=iter([*[_call("read_file", i, file_path="/incident/incident.yml")
+                                                for i in range(3)], _report(), _report(), _report()]))
     d = Path(tempfile.mkdtemp(prefix="inquest-prints-"))
     stores = Stores.durable(d)
     try:

@@ -1,0 +1,72 @@
+# Chapter 19: the upgrade gate's free tier, weekly and on demand, on the `latest` branch.
+# It builds a candidate for the newest deepagents release beside the branch's own lock,
+# captures the reference outputs from the locked environment, runs the free tier against
+# them, and uploads what it wrote. It fails on a broken item; a moved item passes the job
+# and opens the paid tier for a person. It never runs the paid tier: that needs a key and
+# money. No secret is used. GitHub runs scheduled workflows from the default branch, so
+# this file lives on main and checks out `latest`.
+
+name: upgrade
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  free-tier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The branch exists from the first shipped upgrade on; until then there is nothing to gate.
+      - name: Find the latest branch
+        id: branch
+        run: |
+          if git ls-remote --exit-code --heads origin latest >/dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no latest branch yet: nothing has shipped past the book's pin"
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.branch.outputs.found == 'true'
+        run: git checkout latest
+
+      - if: steps.branch.outputs.found == 'true'
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install the locked environment
+        if: steps.branch.outputs.found == 'true'
+        run: uv sync --locked --all-groups
+
+      - name: The candidate (the newest deepagents, one pin changed)
+        if: steps.branch.outputs.found == 'true'
+        run: uv run inquest upgrade plan --to deepagents --dir .upgrade/next --out upgrade-plan.txt
+
+      - name: The reference, from the locked environment
+        if: steps.branch.outputs.found == 'true'
+        run: uv run inquest upgrade capture --out .upgrade/reference --no-docker
+
+      - name: The free tier
+        if: steps.branch.outputs.found == 'true'
+        run: >-
+          uv run inquest upgrade free --candidate .upgrade/next --against .upgrade/reference
+          --no-docker --out upgrade-free.txt
+
+      - name: Keep what it wrote
+        if: always() && steps.branch.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-free-tier
+          path: |
+            upgrade-plan.txt
+            upgrade-free.txt

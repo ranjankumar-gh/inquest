@@ -1,0 +1,7 @@
+# Halyard's overlay on the shared harness profile (Chapter 19). An overlay may only
+# tighten: inquest.profile.apply refuses a raised bound, a removed deny, an ungated
+# tool, an unlocked skill or the general-purpose subagent, with the reason.
+team: halyard
+tenant: halyard
+incident: INC-001            # the profile drill's run
+memory: memory.lock          # Halyard's own conventions, behind the memory write gate

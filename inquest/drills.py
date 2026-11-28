@@ -3,6 +3,7 @@ a scripted model, with no API key. Each returns what the run left in state."""
 
 from __future__ import annotations
 
+import re
 import tempfile
 from pathlib import Path
 from typing import Any, Iterator
@@ -134,7 +135,10 @@ def summarize(trigger: int = 9000, keep: int = 1000) -> dict[str, Any]:
 
     script = [_call("read_file", {"file_path": LOG, "offset": 100 * i}, i) for i in range(3)]
     state = _run([*script, REPORT], context=context)
-    history = [p for p in state["files"] if p.startswith("/conversation_history/")]
+    # Chapter 19: the session id in the file name is random per run; the drill prints it
+    # masked, so two runs print the same file (the upgrade gate's first capture found it).
+    history = [re.sub(r"session_[0-9a-f]{32}", "session_<id>", p) for p in state["files"]
+               if p.startswith("/conversation_history/")]
     first_page = _tool_text(state)[0] if _tool_text(state) else ""
     model = _run.model  # type: ignore[attr-defined]
     return {
@@ -145,7 +149,8 @@ def summarize(trigger: int = 9000, keep: int = 1000) -> dict[str, Any]:
         "first_page_still_in_state": "request ok" in first_page,
         "history_files": history,
         "history_sections": sum(
-            state["files"][p]["content"].count("## Summarized at ") for p in history
+            f["content"].count("## Summarized at ") for p, f in state["files"].items()
+            if p.startswith("/conversation_history/")
         ),
     }
 
@@ -158,7 +163,8 @@ def overflow() -> dict[str, Any]:
         ContextOverflowError("prompt is too long"),
         REPORT,
     ])
-    history = [p for p in state["files"] if p.startswith("/conversation_history/")]
+    history = [re.sub(r"session_[0-9a-f]{32}", "session_<id>", p) for p in state["files"]
+               if p.startswith("/conversation_history/")]
     model = _run.model  # type: ignore[attr-defined]
     return {
         "finished": state["messages"][-1].text.startswith('{"incident"'),

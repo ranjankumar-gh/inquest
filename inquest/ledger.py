@@ -24,7 +24,8 @@ what a deep agent run as a node runs on, what crosses its boundary, where an act
 asked about and run, and where the run's meter sits (inquest.graph), Chapter 17
 what watches a run in flight and what leaves it as a trace (inquest.timeline), and
 Chapter 18 whether a grader loops the main agent (inquest.rubric) and what scores a
-run against its label (inquest.trajectory). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
+run against its label (inquest.trajectory), and Chapter 19 what the installed package
+requires and what its harness-profile registry holds (inquest.profile). `VisibleTools` is a middleware that records, on every model call, the tools and system prompt the model actually
 receives, which is not the same list the graph registers. `merge` writes the values
 into ledger.yml and keeps each row's verdict, so an upgrade that changes a default
 shows up as a diff of the value column.
@@ -150,6 +151,7 @@ def inspect_defaults(
         node_runtime_value,
         run_bounds_reach_value,
     )
+    from inquest.profile import dependency_pin_value, profile_registry_value
     from inquest.rubric import rubric_grader_value
     from inquest.timeline import event_stream_value, trace_export_value
     from inquest.trajectory import run_evaluation_value
@@ -637,6 +639,27 @@ def inspect_defaults(
             run_evaluation_value(agent),
             "inquest.trajectory.chain, card_lines (inquest trajectory); inquest.regression.RULE, "
             "INVARIANTS, check_lines (inquest regression check); regression.yml",
+        ),
+        # Chapter 19: upgrading and sharing the harness.
+        Row(
+            "own.dependency_pin",
+            "own",
+            "deepagents requires its dependencies by minimum version, langchain, langchain-core "
+            "and langchain-anthropic below 2.0 and langsmith uncapped, and nothing in the package "
+            "records or checks the version a build ran on",
+            dependency_pin_value(agent),
+            "deepagents' Requires-Dist; pyproject.toml, uv.lock; inquest.upgrade (inquest upgrade "
+            "plan|free|decide), .github/workflows/upgrade.yml",
+        ),
+        Row(
+            "own.profile_registry",
+            "own",
+            "harness profiles are a process-wide registry keyed by provider or provider:model, "
+            "merged on re-registration, with every installed package's deepagents.harness_profiles "
+            "entry point loaded on the first build",
+            profile_registry_value(agent),
+            "deepagents.profiles register_harness_profile, _builtin_profiles; inquest.profile "
+            "(profile.yml, teams/*.yml, inquest profile check)",
         ),
     ]
 

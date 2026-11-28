@@ -35,3 +35,6 @@ runs/*/stores/
 
 # Chapter 17: the lock file the timeline recorder keeps beside each timeline (append_line's lock)
 runs/**/*.jsonl.lock
+
+# Chapter 19: upgrade candidates (inquest upgrade plan --dir .upgrade/<name>), each with its own .venv
+.upgrade/

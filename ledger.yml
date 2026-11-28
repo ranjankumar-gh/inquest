@@ -767,3 +767,41 @@
     computing every link from the record and the label, its five controls
     failing; runs/ch18/trajectory-drill.txt; runs/ch18/card.txt; regression.yml;
     not decided by a live run'
+- id: own.dependency_pin
+  decision: own
+  default: deepagents requires its dependencies by minimum version, langchain,
+    langchain-core and langchain-anthropic below 2.0 and langsmith uncapped,
+    and nothing in the package records or checks the version a build ran on
+  value: deepagents 0.7.37 requires langchain-anthropic<2.0.0,>=1.7.10; langchain-core<2.0.0,>=1.8.0;
+    langchain-google-genai<5.0.0,>=4.4.3; langchain<2.0.0,>=1.5.0; langsmith>=0.14.17;
+    packaging>=23.2; wcmatch>=11.0; pinned exactly in pyproject.toml (deepagents==0.7.37),
+    resolved in uv.lock
+  where: deepagents' Requires-Dist; pyproject.toml, uv.lock; inquest.upgrade
+    (inquest upgrade plan|free|decide), .github/workflows/upgrade.yml
+  verdict: override
+  evidence: 'the exact pin, uv.lock and the upgrade gate, by R5: deepagents==0.7.37
+    installed without the lock resolves 25 packages to versions uv.lock did
+    not choose, and the move to 0.7.42 takes 8 packages (runs/ch19/plan.txt);
+    the free tier at 0.7.42 finds edit_file and execute moved on the tools
+    each agent is offered, which the ledger''s other values and every request
+    hash leave unchanged (runs/ch19/free-0.7.42.txt)'
+- id: own.profile_registry
+  decision: own
+  default: harness profiles are a process-wide registry keyed by provider
+    or provider:model, merged on re-registration, with every installed package's
+    deepagents.harness_profiles entry point loaded on the first build
+  value: '14 keys registered (NVIDIA:nvidia/nemotron-3-ultra-550b-a55b, anthropic:claude-haiku-4-5,
+    anthropic:claude-opus-4-7, anthropic:claude-sonnet-4-6, baseten:nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B,
+    fireworks:accounts/fireworks/models/nemotron-3-ultra-bf16, fireworks:accounts/fireworks/models/nemotron-3-ultra-nvfp4,
+    nebius:nvidia/Nemotron-3-Ultra-550b-a55b, nvidia:nvidia/nemotron-3-ultra-550b-a55b,
+    openai:gpt-5.1-codex, openai:gpt-5.2-codex, openai:gpt-5.3-codex, openrouter:nvidia/nemotron-3-ultra-550b-a55b,
+    together:nvidia/nemotron-3-ultra-550b-a55b); entry-point plugins: none;
+    this build: no profile'
+  where: deepagents.profiles register_harness_profile, _builtin_profiles;
+    inquest.profile (profile.yml, teams/*.yml, inquest profile check)
+  verdict: override
+  evidence: 'the shared harness profile (profile.yml, teams/*.yml), Chapter
+    8''s registration scoped and restored, no entry point, by R6: in the profile
+    drill a registration left in place reaches a later defaults build, and
+    an installed entry point''s suffix reaches every call of the defaults
+    and bounds arms, with the four controls failing first (runs/ch19/profile-drill.txt)'

@@ -1,0 +1,18 @@
+R0's earlier drills: each free drill's printout in runs/ch19/pin/drills/ (this chapter's code, at the pin) against its committed file; server cases left out with --no-server
+drill context vs runs/ch04/drills.txt: 1 lines here not there, 1 there not here
+drill tenants vs runs/ch11/tenants-drill.txt: identical, byte for byte
+drill plan vs runs/ch07/plan-drill.txt: identical, byte for byte
+drill delegate vs runs/ch08/delegate-drill.txt: identical, byte for byte
+drill skills vs runs/ch10/skills-drill.txt: identical, byte for byte
+drill memory vs runs/ch11/memory-drill.txt: identical, byte for byte
+drill authority vs runs/ch12/authority-drill.txt: identical, byte for byte
+drill approvals vs runs/ch13/approval-drill.txt: identical, byte for byte
+drill bounds vs runs/ch14/bounds-drill.txt: 0 lines here not there, 10 there not here
+drill resume vs runs/ch15/resume-drill.txt: 0 lines here not there, 8 there not here
+drill graph vs runs/ch16/graph-drill.txt: identical, byte for byte
+drill timeline vs runs/ch17/timeline-drill.txt: 1 lines here not there, 10 there not here
+drill trajectory vs runs/ch18/trajectory-drill.txt: identical, byte for byte
+  context: the one line is the summarize case's history file, whose session id is random per run; this chapter's drill prints it as session_<id> (found by the gate's first capture: two runs at the pin, that capture and Chapter 4's committed file, differed in that line and nowhere else)
+  bounds, resume: the lines there and not here are the two server cases each, not run with --no-server
+  timeline: the server case, not run with --no-server, and the rule-table case's 'rules 16, rows 15' for the committed 'rules 15, rows 14' (Chapter 18's own.rubric_grader rule and row, as runs/ch18/earlier-drills.txt says)
+the relay, profile, skills-verify and memory-verify printouts are new to the gate's capture and have no earlier committed file

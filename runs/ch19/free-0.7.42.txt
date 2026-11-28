@@ -1,0 +1,45 @@
+upgrade gate, free tier: candidate .upgrade/0.7.42 (deepagents 0.7.42) against runs/ch19/pin (deepagents 0.7.37); no key, no model call
+packages that differ from this checkout's uv.lock: deepagents 0.7.37 -> 0.7.42, langchain 1.5.0 -> 1.5.2, langchain-anthropic 1.7.10 -> 1.7.13, langchain-core 1.8.0 -> 1.8.5, langchain-protocol 0.0.21 -> 0.0.22, langgraph 1.2.21 -> 1.2.24, langgraph-prebuilt 1.1.1 -> 1.1.3, langsmith 0.14.17 -> 0.16.2
+1 ledger: moved: 2 of 53 values moved, 51 identical
+  own.dependency_pin (override, now stale: unproven until its rule is re-run)
+    was: deepagents 0.7.37 requires langchain-anthropic<2.0.0,>=1.7.10; langchain-core<2.0.0,>=1.8.0; langchain-google-genai<5.0.0,>=4.4.3; langchain<2.0.0,>=1.5.0; langsmith>=0.14.17; packaging>=23.2; wcmatch>=11.0; pinned exactly in pyproject.toml (deepagents==0.7.37), resolved in uv.lock
+    now: deepagents 0.7.42 requires langchain-anthropic<2.0.0,>=1.7.13; langchain-core<2.0.0,>=1.8.5; langchain-google-genai<5.0.0,>=4.4.3; langchain<2.0.0,>=1.5.2; langgraph<2.0.0,>=1.2.24; langsmith>=0.16.2; packaging>=23.2; wcmatch>=11.0; pinned exactly in pyproject.toml (deepagents==0.7.42), resolved in uv.lock
+  own.profile_registry (override, now stale: unproven until its rule is re-run)
+    was: 14 keys registered (NVIDIA:nvidia/nemotron-3-ultra-550b-a55b, anthropic:claude-haiku-4-5, anthropic:claude-opus-4-7, anthropic:claude-sonnet-4-6, baseten:nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B, fireworks:accounts/fireworks/models/nemotron-3-ultra-bf16, fireworks:accounts/fireworks/models/nemotron-3-ultra-nvfp4, nebius:nvidia/Nemotron-3-Ultra-550b-a55b, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openai:gpt-5.1-codex, openai:gpt-5.2-codex, openai:gpt-5.3-codex, openrouter:nvidia/nemotron-3-ultra-550b-a55b, together:nvidia/nemotron-3-ultra-550b-a55b); entry-point plugins: none; this build: no profile
+    now: 13 keys registered (NVIDIA:nvidia/nemotron-3-ultra-550b-a55b, anthropic:claude-haiku-4-5, anthropic:claude-opus-4-7, anthropic:claude-sonnet-4-6, fireworks:accounts/fireworks/models/nemotron-3-ultra-bf16, fireworks:accounts/fireworks/models/nemotron-3-ultra-nvfp4, nebius:nvidia/Nemotron-3-Ultra-550b-a55b, nvidia:nvidia/nemotron-3-ultra-550b-a55b, openai:gpt-5.1-codex, openai:gpt-5.2-codex, openai:gpt-5.3-codex, openrouter:nvidia/nemotron-3-ultra-550b-a55b, together:nvidia/nemotron-3-ultra-550b-a55b); entry-point plugins: none; this build: no profile
+2 prints: identical: scripted: 18 arms identical in every other field and in their requests (the rubric arm's request hash set aside: its grader's nonce); versions moved, as a version change moves them; durable: 3 arms identical in every other field and in their requests (the rubric arm's request hash set aside: its grader's nonce); profile, versions moved, as a version change moves them
+3 tools: moved: 2 tools moved (edit_file, execute)
+  edit_file on 77 of 77 agent lists: sha256:5aa2caa1bfbb -> sha256:f0ae8728d579
+    description 366 -> 338 characters:
+      @@ -4 +4 @@
+      -- You must read the file before editing; this tool errors otherwise.
+      +- You must read the file before editing.
+  execute on 5 of 77 agent lists: sha256:c058549e89e3 -> sha256:f1d712a4785f
+    description 839 -> 743 characters:
+      @@ -10,2 +9,0 @@
+      -
+      -Only available on backends implementing SandboxBackendProtocol; otherwise it returns an error.
+4 drills: moved: 16 of 17 identical byte for byte
+  profile: 4 lines moved
+    -  halyard: profile dacf084b98e1, INC-001, model calls 4, memory /memories/AGENTS.md, /memories/org/AGENTS.md
+    -  brightwater: profile dacf084b98e1, BW-001, model calls 4, memory /memories/org/AGENTS.md
+    +  halyard: profile 60c9917295d5, INC-001, model calls 4, memory /memories/AGENTS.md, /memories/org/AGENTS.md
+    +  brightwater: profile 60c9917295d5, BW-001, model calls 4, memory /memories/org/AGENTS.md
+    -  profile dacf084b98e1 -> f17a0a6dd2be for halyard, brightwater; refused: the profile pins deepagents 0.7.42; the environment has 0.7.37
+    +  profile 60c9917295d5 -> a2ddbd66f606 for halyard, brightwater; refused: the profile pins deepagents 0.7.43; the environment has 0.7.42
+    -  profile dacf084b98e1 -> f17a0a6dd2be for halyard, brightwater; refused: the profile pins deepagents 0.7.42; the environment has 0.7.37
+    +  profile 60c9917295d5 -> a2ddbd66f606 for halyard, brightwater; refused: the profile pins deepagents 0.7.43; the environment has 0.7.42
+5 tests: identical: pytest: 475 passed, 1 skipped in 249.89s (0:04:09); mypy: Success: no issues found in 90 source files
+6 private: identical: 15 of 15 private names resolve in the candidate
+7 straddle: identical: the run killed on the pin resumes on the candidate as it does on the pin
+  straddle (killed by 0.7.37, resumed by 0.7.42): 6 of 6 hold
+    model calls on resume: {"main": 1}
+  control (killed by 0.7.37, resumed by 0.7.37): 6 of 6 hold
+    model calls on resume: {"main": 1}
+controls: each comparison shown one change it must report
+  ledger, one value edited: moved
+  prints, one request hash edited: moved
+  tools, one word of one description edited: moved
+  drills, one line of one printout edited: moved
+  private, a name the library does not have: broken
+verdict: no item broken; moved: ledger, tools, drills

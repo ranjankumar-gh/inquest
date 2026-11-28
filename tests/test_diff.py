@@ -13,6 +13,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
+from inquest.profile import declared
 from inquest.diff import (
     ARMS,
     CostCeiling,
@@ -101,7 +102,9 @@ def test_the_record_keeps_reply_kind_trajectory_and_fingerprint(
     assert fp["arm"] == "defaults" and fp["reader"] == "message.text"
     assert fp["provider"].startswith("ScriptedModel ") and fp["middleware"] == ""
     assert fp["incident"].startswith("INC-001:")
-    assert "deepagents==0.7.37" in fp["versions"]
+    # Chapter 19: the environment matches the declared pin, read from pyproject.toml (a
+    # candidate's, under INQUEST_PROJECT), so the test passes at any pin it is run under.
+    assert f"deepagents=={declared()}" in fp["versions"]
 
 
 def test_usage_reads_cache_tokens_and_the_meter_prices_them() -> None:
