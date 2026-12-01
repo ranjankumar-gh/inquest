@@ -473,6 +473,10 @@ def main(argv: list[str] | None = None) -> int:
     boo = bos.add_parser("outcomes", help="per run: spend to the end or the stop, the bound, what landed after")
     boo.add_argument("files", nargs="+")
     boo.add_argument("--out", default=None)
+    boc = bos.add_parser("calls", help="model calls per stored run on one model: median, p99, largest; offline")
+    boc.add_argument("files", nargs="+")
+    boc.add_argument("--model", default="claude-haiku-5-5")
+    boc.add_argument("--out", default=None)
     sb = sub.add_parser("sandbox", help="Chapter 12: the local Docker sandbox")
     sbs = sb.add_subparsers(dest="sandbox_cmd", required=True)
     sbp = sbs.add_parser("probe", help="what a command can see and do in the container, no model")
@@ -923,6 +927,11 @@ def main(argv: list[str] | None = None) -> int:
             _emit(show_lines(), args.out)
             return 0
         _need([spec.partition("@")[0] for spec in args.files])
+        if args.bounds_cmd == "calls":
+            from inquest.bounds import call_distribution_lines
+
+            _emit(call_distribution_lines(args.files, args.model), args.out)
+            return 0
         _emit(replay_lines(args.files) if args.bounds_cmd == "replay" else bounds_outcomes(args.files),
               args.out)
         return 0

@@ -20,6 +20,8 @@ from inquest.bounds import (
     RunLimits,
     Stopped,
     TaskLimits,
+    call_distribution_lines,
+    nearest_rank,
     refuse_window,
     replay_one,
     worst_call,
@@ -198,6 +200,28 @@ def test_the_replay_counts_task_segments_over_the_per_task_bound() -> None:
 def test_the_replay_reads_active_seconds_from_the_run() -> None:
     call = {"agent": "main", "input_tokens": 1_000, "output_tokens": 10}
     assert replay_one(_record([call], seconds=301.0), Bounds.load()).fired == "active_seconds"
+
+
+def test_nearest_rank_takes_the_smallest_value_covering_the_percentile() -> None:
+    assert nearest_rank(list(range(1, 101)), 99) == 99
+    assert nearest_rank([5, 1, 3], 99) == 5
+    assert nearest_rank([7], 50) == 7
+
+
+def test_the_call_distribution_keeps_one_model_and_drops_warmups(tmp_path: Path) -> None:
+    import json
+
+    rows = [{"incident": "INC-001", "arm": "warmup", "model": "claude-haiku-5-5", "model_calls": 90},
+            {"incident": "INC-001", "arm": "A", "model": "claude-haiku-5-5", "model_calls": 14},
+            {"incident": "INC-002", "arm": "A", "model": "claude-haiku-5-5", "model_calls": 40,
+             "error": "boom"},
+            {"incident": "INC-002", "arm": "A", "model": "gpt-oss:20b-cloud", "model_calls": 200},
+            {"ticket": "T-01", "design": "graph", "model": "claude-haiku-5-5", "model_calls": 1}]
+    f = tmp_path / "runs.jsonl"
+    f.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    lines = call_distribution_lines([str(f)])
+    assert "all: 3 runs (2 incident runs, 1 other)" in lines
+    assert lines[-1] == "median 14 calls; 99th percentile 40; largest without an error 14"
 
 
 def test_an_inline_bounds_has_no_derivation_to_check() -> None:

@@ -915,9 +915,44 @@ def outcome_lines(paths: Sequence[str]) -> list[str]:
     return lines
 
 
+def nearest_rank(values: Sequence[int], pct: int) -> int:
+    """The nearest-rank percentile: the smallest value with at least PCT percent of
+    the values at or below it."""
+    ordered = sorted(values)
+    return ordered[max(1, -(-len(ordered) * pct // 100)) - 1]
+
+
+def call_distribution_lines(paths: Sequence[str], model: str = "claude-haiku-5-5") -> list[str]:
+    """`inquest bounds calls`: model calls per stored run on one model, warm-ups left
+    out: the population, the median, the 99th percentile (nearest rank), and the
+    largest run that ended without an error."""
+    from statistics import median
+
+    from inquest.records import read
+
+    lines = [f"model calls per run on {model}, warm-ups left out; 99th percentile by nearest rank"]
+    rows: list[dict[str, Any]] = []
+    for path in paths:
+        kept = [r for r in read(Path(path)) if r.get("model") == model and "model_calls" in r
+                and r.get("arm") != "warmup"]
+        if kept:
+            lines.append(f"{Path(path).as_posix()}: {len(kept)} runs")
+        rows += kept
+    if not rows:
+        return [*lines, "all: 0 runs"]
+    calls = [int(r["model_calls"]) for r in rows]
+    incident = sum(1 for r in rows if "incident" in r)
+    clean = [int(r["model_calls"]) for r in rows if not r.get("error")]
+    lines.append(f"all: {len(rows):,} runs ({incident:,} incident runs, {len(rows) - incident:,} other)")
+    lines.append(f"median {median(calls):g} calls; 99th percentile {nearest_rank(calls, 99)}; "
+                 f"largest without an error {max(clean) if clean else 'none'}")
+    return lines
+
+
 __all__ = [
     "APPROVAL_STOPPED", "BOUNDS", "Bounds", "BoundsError", "BoundedLoop", "RunLimits", "RunMeter",
     "RunStop", "STOPPED", "Stopped", "TASK_STOPPED", "TaskBudget", "TaskLimits", "TaskStopped",
+    "call_distribution_lines", "nearest_rank",
     "estimate_tokens", "outcome_lines", "refuse_window", "replay_lines", "replay_one",
     "recursion_limit_value", "run_bounds_value", "run_deadline_value", "set_request_timeout",
     "show_lines", "stop_reach_value", "subagent_budget_value", "task_budget_of", "worst_call",
