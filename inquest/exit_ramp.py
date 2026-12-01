@@ -36,8 +36,8 @@ RULE = (
     "of the regression set and no incident right in every scorecard 3 repeat is wrong in every "
     "control repeat (R1); the ported run passes clauses 1 and 2 (R2); no incident right in every "
     "scorecard 3 and every control repeat is wrong in every ported repeat (R3); and on each grade "
-    "and field the grade resolves, clause 3 reads inside, or outside on the low side, the direction "
-    "declared before any run (R4). Hold otherwise, with every failing clause printed. No verdict "
+    "and field, clause 3 reads inside, or outside on the low side, the direction declared before "
+    "any run; a field the grade cannot resolve is printed, not judged (R4). Hold otherwise, with every failing clause printed. No verdict "
     "when the control fails: scorecard 3 no longer describes the graph build, and Inquest keeps it."
 )
 
