@@ -6,7 +6,7 @@ version: 1
 pin:
   deepagents: 0.7.37
   lock: a7b740f6e1f88303265acdf56f4b32435e555ba8098d32d5e5dc0379c9f2a8a4
-build: graph
+build: ported
 harness_profile:
   general_purpose_subagent: false
 files:

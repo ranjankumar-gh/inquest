@@ -1,0 +1,11 @@
+profile profile.yml: 2b25a3ba9577, deepagents 0.7.37, arm ported, 7 files, 1 organisation memory source(s), teams halyard, brightwater
+  pin, lock and every file match
+team halyard: tenant halyard, profile 2b25a3ba9577, deepagents 0.7.37, arm ported
+  bounds: model_calls 100, dollars 7.53, daily window none
+  memory: /memories/AGENTS.md, /memories/org/AGENTS.md (lock c3babf205d7e)
+  deny_write: /incident/, /skills/, /memories/org/
+team brightwater: tenant brightwater, profile 2b25a3ba9577, deepagents 0.7.37, arm ported
+  bounds: model_calls 60, dollars 4.52, daily window $10.00
+  memory: /memories/org/AGENTS.md (lock 4860ca4388ac)
+  deny_write: /incident/, /skills/, /workspace/, /memories/org/
+verdict: PASS

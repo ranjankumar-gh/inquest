@@ -25,7 +25,7 @@ from inquest.profile_drill import LOOSEN
 def test_the_committed_profile_is_the_build_it_names() -> None:
     p = load()
     assert problems(p) == []
-    assert p.build == "graph" and p.pin["deepagents"] == declared()
+    assert p.build == "ported" and p.pin["deepagents"] == declared()
     assert ARMS["graph"].overrides["profile"].__fingerprint__() == f"profile:{p.hash}"
 
 
@@ -87,3 +87,26 @@ def test_the_two_ledger_readers_name_the_pin_and_the_registry() -> None:
     pin = dependency_pin_value(agent)
     assert pin.startswith(f"deepagents {declared()} requires ") and "pinned exactly" in pin
     assert profile_registry_value(agent).endswith("this build: no profile")
+
+
+def test_seal_without_build_keeps_the_build_the_profile_names() -> None:
+    p = load()
+    assert seal(p).build == p.build
+
+
+def test_seal_with_build_names_that_arm() -> None:
+    other = "graph" if load().build != "graph" else "ported"
+    sealed = seal(load(), build=other)
+    assert sealed.build == other and problems(sealed) == []
+    assert sealed.hash != seal(load()).hash
+
+
+def test_seal_refuses_a_build_that_is_not_an_arm(capsys: pytest.CaptureFixture[str]) -> None:
+    from inquest.profile import PROFILE, main, project
+
+    with pytest.raises(ProfileRefused, match="no arm by that name"):
+        seal(load(), build="no-such-arm")
+    before = (project() / PROFILE).read_bytes()
+    assert main(["seal", "--build", "no-such-arm"]) == 2
+    assert "no arm by that name" in capsys.readouterr().err
+    assert (project() / PROFILE).read_bytes() == before

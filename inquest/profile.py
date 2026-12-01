@@ -28,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import tomllib
 import weakref
 from dataclasses import dataclass, field, replace
@@ -123,12 +124,18 @@ def dump(p: Profile, path: Path) -> None:
                     newline="\n")
 
 
-def seal(p: Profile, root: Path = ROOT, proj: Path | None = None) -> Profile:
-    """P with every hash read again: the pin from PROJ's pyproject.toml, its lock, each file."""
+def seal(p: Profile, root: Path = ROOT, proj: Path | None = None, build: str | None = None) -> Profile:
+    """P with every hash read again: the pin from PROJ's pyproject.toml, its lock, each file.
+    BUILD, when given, is the arm the sealed profile names; it must be one of Inquest's arms."""
+    from inquest.diff import ARMS
+
+    if build is not None and build not in ARMS:
+        raise ProfileRefused(f"cannot seal build {build!r}: Inquest has no arm by that name")
     proj = proj or project()
     org = {k: {"source": v["source"], "sha256": sha256(root / v["source"])} for k, v in p.org_memory.items()}
     return replace(p, pin={PINNED: declared(root=proj), "lock": sha256(proj / "uv.lock")},
-                   files={f: sha256(root / f) for f in sorted(p.files)}, org_memory=org)
+                   files={f: sha256(root / f) for f in sorted(p.files)}, org_memory=org,
+                   build=p.build if build is None else build)
 
 
 def problems(p: Profile, root: Path = ROOT, proj: Path | None = None) -> list[str]:
@@ -379,9 +386,16 @@ def main(argv: Sequence[str]) -> int:
     for name in ("show", "check", "seal"):
         s = sub.add_parser(name)
         s.add_argument("--out", default=None)
+        if name == "seal":
+            s.add_argument("--build", default=None,
+                           help="the arm the sealed profile names (default: the one it names now)")
     args = ap.parse_args(list(argv))
     if args.cmd == "seal":
-        p = seal(load())
+        try:
+            p = seal(load(), build=args.build)
+        except ProfileRefused as e:
+            print(f"inquest profile seal: {e}", file=sys.stderr)
+            return 2
         dump(p, project() / PROFILE)
         lines, ok = [f"sealed {project() / PROFILE}: {p.hash}"], True
     elif args.cmd == "show":
