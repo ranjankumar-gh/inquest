@@ -54,7 +54,7 @@ the exit ramp checklist (exit_ramp.yml), answered for Inquest from committed fil
    declared before any run: clause 3's direction, fewer calls and tokens; the path links read what was gathered
    the port drill: 8 cases, as built: True
 8. Measure against your last scorecard and a same-day control, with the rule fixed first.
-   not answered: runs/closer/decision.txt not written yet
+   decision: SHIP: the ported graph becomes Inquest's build; the graph arm stays runnable
 9. Read what is left to rent. If the remainder is open-ended, keep renting it under the upgrade gate and name the event that asks again; if it is a fixed process too, leave the harness for plain code or a plain StateGraph.
    still rented: 10 keep, 6 tune and 4 no-verdict rows, and the overrides that wrap the harness
    the open-ended parts the deep agent keeps: the log reading, the conclusion

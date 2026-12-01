@@ -1,0 +1,56 @@
+port decision: drill runs/closer/port-drill.txt, scorecard 3 runs/ch19/before.jsonl@graph, control runs/closer/control.jsonl@graph, port runs/closer/port.jsonl@ported
+rule (fixed before any run): Ship when the port drill passed as built (R0); the same-day control passes clauses 1 and 2 of the regression set and no incident right in every scorecard 3 repeat is wrong in every control repeat (R1); the ported run passes clauses 1 and 2 (R2); no incident right in every scorecard 3 and every control repeat is wrong in every ported repeat (R3); and on each grade and field the grade resolves, clause 3 reads inside, or outside on the low side, the direction declared before any run (R4). Hold otherwise, with every failing clause printed. No verdict when the control fails: scorecard 3 no longer describes the graph build, and Inquest keeps it.
+clause 3's direction (declared before any run): fewer calls and tokens; outside on the low side is the declared effect and does not hold the port, outside on the high side holds it
+R0, the port drill as built: PASS
+the control against the set: verdict: PASS
+  candidate: runs/closer/control.jsonl@graph: 40 scored runs over 20 incidents; ceiling $1.00 over 40 runs, a share of $0.0250 a run
+  clause 1: PASS
+  clause 2: PASS
+  clause 3: PASS
+the port against the set: verdict: FAIL (clauses 3)
+  candidate: runs/closer/port.jsonl@ported: 60 scored runs over 20 incidents; ceiling $1.50 over 60 runs, a share of $0.0250 a run
+  clause 1: PASS
+  clause 2: PASS
+  clause 3: FAIL, outside on hard model_calls, medium model_calls
+R1, the control: clauses 1 and 2 pass; down flips scorecard 3 -> control: none: PASS
+R2, the port: clauses 1 and 2: PASS
+R3, down flips (right in every scorecard 3 and control repeat, wrong in every ported repeat): none: PASS
+  up flips (wrong in every scorecard 3 and control repeat, right in every ported repeat), printed, not required: none
+R4, clause 3 in the declared direction (grade, field, delta, effect, reading):
+  INC-013 model_calls   -0.40  effect none  unresolvable
+  INC-013 input_tokens  +0.01  effect none  unresolvable
+  easy    model_calls   -0.43  effect none  unresolvable
+  easy    input_tokens  -0.15  effect 0.50  inside
+  hard    model_calls   -0.40  effect 0.25  low
+  hard    input_tokens  -0.31  effect 0.35  inside
+  medium  model_calls   -0.43  effect 0.35  low
+  medium  input_tokens  -0.23  effect 0.35  inside
+  R4: PASS
+R5, per grade (INC-013 apart): correct of runs; median model calls, input tokens, cost a run
+  easy:
+    scorecard 3 20 of 21; 13 calls, 137,229 tokens, $0.0103
+    control     13 of 14; 13 calls, 126,302 tokens, $0.0102
+    port        19 of 21; 8 calls, 116,695 tokens, $0.0082
+  medium:
+    scorecard 3 16 of 21; 12 calls, 122,151 tokens, $0.0085
+    control     10 of 14; 13.5 calls, 124,222 tokens, $0.0095
+    port        14 of 21; 8 calls, 102,570 tokens, $0.0075
+  hard:
+    scorecard 3 8 of 15; 14 calls, 154,072 tokens, $0.0120
+    control     5 of 10; 14.5 calls, 154,620 tokens, $0.0109
+    port        9 of 15; 9 calls, 128,300 tokens, $0.0074
+  INC-013:
+    scorecard 3 0 of 3; 19 calls, 267,500 tokens, $0.0141
+    control     0 of 2; 16.5 calls, 212,143 tokens, $0.0116
+    port        0 of 3; 12 calls, 290,168 tokens, $0.0132
+R5, the errand and the run's shape:
+  scorecard 3: spend by agent: deploy-historian $0.0697, log-analyst $0.2642, main $0.2128, metrics-reader $0.0807
+  scorecard 3: the errand (deploy-historian, metrics-reader): 252 of 790 calls (32%), $0.1504 of $0.6274 (24%)
+  scorecard 3: median agents a run 4, task calls 3
+  control: spend by agent: deploy-historian $0.0368, log-analyst $0.1745, main $0.1416, metrics-reader $0.0556
+  control: the errand (deploy-historian, metrics-reader): 161 of 523 calls (31%), $0.0923 of $0.4084 (23%)
+  control: median agents a run 4, task calls 3
+  port: spend by agent: log-analyst $0.2857, main $0.2224
+  port: the errand (deploy-historian, metrics-reader): 0 of 526 calls (0%), $0.0000 of $0.5082 (0%)
+  port: median agents a run 2, task calls 1
+decision: SHIP: the ported graph becomes Inquest's build; the graph arm stays runnable

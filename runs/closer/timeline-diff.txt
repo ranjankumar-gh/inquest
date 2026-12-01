@@ -1,0 +1,24 @@
+timeline diff: before runs/ch19/before.jsonl@graph (runs/ch19/timelines-before), after runs/closer/port.jsonl@ported (runs/closer/timelines-port)
+schema versions on both sides: 1
+medians per incident, before -> after: runs, agents, task calls, model calls, dollars; seen runs, dollars to the first sighting and after it
+  INC-001  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 14 -> 7; $0.0096 -> $0.0085; seen 3 -> 3, $0.0014+$0.0082 -> $0.0011+$0.0073
+  INC-002  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 13 -> 9; $0.0103 -> $0.0087; seen 3 -> 3, $0.0012+$0.0092 -> $0.0009+$0.0078
+  INC-003  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 14 -> 10; $0.0130 -> $0.0102; seen 3 -> 3, $0.0015+$0.0114 -> $0.0012+$0.0089
+  INC-004  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 13 -> 8; $0.0107 -> $0.0076; seen 3 -> 3, $0.0013+$0.0096 -> $0.0010+$0.0066
+  INC-005  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 14 -> 7; $0.0081 -> $0.0056; seen 3 -> 3, $0.0012+$0.0069 -> $0.0007+$0.0048
+  INC-006  3 -> 3 runs; agents 1 -> 2; tasks 0 -> 1; calls 5 -> 11; $0.0040 -> $0.0092; seen 3 -> 3, $0.0007+$0.0033 -> $0.0009+$0.0082
+  INC-007  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 15 -> 8; $0.0115 -> $0.0070; seen 3 -> 3, $0.0015+$0.0098 -> $0.0010+$0.0059
+  INC-008  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 12 -> 9; $0.0113 -> $0.0107; seen 3 -> 3, $0.0009+$0.0099 -> $0.0011+$0.0095
+  INC-009  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 13 -> 8; $0.0102 -> $0.0075; seen 3 -> 3, $0.0014+$0.0088 -> $0.0008+$0.0068
+  INC-010  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 18 -> 11; $0.0145 -> $0.0089; seen 3 -> 3, $0.0011+$0.0135 -> $0.0009+$0.0080
+  INC-011  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 13 -> 7; $0.0098 -> $0.0076; seen 3 -> 3, $0.0014+$0.0072 -> $0.0011+$0.0054
+  INC-012  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 12 -> 9; $0.0065 -> $0.0064; seen 3 -> 3, $0.0013+$0.0055 -> $0.0017+$0.0045
+  INC-013  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 19 -> 12; $0.0141 -> $0.0132; seen 3 -> 3, $0.0051+$0.0095 -> $0.0030+$0.0103
+  INC-014  3 -> 3 runs; agents 3 -> 2; tasks 2 -> 1; calls 10 -> 7; $0.0082 -> $0.0071; seen 3 -> 3, $0.0013+$0.0069 -> $0.0009+$0.0062
+  INC-015  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 12 -> 7; $0.0077 -> $0.0056; seen 3 -> 3, $0.0011+$0.0064 -> $0.0009+$0.0047
+  INC-016  3 -> 3 runs; agents 3 -> 2; tasks 2 -> 1; calls 13 -> 7; $0.0095 -> $0.0067; seen 3 -> 3, $0.0012+$0.0083 -> $0.0005+$0.0059
+  INC-017  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 14 -> 9; $0.0132 -> $0.0106; seen 3 -> 3, $0.0013+$0.0119 -> $0.0011+$0.0095
+  INC-018  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 14 -> 11; $0.0163 -> $0.0132; seen 3 -> 3, $0.0016+$0.0147 -> $0.0011+$0.0120
+  INC-019  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 14 -> 8; $0.0086 -> $0.0063; seen 3 -> 3, $0.0012+$0.0073 -> $0.0010+$0.0053
+  INC-020  3 -> 3 runs; agents 4 -> 2; tasks 3 -> 1; calls 14 -> 7; $0.0120 -> $0.0072; seen 3 -> 3, $0.0004+$0.0116 -> $0.0002+$0.0069
+total: 60 -> 60 timelines, $0.6274 -> $0.5082
