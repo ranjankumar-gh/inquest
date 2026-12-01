@@ -11,8 +11,9 @@ items:
     Sort the overrides. Does the harness's mechanism still run under your code, or has
     your code replaced it? The second kind is harness you already write.
   answer_from: [ledger.yml]
-  # The overrides whose job Inquest's own code does: a meter, a stop, a journal, a node,
-  # a recorder, a gate. Every other override wraps a mechanism the harness still runs.
+  # The overrides whose job Inquest's own code does: a meter, a stop, a journal, a graph,
+  # a recorder, an evaluation and a gate. Every other override wraps a mechanism the
+  # harness still runs.
   replace:
   - act.approval_expiry
   - own.run_bounds
