@@ -128,6 +128,7 @@ def build_inquest(
     keys: Callable[[str], str] | None = None,
     actions: bool = True,
     extra_tools: Sequence[Any] = (),
+    specialists: Sequence[str] | None = None,
     **overrides: Any,
 ) -> Any:
     """Inquest for one bundle. Everything not passed here is the harness's default.
@@ -169,7 +170,11 @@ def build_inquest(
     Chapter 16: ACTIONS=False builds the investigation node of the incident-response
     graph: the read tools only, no action tool on any agent (the graph's publish node
     acts). EXTRA_TOOLS go on the main agent after the others (the graph drill's
-    handoff tool)."""
+    handoff tool).
+
+    The Exit Ramp: SPECIALISTS names the declared subagents this build keeps (the
+    ported graph's log-analyst); the others are not declared. MAIN_TOOLS="scoped"
+    still scopes the main agent against all three, so its list is the graph build's."""
     from inquest.delegate import inline_prompt, no_general_purpose, scope_main
     from inquest.memory import MEMORY_PATH
     from inquest.memory import Installed as Memory
@@ -200,6 +205,8 @@ def build_inquest(
         tools = scope_main(tools, subagents)
     elif main_tools != "all":
         raise ValueError(f"main_tools is 'all' or 'scoped', not {main_tools!r}")
+    if specialists is not None:
+        subagents = [s for s in subagents if s["name"] in specialists]
     if delegate == "async":
         from inquest.async_server import ASYNC, async_specs
 

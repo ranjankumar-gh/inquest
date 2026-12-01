@@ -1,0 +1,69 @@
+# The exit ramp checklist (The Exit Ramp). Each item is a question to ask of a deep
+# agent whose ledger has filled up with overrides. `inquest exit-ramp` answers each one
+# for Inquest from the files named, and exits 1 on an item it cannot answer yet.
+version: 1
+items:
+- id: count
+  ask: Count the ledger by verdict and by decision. Is it mostly override?
+  answer_from: [ledger.yml]
+- id: sort
+  ask: >-
+    Sort the overrides. Does the harness's mechanism still run under your code, or has
+    your code replaced it? The second kind is harness you already write.
+  answer_from: [ledger.yml]
+  # The overrides whose job Inquest's own code does: a meter, a stop, a journal, a node,
+  # a recorder, a gate. Every other override wraps a mechanism the harness still runs.
+  replace:
+  - act.approval_expiry
+  - own.run_bounds
+  - own.subagent_budget
+  - own.run_deadline
+  - own.stop_reach
+  - own.replay_effects
+  - own.resume_reconcile
+  - own.node_runtime
+  - own.node_boundary
+  - own.approval_location
+  - own.event_stream
+  - own.trace_export
+  - own.run_evaluation
+  - own.dependency_pin
+- id: errand
+  ask: >-
+    Find the fixed errand in your records: the steps every run takes the same way, and
+    the specialists whose inputs code can compute. What do they cost?
+  answer_from: [runs/ch19/before.jsonl@graph]
+- id: parts
+  ask: >-
+    Ask the shape test of each part, not of the whole task. A part whose steps you can
+    write down is a plain node; an open-ended part stays with the agent.
+  parts:
+  - {part: the four bundle reads, steps_known: true, bounded_step: true, reading_grows: false}
+  - {part: the deploy and change history, steps_known: true, bounded_step: true, reading_grows: false}
+  - {part: the metric summaries, steps_known: true, bounded_step: true, reading_grows: false}
+  - {part: the log reading, steps_known: false, bounded_step: true, reading_grows: true}
+  - {part: the conclusion, steps_known: false, bounded_step: true, reading_grows: true}
+- id: facts
+  ask: >-
+    Hand over facts, not conclusions. Score any ranking a plain node would compute
+    against your labels before you port it.
+  window_hours: 6
+- id: variable
+  ask: Port behind one declared variable, and keep the old build runnable.
+- id: instruments
+  ask: >-
+    Tell your instruments what the port changes before any run, and prove it offline
+    with controls that miss.
+  answer_from: [runs/closer/port-drill.txt]
+- id: measure
+  ask: Measure against your last scorecard and a same-day control, with the rule fixed first.
+  answer_from: [runs/closer/decision.txt]
+- id: remainder
+  ask: >-
+    Read what is left to rent. If the remainder is open-ended, keep renting it under
+    the upgrade gate and name the event that asks again; if it is a fixed process
+    too, leave the harness for plain code or a plain StateGraph.
+  answer_from: [ledger.yml]
+  revisit: >-
+    a bundle format that changes (the shape test's worksheet), or a release that
+    moves the tools the agent is offered (the upgrade gate)

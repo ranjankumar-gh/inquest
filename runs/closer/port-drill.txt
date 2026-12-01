@@ -1,0 +1,45 @@
+port drill: a scripted model, no key, no model call; the overrides on the ported arm, every kill a child process killed hard with os._exit at a named point, every resume in a process that never ran the run
+override: the plain nodes return the read tools' facts on every bundle: PASS
+  ok   history equals list_deploys and list_changes on every bundle, metrics equals query_metrics
+  ok   the same bytes on a second read
+  20 bundles: 16 history rows, 30 metric series; equal 40 of 40, the same twice 20 of 20
+override: the ported build declares log-analyst alone: PASS
+  ok   the build declares log-analyst alone
+  ok   main's tools are the graph build's
+  ok   log-analyst's tools are the graph build's
+  agents: graph deploy-historian, log-analyst, main, metrics-reader; ported log-analyst, main
+override: the ported graph on INC-018, end to end: PASS
+  ok   the run answers
+  ok   the graph's state holds history and metrics
+  ok   main's first message carries the facts
+  ok   only main and log-analyst made model calls
+  ok   the record keeps what was gathered
+  ok   planned passes (the change anchor gathered, the log anchor dispatched)
+  ok   read passes
+  ok   seen passes
+  model calls {"log-analyst": 2, "main": 2}; gathered {"history": 2, "metrics": 2}; links {"planned": "pass@1", "read": "pass@2", "seen": "pass@2", "cited": "pass@4", "correct": "pass@4"}
+override: a kill after the history node, resumed at the graph: PASS
+  ok   the child was killed
+  ok   no model call before the kill
+  ok   the resume hands the node the same facts
+  ok   the run answers
+  calls before {}, after {"log-analyst": 2, "main": 2}; gathered 4 entries
+override: a graph thread resumes on the graph arm beside the ported arm: PASS
+  ok   the child was killed
+  ok   the resume ran the graph arm
+  ok   nothing was gathered
+  ok   the run answers
+  arm graph, graph=graph:569380171b20 in its fingerprint
+control: the path links without what the graph gathered: FAIL
+  MISS planned passes (the change anchor gathered, the log anchor dispatched)
+  MISS read passes
+  MISS seen passes
+  links {"planned": "fail@1", "read": "fail@2", "seen": "fail@-", "cited": "pass@4", "correct": "pass@4"}
+control: the history node without the anchor's row: FAIL
+  ok   planned passes (the change anchor gathered, the log anchor dispatched)
+  ok   read passes
+  MISS seen passes
+  links {"planned": "pass@1", "read": "pass@2", "seen": "fail@-", "cited": "pass@4", "correct": "pass@4"}
+control: a graph thread whose journal names the ported arm: FAIL
+  MISS a graph thread named as ported is refused
+  refused: no

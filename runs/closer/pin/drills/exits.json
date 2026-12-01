@@ -1,0 +1,19 @@
+{
+ "approvals": 0,
+ "authority": 0,
+ "bounds": 0,
+ "context": 0,
+ "delegate": 0,
+ "graph": 0,
+ "memory": 0,
+ "memory-verify": 0,
+ "plan": 0,
+ "profile": 0,
+ "relay": 0,
+ "resume": 0,
+ "skills": 0,
+ "skills-verify": 0,
+ "tenants": 0,
+ "timeline": 0,
+ "trajectory": 0
+}

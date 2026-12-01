@@ -1,0 +1,28 @@
+runs/ch19/before.jsonl@graph: 60 scored runs; the main agent read incident.yml, alerts.json, deploys.json, changes.json in 60 of 60
+  model calls by agent: deploy-historian 139, log-analyst 172, main 366, metrics-reader 113
+  spend by agent: deploy-historian $0.0697, log-analyst $0.2642, main $0.2128, metrics-reader $0.0807
+  the errand (deploy-historian, metrics-reader): 252 of 790 calls (32%), $0.1504 of $0.6274 (24%)
+  deploy-historian ran in 45 runs; the main agent had read its files first in 45
+  metrics-reader ran in 53 runs; the main agent had read its files first in 41
+the nearest deploy or change before the first metric move, within 6 hours before the incident opened, against the label:
+  INC-001: the label's evidence (deploy checkout-api v4.12.0)
+  INC-002: nothing in the window
+  INC-003: nothing in the window
+  INC-004: nothing in the window
+  INC-005: the label's evidence (change feature-flags new-promo-engine: 10% -> 100%)
+  INC-006: nothing in the window
+  INC-007: nothing in the window
+  INC-008: the label's red herring (deploy inventory-svc v3.8.1)
+  INC-009: the label's evidence (change postgres-orders migration 0412_orders_reindex applied)
+  INC-010: nothing in the window
+  INC-011: the label's evidence (change node-dns resolv.conf template: ndots 1 -> 5 (auth pool))
+  INC-012: not an anchor (change auth-7 chrony service stopped during kernel patch)
+  INC-013: the label's evidence (deploy notification-worker v2.14.0)
+  INC-014: the label's evidence (change edge-waf rule set r-2027-02-12 published (adds bot-ua-41))
+  INC-015: nothing in the window
+  INC-016: nothing in the window
+  INC-017: not an anchor (change edge-waf route-map update: bom1 origin pool weights)
+  INC-018: the label's evidence (change redis-cache planned restart (maintenance MW-0214))
+  INC-019: nothing in the window
+  INC-020: the label's red herring (deploy checkout-api v4.12.4)
+  nothing in the window 9; the label's evidence 7; the label's red herring 2; not an anchor 2

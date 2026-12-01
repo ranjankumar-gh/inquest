@@ -43,6 +43,14 @@ RULES = (
     "rule (the owning subagent ran), counted as weak",
     "cited, correct: the oracle's cites_evidence and correct, as recorded",
 )
+# The Exit Ramp: how a link reads what the graph's plain nodes gathered (printed with
+# the card only when a record holds a `graph.gathered`).
+GATHERED_RULE = (
+    "gathered: an anchor whose file the graph's plain nodes handed to the main agent's first "
+    "message is planned (by code) and read at call 1; it is seen when a gathered line is the "
+    "anchor's line; a metric anchor whose summary does not print the line falls back to the weak "
+    "rule with the metrics node as its owner"
+)
 
 
 @dataclass(frozen=True)
@@ -164,17 +172,36 @@ def _names(description: str, path: str) -> bool:
     return path in description or any(k and k in text for k in keys)
 
 
+def gathered_files(record: Mapping[str, Any]) -> set[str]:
+    """The Exit Ramp: the bundle files the graph's plain nodes handed over."""
+    return {str(e.get("file")) for e in (record.get("graph") or {}).get("gathered") or []}
+
+
+def gathered_sighting(record: Mapping[str, Any], anchor: Mapping[str, Any],
+                      lines: Sequence[str]) -> bool:
+    """Whether a line the plain nodes handed over is the anchor's line."""
+    rows = anchor_rows(lines, str(anchor["match"]))
+    held = {line for e in (record.get("graph") or {}).get("gathered") or []
+            if e.get("file") == anchor["file"] for line in str(e.get("text", "")).splitlines()}
+    return any(lines[j] in held for j in rows)
+
+
 def planned(record: Mapping[str, Any], anchors: Sequence[Mapping[str, Any]]) -> Link:
     from inquest.records import TASK_LINE
 
     calls = list(record.get("trajectory") or [])
     if any("tasks" not in c for c in calls):
         return Link("planned", "n/a", None, "task calls not recorded")
+    # The Exit Ramp: an anchor the graph gathered was planned by code, not by a dispatch.
+    got = gathered_files(record)
+    left = [a for a in anchors if str(a["file"]) not in got]
     at, tasks = dispatch(record)
+    if not left and anchors:
+        return Link("planned", "pass", at, "gathered by the graph")
     if at is None:
         return Link("planned", "n/a", None, "never delegated")
     clipped = sum(len(str(t.get("description", ""))) >= TASK_LINE for t in tasks)
-    ok = all(any(_names(str(t.get("description", "")), str(a["file"])) for t in tasks) for a in anchors)
+    ok = all(any(_names(str(t.get("description", "")), str(a["file"])) for t in tasks) for a in left)
     note = f"{clipped} of {len(tasks)} descriptions clipped" if clipped else ""
     return Link("planned", "pass" if ok else "fail", at, note)
 
@@ -187,7 +214,8 @@ def chain(record: Mapping[str, Any], label: Mapping[str, Any]) -> list[Link]:
     calls = list(record.get("trajectory") or [])
     last = len(calls) - 1 if calls else None
     links = [planned(record, anchors)]
-    reached = [_reached(record, str(a["file"])) for a in anchors]
+    got = gathered_files(record)
+    reached = [0 if str(a["file"]) in got else _reached(record, str(a["file"])) for a in anchors]
     met = [r for r in reached if r is not None]
     links.append(Link("read", "pass" if len(met) == len(reached) else "fail",
                       max(met, default=None)))
@@ -197,9 +225,15 @@ def chain(record: Mapping[str, Any], label: Mapping[str, Any]) -> list[Link]:
         states: list[tuple[str, int | None]] = []
         for a in anchors:
             path = str(a["file"])
-            s, at = sighting(record, a, bundle_lines(incident, path, tenant))
+            lines = bundle_lines(incident, path, tenant)
+            if path in got and gathered_sighting(record, a, lines):
+                states.append(("seen", 0))
+                continue
+            s, at = sighting(record, a, lines)
             if s in ("no", "pointed") and not path.startswith("logs/"):
                 weak = _weak(record, path)
+                if weak is None and path in got and path.startswith("metrics/"):
+                    weak = 0  # the Exit Ramp: the metrics node ran
                 if weak is not None:
                     s, at = "weak", weak
             states.append((s, at))
@@ -517,6 +551,8 @@ def card_lines(files: Sequence[str], timelines: Sequence[str] = (), model: str =
     lines = [f"trajectory scorecard: {len(files)} files, {sum(len(rs) for _, rs in per_file)} run records; "
              f"scored: {model}, Halyard, finished runs, warm-ups and killed attempts left out",
              *[f"rule {r}" for r in RULES]]
+    if any(gathered_files(r) for _, rs in per_file for r in rs):
+        lines.append(f"rule {GATHERED_RULE}")
     rows: list[tuple[dict[str, Any], list[Link]]] = []
     for spec, rs in per_file:
         for r in scorable(rs, model):

@@ -1,0 +1,31 @@
+R0's earlier drills: each free drill's printout at this chapter's code (runs/closer/pin/drills/, captured with --no-docker) against Chapter 19's capture at the pin (runs/ch19/pin/drills/, with Docker)
+approvals.txt: identical
+authority.txt: identical
+bounds.txt: identical
+context.txt: identical
+delegate.txt: identical
+exits.json: identical
+graph.txt: identical
+memory.txt: identical
+memory-verify.txt: identical
+plan.txt: identical
+profile.txt: identical
+relay.txt: identical
+resume.txt: differs
+  < default: a kill skips the finally and leaves the container running: PASS
+  <   ok   the child was killed after execute
+  <   ok   its container is left running
+  <   containers left by the kill: 1
+  < override: the resume removes the container the kill left: PASS
+  <   ok   the kill left the run's container
+  <   ok   the resume removed it before the first step
+  <   ok   the cut execute ran again, in a new container
+  <   ok   no container is left after the resumed run
+  <   ok   the run answers
+  <   left by the kill 1, removed 1, left after 0; execute calls on resume 1
+skills.txt: identical
+skills-verify.txt: identical
+tenants.txt: identical
+timeline.txt: identical
+trajectory.txt: identical
+(resume: the two Docker cases, which --no-docker leaves out; no other line differs)

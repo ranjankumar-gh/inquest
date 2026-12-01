@@ -31,7 +31,8 @@ def earlier_arms() -> list[str]:
     """The arms in diff.ARMS order, without the Agent Server's and the durable ones."""
     from inquest.diff import ARMS
 
-    return [name for name in ARMS if name not in SKIPPED]
+    # The Exit Ramp: an arm on durable stores (the ported arm) is printed with the durable ones.
+    return [name for name, arm in ARMS.items() if name not in SKIPPED and arm.durable is None]
 
 
 def durable_arms() -> list[str]:

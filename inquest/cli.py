@@ -35,6 +35,9 @@ inquest listing --memory [FILE FILE@memory]  (Chapter 11: the memory section, of
 inquest batch --arm memory --no-gate --memory-file FILE  (Chapter 11: the ungated default)
 inquest chain --arm memory --first X --then Y  (Chapter 11: two sessions on one store)
 inquest drill --tenants --durable    (Chapter 15: the canary drill and purge on SQLite stores)
+inquest drill --port                 (The Exit Ramp: the port drill and its controls)
+inquest graph show --arm ported      (The Exit Ramp: the ported graph as built)
+inquest exit-ramp [decide|errand]    (The Exit Ramp: the checklist, the port's decision)
 """
 
 from __future__ import annotations
@@ -156,10 +159,15 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.profile import main as profile_main
 
         return profile_main(args_in[1:])
+    if args_in[:1] == ["exit-ramp"]:
+        from inquest.exit_ramp import main as exit_ramp_main
+
+        return exit_ramp_main(args_in[1:])
     ap = argparse.ArgumentParser(prog="inquest")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("upgrade", help="Chapter 19: the upgrade gate (plan, capture, free, decide)", add_help=False)
     sub.add_parser("profile", help="Chapter 19: the shared harness profile (show, check, seal)", add_help=False)
+    sub.add_parser("exit-ramp", help="The Exit Ramp: the checklist, answered (decide, errand)", add_help=False)
     sub.add_parser("generate")
     r = sub.add_parser("run")
     r.add_argument("incident")
@@ -348,6 +356,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="Chapter 16: the graph drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--profile", action="store_true",
                     help="Chapter 19: the profile drill (two teams, one profile; defaults, overrides, controls)")
+    dr.add_argument("--port", action="store_true",
+                    help="The Exit Ramp: the port drill (overrides, controls); exit 1 unless as built")
     dr.add_argument("--trajectory", action="store_true",
                     help="Chapter 18: the scorecard drill (defaults, overrides, controls); exit 1 unless as built")
     dr.add_argument("--durable", action="store_true",
@@ -504,6 +514,8 @@ def main(argv: list[str] | None = None) -> int:
     gr = sub.add_parser("graph", help="Chapter 16: the incident-response graph")
     grs = gr.add_subparsers(dest="graph_cmd", required=True)
     grsh = grs.add_parser("show", help="nodes, edges, the contract, triage per incident, each agent's tools")
+    grsh.add_argument("--arm", default="graph", choices=("graph", "ported"),
+                      help="The Exit Ramp: ported prints the ported graph")
     grsh.add_argument("--out", default=None)
     gro = grs.add_parser("outcomes", help="per graph run: requests, decisions, effects per key; R9's counts")
     gro.add_argument("files", nargs="+", help="run files; FILE@ARM keeps one arm")
@@ -803,6 +815,14 @@ def main(argv: list[str] | None = None) -> int:
         _emit(lines, args.out)
         # Exit 1 unless every default and override passes and every control fails.
         return 0 if profile_expected(lines) else 1
+    elif args.cmd == "drill" and args.port:
+        from inquest.authority_drill import as_expected as port_expected
+        from inquest.port_drill import drill_lines as port_lines
+
+        lines = port_lines()
+        _emit(lines, args.out)
+        # Exit 1 unless every override passes and every control fails.
+        return 0 if port_expected(lines) else 1
     elif args.cmd == "drill" and args.trajectory:
         from inquest.authority_drill import as_expected as trajectory_expected
         from inquest.trajectory_drill import drill_lines as trajectory_lines
@@ -830,6 +850,11 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.graph import show_lines as graph_show
 
         if args.graph_cmd == "show":
+            if args.arm == "ported":
+                from inquest.port import show_lines as port_show
+
+                _emit(port_show(), args.out)
+                return 0
             _emit(graph_show(), args.out)
             return 0
         _need([spec.partition("@")[0] for spec in args.files])

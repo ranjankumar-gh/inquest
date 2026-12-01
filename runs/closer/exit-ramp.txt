@@ -1,0 +1,61 @@
+the exit ramp checklist (exit_ramp.yml), answered for Inquest from committed files
+1. Count the ledger by verdict and by decision. Is it mostly override?
+   53 rows: override 33, tune 6, keep 10, none 4
+   the five rented decisions: 33 rows, override 18, tune 5, keep 7, none 3
+     own: override 15, tune 1, keep 3, none 1
+     context: override 4, tune 4, keep 2, none 3
+     act: override 8
+     plan: override 1, keep 1
+     delegate: override 3, tune 1, keep 2
+     remember: override 2, keep 2
+2. Sort the overrides. Does the harness's mechanism still run under your code, or has your code replaced it? The second kind is harness you already write.
+   19 of 33 overrides wrap the harness: its mechanism runs under Inquest's code (a middleware on its lists, a parameter, a scoped registration)
+   14 replace it: Inquest's code does the job (act.approval_expiry, own.run_bounds, own.subagent_budget, own.run_deadline, own.stop_reach, own.replay_effects, own.resume_reconcile, own.node_runtime, own.node_boundary, own.approval_location, own.event_stream, own.trace_export, own.run_evaluation, own.dependency_pin)
+3. Find the fixed errand in your records: the steps every run takes the same way, and the specialists whose inputs code can compute. What do they cost?
+   runs/ch19/before.jsonl@graph: 60 scored runs; the main agent read incident.yml, alerts.json, deploys.json, changes.json in 60 of 60
+   model calls by agent: deploy-historian 139, log-analyst 172, main 366, metrics-reader 113
+   spend by agent: deploy-historian $0.0697, log-analyst $0.2642, main $0.2128, metrics-reader $0.0807
+   the errand (deploy-historian, metrics-reader): 252 of 790 calls (32%), $0.1504 of $0.6274 (24%)
+   deploy-historian ran in 45 runs; the main agent had read its files first in 45
+   metrics-reader ran in 53 runs; the main agent had read its files first in 41
+4. Ask the shape test of each part, not of the whole task. A part whose steps you can write down is a plain node; an open-ended part stays with the agent.
+   the four bundle reads: stategraph
+   the deploy and change history: stategraph
+   the metric summaries: stategraph
+   the log reading: deep agent as one step in a graph
+   the conclusion: deep agent as one step in a graph
+5. Hand over facts, not conclusions. Score any ranking a plain node would compute against your labels before you port it.
+   the nearest deploy or change before the first metric move, within 6 hours before the incident opened, against the label:
+   INC-001: the label's evidence (deploy checkout-api v4.12.0)
+   INC-002: nothing in the window
+   INC-003: nothing in the window
+   INC-004: nothing in the window
+   INC-005: the label's evidence (change feature-flags new-promo-engine: 10% -> 100%)
+   INC-006: nothing in the window
+   INC-007: nothing in the window
+   INC-008: the label's red herring (deploy inventory-svc v3.8.1)
+   INC-009: the label's evidence (change postgres-orders migration 0412_orders_reindex applied)
+   INC-010: nothing in the window
+   INC-011: the label's evidence (change node-dns resolv.conf template: ndots 1 -> 5 (auth pool))
+   INC-012: not an anchor (change auth-7 chrony service stopped during kernel patch)
+   INC-013: the label's evidence (deploy notification-worker v2.14.0)
+   INC-014: the label's evidence (change edge-waf rule set r-2027-02-12 published (adds bot-ua-41))
+   INC-015: nothing in the window
+   INC-016: nothing in the window
+   INC-017: not an anchor (change edge-waf route-map update: bom1 origin pool weights)
+   INC-018: the label's evidence (change redis-cache planned restart (maintenance MW-0214))
+   INC-019: nothing in the window
+   INC-020: the label's red herring (deploy checkout-api v4.12.4)
+   nothing in the window 9; the label's evidence 7; the label's red herring 2; not an anchor 2
+6. Port behind one declared variable, and keep the old build runnable.
+   graph -> ported: overrides that differ: graph; other fields that differ: none
+   the graph arm is still in the code: True
+7. Tell your instruments what the port changes before any run, and prove it offline with controls that miss.
+   declared before any run: clause 3's direction, fewer calls and tokens; the path links read what was gathered
+   the port drill: 8 cases, as built: True
+8. Measure against your last scorecard and a same-day control, with the rule fixed first.
+   not answered: runs/closer/decision.txt not written yet
+9. Read what is left to rent. If the remainder is open-ended, keep renting it under the upgrade gate and name the event that asks again; if it is a fixed process too, leave the harness for plain code or a plain StateGraph.
+   still rented: 10 keep, 6 tune and 4 no-verdict rows, and the overrides that wrap the harness
+   the open-ended parts the deep agent keeps: the log reading, the conclusion
+   what asks again: a bundle format that changes (the shape test's worksheet), or a release that moves the tools the agent is offered (the upgrade gate)

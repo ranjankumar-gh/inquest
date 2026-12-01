@@ -165,8 +165,14 @@ def run_incident(
     more callback on the graph's invoke, in TIMELINE (a directory; the stores'
     `timelines/` when not given; False for none). It is not in the fingerprint: it
     changes no request. The record's notes say where it is.
+
+    The Exit Ramp: a GRAPH that is ported (`inquest.port.PORTED`) builds Inquest with
+    its specialists and prompt, runs the ported graph (the plain nodes `history` and
+    `metrics` before the node, their facts on the agent's first message), and keeps
+    what crossed in the record's `graph.gathered`.
     """
     graph = overrides.pop("graph", None)
+    ported = bool(getattr(graph, "ported", False))
     # Chapter 18: the rubric arm's rubric (inquest.rubric.SPEC), put on the agent's input.
     rubric = overrides.pop("rubric", None)
     # Chapter 19: an arm built from the shared harness profile is refused before anything
@@ -390,6 +396,7 @@ def run_incident(
         subagent_overrides=subagent_overrides,
         keys=action_keys(durable, thread_id) if durable is not None and graph is None else None,
         actions=graph is None,
+        **({"main_prompt": graph.prompt, "specialists": graph.specialists} if ported else {}),
         **{k: v for k, v in overrides.items() if k not in held},
     )
     if graph is not None:
@@ -419,6 +426,7 @@ def run_incident(
         ) | ({"bounds": bounds} if bounds is not None else {})
         | ({"stores": durable} if durable is not None else {})
         | ({"graph": graph} if graph is not None else {})
+        | ({"main_prompt": _prompt(graph.prompt)} if ported else {})
         | ({"rubric": rubric} if rubric is not None else {}),
         tenant=tenant,
         subagent_overrides=subagent_overrides,
@@ -494,14 +502,23 @@ def run_incident(
             agent, bundle=bundle, incident=incident, skills=installed.files if installed else None,
             recursion_limit=bounds.recursion_limit if bounds is not None else None, guard=guard,
             store=stores.store if stores is not None else None,
-            rubric=str(rubric.text) if rubric is not None else None)
-        runner = build_graph(
-            node, triage=triage_node(bundle, {**bounds.as_dict()["run"], "recursion_limit": bounds.recursion_limit}
-                                     if bounds is not None else {}),
+            rubric=str(rubric.text) if rubric is not None else None,
+            **({"facts": _facts_message()} if ported else {}))
+        nodes: dict[str, Any] = dict(
+            triage=triage_node(bundle, {**bounds.as_dict()["run"], "recursion_limit": bounds.recursion_limit}
+                               if bounds is not None else {}),
             approve=approve_node(gates.card if gates is not None else None),
             publish=publish_node(sink, keyed=durable is None or durable.keyed != "none"),
             checkpointer=stores.saver if stores is not None else None,
             store=stores.store if stores is not None else None)
+        if ported:
+            from inquest.port import build_ported, history_node, metrics_node
+
+            # The Exit Ramp: the two plain nodes between triage and the node.
+            runner = build_ported(node, history=history_node(bundle, graph.history),
+                                  metrics=metrics_node(bundle, graph.metrics), **nodes)
+        else:
+            runner = build_graph(node, **nodes)
     if gates is not None:
         from inquest.approvals import ApprovalLoop
 
@@ -686,6 +703,10 @@ def run_incident(
         from inquest.graph import record as graph_record
 
         record.graph = graph_record(result, stores.saver if stores is not None else None, thread_id)
+        if ported:
+            from inquest.port import gathered
+
+            record.graph["gathered"] = gathered(result)
     if meter is not None:
         record.bounds = meter.report()
     if rubric is not None:
@@ -869,3 +890,16 @@ def _jsonable(content: Any) -> Any:
         return content
     except TypeError:
         return str(content)
+
+
+def _facts_message() -> Any:
+    from inquest.port import facts_message
+
+    return facts_message
+
+
+def _prompt(text: str) -> Any:
+    """The Exit Ramp: the ported build's prompt, named in the fingerprint by its hash."""
+    from inquest.agent import Prompt
+
+    return Prompt(text)

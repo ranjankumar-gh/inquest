@@ -1,0 +1,41 @@
+the ported graph (ported:7f5f697d1580)
+nodes: triage, history, metrics, investigate, approve, publish
+edges:
+  START -> triage
+  triage -> history and metrics if route is investigate, else END
+  history, metrics -> investigate (it waits for both)
+  investigate -> approve if the report parsed and requests an action, else END
+  approve -> publish if any request is approved or edited, else END
+  publish -> END
+state (the contract): incident, tenant, severity, route, would_hold, budget, reply, report, evidence, requests, decisions, published, refusals, history, metrics
+specialists declared: log-analyst
+the delegation sentence:
+  graph:  'Delegate log reading to log-analyst, deploy and change history to deploy-historian,\nand metric analysis to metrics-reader.'
+  ported: 'Delegate log reading to log-analyst.'
+facts in the first message, per incident (history rows, metric series, characters):
+  INC-001 rows 2 series 2 chars 854
+  INC-002 rows 0 series 1 chars 305
+  INC-003 rows 0 series 1 chars 276
+  INC-004 rows 1 series 2 chars 654
+  INC-005 rows 1 series 1 chars 426
+  INC-006 rows 0 series 1 chars 304
+  INC-007 rows 0 series 1 chars 285
+  INC-008 rows 2 series 2 chars 822
+  INC-009 rows 1 series 2 chars 647
+  INC-010 rows 0 series 2 chars 495
+  INC-011 rows 1 series 1 chars 448
+  INC-012 rows 1 series 1 chars 440
+  INC-013 rows 1 series 2 chars 724
+  INC-014 rows 1 series 1 chars 442
+  INC-015 rows 1 series 2 chars 646
+  INC-016 rows 0 series 1 chars 308
+  INC-017 rows 1 series 3 chars 820
+  INC-018 rows 1 series 2 chars 639
+  INC-019 rows 0 series 1 chars 323
+  INC-020 rows 2 series 1 chars 670
+  largest 854 chars, median 495
+tools each agent holds (the graph build -> the ported build):
+  main: 9 -> 9, the same
+  log-analyst: 9 -> 9, the same
+  deploy-historian: 10 -> not declared
+  metrics-reader: 9 -> not declared

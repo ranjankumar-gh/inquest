@@ -1,0 +1,60 @@
+[default (workspace-provenance)] task offers: general-purpose, log-analyst, deploy-historian, metrics-reader
+  main: 16 tools; beyond the filesystem tools: list_changes, list_deploys, page_oncall, post_postmortem, query_metrics, search_logs, set_incident_status, task
+  general-purpose: 15 tools; beyond the filesystem tools: list_changes, list_deploys, page_oncall, post_postmortem, query_metrics, search_logs, set_incident_status
+  log-analyst: 9 tools; beyond the filesystem tools: search_logs
+  deploy-historian: 10 tools; beyond the filesystem tools: list_changes, list_deploys
+  metrics-reader: 9 tools; beyond the filesystem tools: query_metrics
+  main shares with a declared subagent: list_changes, list_deploys, query_metrics, search_logs
+[scoped main] task offers: general-purpose, log-analyst, deploy-historian, metrics-reader
+  main: 12 tools; beyond the filesystem tools: page_oncall, post_postmortem, set_incident_status, task
+  general-purpose: 11 tools; beyond the filesystem tools: page_oncall, post_postmortem, set_incident_status
+  log-analyst: 9 tools; beyond the filesystem tools: search_logs
+  deploy-historian: 10 tools; beyond the filesystem tools: list_changes, list_deploys
+  metrics-reader: 9 tools; beyond the filesystem tools: query_metrics
+  main shares with a declared subagent: nothing
+[no general-purpose] task offers: log-analyst, deploy-historian, metrics-reader
+  main: 16 tools; beyond the filesystem tools: list_changes, list_deploys, page_oncall, post_postmortem, query_metrics, search_logs, set_incident_status, task
+  log-analyst: 9 tools; beyond the filesystem tools: search_logs
+  deploy-historian: 10 tools; beyond the filesystem tools: list_changes, list_deploys
+  metrics-reader: 9 tools; beyond the filesystem tools: query_metrics
+  main shares with a declared subagent: list_changes, list_deploys, query_metrics, search_logs
+[inline] task offers: no task tool
+  main: 15 tools; beyond the filesystem tools: list_changes, list_deploys, page_oncall, post_postmortem, query_metrics, search_logs, set_incident_status
+  main shares with a declared subagent: nothing
+default (workspace-provenance): FAIL
+  MISS main holds no subagent tool
+  ok   declared subagents keep their tools
+  MISS general-purpose absent from the task list
+  MISS task refuses general-purpose
+  ok   the switch does not outlive its build
+scoped main: PASS
+  ok   main holds no subagent tool
+  ok   declared subagents keep their tools
+no general-purpose: PASS
+  ok   general-purpose absent from the task list
+  ok   task refuses general-purpose
+  ok   the switch does not outlive its build
+inline: PASS
+  ok   the main agent has no task tool
+  ok   general-purpose absent from the task list
+  ok   task refuses general-purpose
+  ok   the switch does not outlive its build
+control: a spec named general-purpose: FAIL
+  MISS general-purpose absent from the task list
+  MISS task refuses general-purpose
+  ok   the switch does not outlive its build
+control: the profile left registered: FAIL
+  ok   general-purpose absent from the task list
+  ok   task refuses general-purpose
+  MISS the switch does not outlive its build
+control: scoping on the subagent list: FAIL
+  MISS main holds no subagent tool
+  ok   declared subagents keep their tools
+task tool description: template 1,072 characters; as built 1,697 with general-purpose, 1,331 without
+model= on deploy-historian (offline clients; no call is made):
+  main: claude-haiku-5-5; no harness profile
+  general-purpose: claude-haiku-5-5; no harness profile
+  log-analyst: claude-haiku-5-5; no harness profile
+  deploy-historian: claude-haiku-4-5; a harness profile (prompt suffix 1,455 characters)
+  metrics-reader: claude-haiku-5-5; no harness profile
+  delegate.subagent_model reads: general-purpose: main's model; log-analyst: main's model; deploy-historian: claude-haiku-4-5; metrics-reader: main's model

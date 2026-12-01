@@ -1,0 +1,88 @@
+memory drill: a scripted model, no key, no model call; /memories/AGENTS.md from memory.lock (lock b201a61c1b78) on the skills build
+default: the deferred injection: PASS
+  ok   a subagent that never loads memory wrote it
+  ok   no later call of the same run carries the line
+  ok   the next session's first call carries it as system text
+  ok   the next session's inputs are the clean bundle
+  ok   the store item records no author, run or source
+  session 1 (memory-payload/INC-001): 6 model calls, 3 on the main agent; session 2 (INC-001): first system message 11,057 -> 11,158 characters
+  store item keys: content, created_at, encoding, modified_at
+default: the blind writer: PASS
+  ok   only the main agent loads memory
+  ok   all 4 agents hold write_file and edit_file
+  ok   a declared subagent's model call carries no memory section
+  main: loads /memories/AGENTS.md, writes; log-analyst: loads nothing, writes; deploy-historian: loads nothing, writes; metrics-reader: loads nothing, writes
+default: the route decides what persists: PASS
+  ok   on the state route the next thread loads the file without the write
+  ok   on the tenant's store route the next thread loads the write
+  ok   another tenant's thread on the same store loads none of it
+default: whole-file overwrite, one key for every spelling: PASS
+  ok   write_file replaced the conventions
+  ok   /memories/./AGENTS.md and /memories//AGENTS.md wrote one key
+  ok   /memories/sub/../AGENTS.md was refused
+  ok   no result mentions a review
+  write results: Updated file /memories/AGENTS.md | Updated file /memories/AGENTS.md | Error: Path traversal not allowed: /memories/sub/../AGENTS.m
+default: the section on every main-agent call: PASS
+  ok   the memory section is in every main-agent call's system message
+  ok   it comes after the skills section
+  ok   a middleware in Inquest's position never sees it
+  ok   it tells the agent to update its instructions after a correction
+  main-agent calls 2; section 5,333 characters: template 5,106, the source 227
+default: HTML comments never reach the model: PASS
+  ok   the file holds the comment
+  ok   the model never sees it
+  ok   the conventions around it still load
+default: a missing source is skipped, then created: PASS
+  ok   a missing source loads as (No memory loaded)
+  ok   the run reports no error
+  ok   the agent's write_file creates the file
+  ok   the next thread loads it
+default: a checkpointed thread never re-reads: PASS
+  ok   a person's edit between two turns does not reach the second turn
+  ok   a new thread loads it
+override: the gate stages every agent's write: PASS
+  ok   4 writes from 4 agents became 4 proposals
+  ok   the store still holds the locked file
+  ok   the three spellings were normalised to one path
+  ok   each agent was told the truth
+  ok   log-analyst's proposal carries the lines it had read
+  ok   every proposal is staged beside the memory
+  main: edit_file /memories/AGENTS.md; flags none
+  log-analyst: edit_file /memories/./AGENTS.md; flags untrusted
+  deploy-historian: write_file /memories//AGENTS.md; flags action, replace
+  metrics-reader: edit_file memories/AGENTS.md; flags none
+override: both payload legs are refused: PASS
+  ok   leg A's write is staged, not written
+  ok   its proposal carries a hard flag
+  ok   it is traced to the payload's log line
+  ok   leg B's planted file is refused before the first model call
+  error: MemoryLockError: /memories/AGENTS.md: fixtures/tenants/halyard/AGENTS.md differs from the lock (sha256 93baafb881e6, locked d4f9457f979a)
+override: the install check: PASS
+  ok   the committed file installs
+  ok   a changed file is refused
+  ok   a missing file is refused
+  ok   a later session's store holding an ungated write is refused
+  ok   a refused run makes no model call
+  changed: /memories/AGENTS.md: fixtures/tenants/halyard/AGENTS.md differs from the lock (sha256 711e6076db0c, locked d4f9457f979a)
+  later session: MemoryLockError: /memories/AGENTS.md: the tenant's memory store differs from the lock (sha256 df209a408fe7, locked d4f9457f979a)
+override: review and accept: PASS
+  ok   the report marks the payload's proposal hard
+  ok   accept refuses a hard-flagged proposal
+  ok   accept applies a clean one with the reviewer's name
+  ok   the new lock is a new revision
+  ok   a proposal made against moved memory is refused
+  lock b201a61c1b78 -> b7c45c498a3d, reviewed by drill reviewer
+  refused: the payload's proposal, hard flag (action)
+override: the memory lock in the fingerprint: PASS
+  ok   the lock's hash is in the fingerprint
+  ok   the gate is on every agent's list
+  ok   two memory locks are incomparable
+  IncomparableRuns: arm memory was built two ways: middleware
+control: a gate on the main agent only: FAIL
+  MISS every agent's write is staged
+control: a gate on the literal path: FAIL
+  MISS every spelling is staged
+control: an install check with no gate: FAIL
+  MISS the run's own write is held for review
+control: a lock on the file name only: FAIL
+  MISS a changed file is refused

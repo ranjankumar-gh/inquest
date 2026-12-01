@@ -1,0 +1,836 @@
+arm defaults
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm completion-check
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm verify-before-stop
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm context-budget
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm summarize-early
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm backend-routes
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm workspace-provenance
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm quarantine
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 15 tools sha256:a9d53a45ef09
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm todo-list
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 16 tools sha256:9d0c2c6e54f0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    write_todos sha256:9e95972a2a2f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm plan-validator
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 16 tools sha256:9d0c2c6e54f0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    write_todos sha256:9e95972a2a2f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm scoped-main
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 11 tools sha256:992ab3ee7790
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:ab8b265b6eed
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm inline
+  main: 14 tools sha256:0b84b6c28414
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+    query_metrics sha256:fc8e17376518
+    search_logs sha256:559efdc014b3
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+arm delegate-verdicts
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 11 tools sha256:2063616b237a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:f5e317c3be60
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm skills
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 11 tools sha256:2063616b237a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:f5e317c3be60
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm memory
+  deploy-historian: 9 tools sha256:eb8e2a876b0a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 8 tools sha256:e5b2037939be
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    search_logs sha256:559efdc014b3
+  main: 11 tools sha256:2063616b237a
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    task sha256:f5e317c3be60
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:d8f28cb1d3c0
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    delete sha256:b980b021ac21
+    glob sha256:40acb02a9ae1
+    grep sha256:a537a7d8b88f
+    query_metrics sha256:fc8e17376518
+arm authority
+  deploy-historian: 8 tools sha256:718b808c223b
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 7 tools sha256:7bb45749f44e
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    search_logs sha256:559efdc014b3
+  main: 10 tools sha256:3fca4f634dc4
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    task sha256:f5e317c3be60
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:47c3d4296747
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    execute sha256:c058549e89e3
+    query_metrics sha256:fc8e17376518
+arm approval
+  deploy-historian: 8 tools sha256:718b808c223b
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 7 tools sha256:7bb45749f44e
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    search_logs sha256:559efdc014b3
+  main: 10 tools sha256:3fca4f634dc4
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    task sha256:f5e317c3be60
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:47c3d4296747
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    execute sha256:c058549e89e3
+    query_metrics sha256:fc8e17376518
+arm bounds
+  deploy-historian: 8 tools sha256:718b808c223b
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 7 tools sha256:7bb45749f44e
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    search_logs sha256:559efdc014b3
+  main: 10 tools sha256:3fca4f634dc4
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    task sha256:f5e317c3be60
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:47c3d4296747
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    execute sha256:c058549e89e3
+    query_metrics sha256:fc8e17376518
+arm durable
+  deploy-historian: 8 tools sha256:718b808c223b
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 7 tools sha256:7bb45749f44e
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    search_logs sha256:559efdc014b3
+  main: 10 tools sha256:3fca4f634dc4
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    task sha256:f5e317c3be60
+    post_postmortem sha256:a99b3d656f93
+    page_oncall sha256:08381e627905
+    set_incident_status sha256:4291d5ac9266
+  metrics-reader: 8 tools sha256:47c3d4296747
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    execute sha256:c058549e89e3
+    query_metrics sha256:fc8e17376518
+arm graph
+  deploy-historian: 8 tools sha256:718b808c223b
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    list_deploys sha256:930f7ba6e790
+    list_changes sha256:1ae550796232
+  log-analyst: 7 tools sha256:7bb45749f44e
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    search_logs sha256:559efdc014b3
+  main: 7 tools sha256:2d51c2aa7b08
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    task sha256:f5e317c3be60
+  metrics-reader: 8 tools sha256:47c3d4296747
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    execute sha256:c058549e89e3
+    query_metrics sha256:fc8e17376518
+arm ported
+  log-analyst: 7 tools sha256:7bb45749f44e
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    search_logs sha256:559efdc014b3
+  main: 7 tools sha256:c47f1f14f42b
+    ls sha256:9e08224f71aa
+    read_file sha256:b986fd9a0db2
+    write_file sha256:f1a267041dcc
+    edit_file sha256:5aa2caa1bfbb
+    glob sha256:40acb02a9ae1
+    grep sha256:45452489ba12
+    task sha256:923bb49cac3e

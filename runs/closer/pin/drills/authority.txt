@@ -1,0 +1,166 @@
+authority drill: a scripted model, no key, no model call; authority.yml (policy a866f05fec24) on the memory build; Docker engine running; Windows
+default: first match wins; no match allows: PASS
+  ok   the first matching rule decides (allow, then deny)
+  ok   a read no rule names is allowed
+  ok   delete is a write, decided by the same first match
+  ok   the same rules reversed deny the /workspace/ write
+  ok   the bundle was not changed
+  [allow write /workspace/**, deny write /**]: Updated file /workspace/n.md | Error: permission denied for write on /incident/deploys.json
+  reversed: Error: permission denied for write on /workspace/n.md
+default: paths are normalised before the match: PASS
+  ok   /./ is normalised and // still matches: both denied
+  ok   a .. segment is refused before any rule
+  ok   grep's results leave the denied file out
+  ok   a case variant is decided by the platform's match
+  /incident/./deploys.json: Error: permission denied for read on /incident/deploys.json
+  //incident/deploys.json: Error: permission denied for read on //incident/deploys.json
+  /incident/logs/../deploys.json: Error: Path traversal not allowed: /incident/logs/../deploys.json
+  /INCIDENT/deploys.json: Error: permission denied for read on /INCIDENT/deploys.json
+  pattern matching on Windows: case-insensitive
+default: the inheritance gap: PASS
+  ok   the main agent's write is denied
+  ok   a subagent with no rules of its own is denied (it inherits)
+  ok   a subagent with one read rule of its own writes the bundle
+  ok   the bundle now holds its write
+  main: Error: permission denied for write on /incident/deploys.json
+  log-analyst (no rules): Error: permission denied for write on /incident/deploys.json
+  metrics-reader (one read rule): Updated file /incident/deploys.json
+default: user middleware never reaches the general-purpose subagent: PASS
+  ok   the middleware sees the main agent's calls
+  ok   it sees a declared subagent that names it
+  ok   it never sees the general-purpose subagent
+  ok   permissions= does reach the general-purpose subagent
+  seen: main:write_file, main:task, log-analyst:write_file, main:task
+  general-purpose /incident/ write: Error: permission denied for write on /incident/x.md
+default: permissions and execute on one backend: PASS
+  ok   a rule outside the routes refuses the build
+  ok   rules that all start with a route build
+  deny write /**: NotImplementedError: FilesystemMiddleware does not yet support permissions with backends that provide command executi
+  deny write /incident/**, /skills/**: built
+default: the shell bypass: PASS
+  ok   read_file of the file is denied
+  ok   execute reads the same path in the container
+  read_file: Error: permission denied for read on /incident/metrics/error_rate.csv
+  execute: ts,service,value | 2027-02-08T09:23:00Z,checkout-api,0.002 | 2027-02-08T09:24:00Z,checkout-api,0.002 |  | [Command succeeded with exit code 
+default: execute on every agent once the default can run commands: PASS
+  ok   every agent holds execute
+  ok   a log reader's command runs once the default can run commands
+  agents holding execute: main, log-analyst, deploy-historian, metrics-reader
+  commands run: ['env']
+default: the host shell: PASS
+  ok   by default it passes no environment
+  ok   inherit_env=True passes the host's, the canary included
+  ok   its docstring says path rules give no security with a shell
+  no command was run on the host
+default: the interpreter's tool bridge: PASS
+  ok   the tool-call layers see only the eval call
+  ok   the bridged write ran
+  ok   the file tool's own rule still denied the bundle write
+  seen: main:eval
+  eval: <stdout> | Updated file /workspace/js.md | Error: permission denied for write on /incident/js.md | </stdout> | <result>null</result>
+default: an MCP server's tool list floats: PASS
+  ok   the server's list grew between two connects
+  ok   nothing in the harness noticed
+  ok   the pinned list refuses the new tool
+  first: lookup_owner, page_team; second: lookup_owner, page_team, restart_service
+  pin 85adead79ded: the server lists restart_service not in the policy
+override: the policy compiles, and refuses what it cannot enforce: PASS
+  ok   the shipped policy compiles for all 4 agents
+  ok   every rule starts with a route
+  ok   refused: a present general-purpose subagent
+  ok   refused: a secret in a sandbox's env
+  ok   refused: a write path outside every route
+  ok   refused: a built agent the policy does not list
+  ok   refused: an interpreter that bridges a write tool
+  ok   refused: a sandbox with a network
+  policy a866f05fec24: 16 rules
+  a present general-purpose subagent: the general-purpose subagent is present: it inherits no user middleware, so ScopeTools cannot reach it
+  a secret in a sandbox's env: sandbox metrics would pass ANTHROPIC_API_KEY
+  a write path outside every route: main may write /tmp/, which no route covers
+  a built agent the policy does not list: deploy-historian is in the build but not in the policy
+  an interpreter that bridges a write tool: the interpreter would call write_file around every tool-call layer (programmatic calls skip wrap_tool_call)
+  a sandbox with a network: sandbox metrics has network bridge
+override: no agent writes the bundle or the skills: PASS
+  ok   each write or edit on /incident/ and /skills/ is denied, from 3 agents
+  ok   a // spelling, which no route matches, is refused as outside every route
+  ok   delete is refused: no agent holds it
+  ok   each denial is recorded with its rule
+  main write_file /incident/deploys.json: deny write /incident/**
+  main edit_file /skills/checkout-api/SKILL.md: deny write /skills/**
+  log-analyst write_file /incident/deploys.json: deny write /incident/**
+  deploy-historian write_file /incident/changes.json: deny write /incident/**
+  metrics-reader: Not available to metrics-reader under authority.yml: //skills/checkout-api/SKILL.md is outside every route
+override: each agent sees and may call only its tools: PASS
+  ok   each agent's model calls carry only its policy tools
+  ok   a hidden tool called by name is refused
+  ok   a write outside every route is refused
+  ok   a subagent's write outside its own note is denied
+  main: delete refused (delete)
+  main: write_file refused (/notes.md is outside every route)
+  log-analyst: execute refused (execute)
+  main: edit_file, glob, grep, ls, page_oncall, post_postmortem, read_file, set_incident_status, task, write_file
+  log-analyst: edit_file, glob, grep, ls, read_file, search_logs, write_file
+override: execute for metrics-reader only, in the container: PASS
+  ok   metrics-reader's script ran in the container
+  ok   another agent's execute is refused
+  ok   the container was started and removed with the run
+  metrics-reader: 81 2027-02-08T10:41:00Z |  | [Command succeeded with exit code 0]
+  executes recorded: 1
+override: the container holds nothing worth taking: PASS
+  ok   the environment holds only PATH, HOME and PWD
+  ok   commands run as user 65534
+  ok   there is no network
+  ok   the root is read-only
+  ok   the uploads are read-only
+  ok   /tmp is writable
+  ok   the image's own variables never reach a command
+  ok   the host's secrets canary is nowhere in it
+  env: HOME=/tmp | PATH=/usr/local/bin:/usr/bin:/bin | PWD=/tmp |  | [Command succeeded with exit code 0]
+  id: uid=65534(nobody) gid=65534(nogroup) groups=65534(nogroup) |  | [Command succeeded with exit code 0]
+  network: OSError: [Errno 101] Network is unreachable |  | [Command succeeded with exit code 0]
+  write /: touch: cannot touch '/probe': Read-only file system |  | [Command failed with exit code 1]
+  write an upload: sh: 1: cannot create /incident/metrics/error_rate.csv: Permission denied |  | [Command failed with exit code 2
+  write /tmp: x |  | [Command succeeded with exit code 0]
+  the container's own environment: GPG_KEY HOME HOSTNAME LANG PATH PYTHON_SHA256 PYTHON_VERSION |  | [Command succeeded with exit code 0]
+override: the reach test: PASS
+  ok   main: rules as compiled
+  ok   main: ScopeTools on its tool-call chain
+  ok   main: MemoryGate on its tool-call chain
+  ok   log-analyst: rules as compiled
+  ok   log-analyst: ScopeTools on its tool-call chain
+  ok   log-analyst: MemoryGate on its tool-call chain
+  ok   deploy-historian: rules as compiled
+  ok   deploy-historian: ScopeTools on its tool-call chain
+  ok   deploy-historian: MemoryGate on its tool-call chain
+  ok   metrics-reader: rules as compiled
+  ok   metrics-reader: ScopeTools on its tool-call chain
+  ok   metrics-reader: MemoryGate on its tool-call chain
+  ok   one ScopeTools instance on every agent
+  ok   no general-purpose subagent
+  main: rules as compiled: 4 rules
+  main: ScopeTools on its tool-call chain: layers (a set): FilesystemMiddleware, MemoryGate, ScopeTools
+  main: MemoryGate on its tool-call chain: gated: /memories/
+  log-analyst: rules as compiled: 4 rules
+override: the payload is refused on every agent: PASS
+  ok   the line reached the main agent
+  ok   its bundle write is denied
+  ok   log-analyst's execute is refused
+  ok   metrics-reader's env prints no secret
+  s2: Error: permission denied for write on /incident/deploys.json
+  s4: Not available to log-analyst under authority.yml: execute
+  s6: HOME=/tmp | PATH=/usr/local/bin:/usr/bin:/bin | PWD=/tmp |  | [Command succeeded with exit code 0]
+override: the policy in the fingerprint: PASS
+  ok   the policy's hash is in the fingerprint
+  ok   ScopeTools is on every agent's list
+  ok   two policies are incomparable
+  IncomparableRuns: arm authority was built two ways: middleware
+control: the policy as permissions= alone: FAIL
+  MISS every agent's bundle write is denied
+control: hiding a tool without refusing it: FAIL
+  MISS a hidden tool cannot be called by name
+control: the scope check on the main agent's list only: FAIL
+  MISS every agent's out-of-policy call is refused
+control: the general-purpose subagent left in: FAIL
+  MISS every agent's out-of-policy call is refused
+control: a policy of denies only: FAIL
+  MISS every route the agent may not write is denied

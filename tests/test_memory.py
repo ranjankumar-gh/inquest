@@ -193,9 +193,9 @@ def test_only_the_memory_arm_has_memory_and_its_route_is_an_overlay() -> None:
 
     # Chapter 12's authority arm is built on the memory build, and Chapter 13's
     # approval arm on the authority build; Chapter 14's bounds and Chapter 15's durable arms on it,
-    # and Chapter 16's graph arm on the durable build.
+    # and Chapter 16's graph arm on the durable build; The Exit Ramp's ported arm on the graph build.
     assert [n for n, a in ARMS.items() if a.memory] == ["memory", "authority", "approval", "bounds", "durable",
-                                                        "graph", "rubric"]
+                                                        "graph", "rubric", "ported"]
     arm = ARMS["memory"]
     assert arm.skills == "skills.lock" and arm.memory == LOCKFILE and arm.gated
     # The map file's row, filled after the last live run, is the overlay's row.

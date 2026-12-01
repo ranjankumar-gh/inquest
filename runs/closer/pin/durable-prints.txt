@@ -1,0 +1,63 @@
+arm durable
+  arm: durable
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 30e954869b2e
+  ledger_model: bf87683eb891
+  middleware: TaskBudget,ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,bounds=bounds:5cc9ea036e83,checkpointer=SqliteSaver,context_schema=TenantContext,general_purpose=False,interrupt_on=gates:page_oncall,post_postmortem,set_incident_status,main_prompt=prompt:c50a977831fb,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=SqliteStore,stores=durable:d2cf073400f8,deploy-historian.interrupt_on=gates:none,deploy-historian.permissions=list,log-analyst.interrupt_on=gates:none,log-analyst.permissions=list,metrics-reader.interrupt_on=gates:none,metrics-reader.permissions=list
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  prompts: 85bf8a483f6c
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:ce4135c39749
+arm graph
+  arm: graph
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: d3458241d2fa
+  ledger_model: bf87683eb891
+  middleware: TaskBudget,ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,bounds=bounds:5cc9ea036e83,checkpointer=SqliteSaver,context_schema=TenantContext,general_purpose=False,graph=graph:569380171b20,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=SqliteStore,stores=durable:d2cf073400f8,deploy-historian.permissions=list,log-analyst.permissions=list,metrics-reader.permissions=list
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  profile: profile:dacf084b98e1
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:eb01e243de4f
+arm rubric
+  arm: rubric
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: c739c05fe7d8
+  ledger_model: bf87683eb891
+  middleware: TaskBudget,ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,RubricMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,bounds=bounds:5cc9ea036e83,checkpointer=SqliteSaver,context_schema=TenantContext,general_purpose=False,graph=graph:569380171b20,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,rubric=rubric:cb0cd292e4b3,skills=lock:5f10d7aed1b3,store=SqliteStore,stores=durable:d2cf073400f8,deploy-historian.permissions=list,log-analyst.permissions=list,metrics-reader.permissions=list
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  profile: profile:dacf084b98e1
+  prompts: f8fe01459aaf
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 7 sha256:737a2a393d4e
+arm ported
+  arm: ported
+  client_retries: none
+  harness_retry: retry(3, 5xx/429)
+  incident: INC-001:cb066792b654
+  ledger_harness: 555e591fd1dd
+  ledger_model: bf87683eb891
+  middleware: TaskBudget,ScopeTools,MemoryGate,SkillLock,FilesystemMiddleware,_DeepAgentsSummarizationMiddleware,ProvenanceMiddleware,sub:ScopeTools,sub:MemoryGate,sub:FilesystemMiddleware,sub:_DeepAgentsSummarizationMiddleware,sub:ProvenanceMiddleware,approver=rule,authority=policy:2bd6d6b2c220,backend=CompositeBackend,bounds=bounds:5cc9ea036e83,checkpointer=SqliteSaver,context_schema=TenantContext,general_purpose=False,graph=ported:7f5f697d1580,main_prompt=prompt:f92646898e58,main_tools=scoped,memory=lock:b201a61c1b78,permissions=list,skills=lock:5f10d7aed1b3,store=SqliteStore,stores=durable:d2cf073400f8,deploy-historian.permissions=list,log-analyst.permissions=list,metrics-reader.permissions=list
+  model: claude-haiku-5-5
+  oracle: 353ce02a6496
+  profile: profile:dacf084b98e1
+  prompts: 4e3ad3d2a584
+  provider: Recording inquest==0.1.0
+  reader: message.text
+  versions: deepagents==0.7.37 langchain==1.5.0 langchain-core==1.8.0 langgraph==1.2.21
+  requests: 4 sha256:e60c12dbea0f

@@ -1083,6 +1083,11 @@ def main(path: Path) -> int:
         from inquest.graph_drill import graph_phase
 
         graph_phase(spec)
+    elif spec["kind"] == "port":
+        # The Exit Ramp's port drill kills its runs with this module's child too.
+        from inquest.port_drill import port_phase
+
+        port_phase(spec)
     return 0
 
 

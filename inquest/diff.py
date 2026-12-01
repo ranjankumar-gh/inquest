@@ -493,6 +493,12 @@ def _graph() -> Any:
     return GRAPH
 
 
+def _ported() -> Any:
+    from inquest.port import PORTED
+
+    return PORTED
+
+
 def _profile() -> Any:
     from inquest.profile import ProfileRef
 
@@ -667,6 +673,16 @@ ARMS: dict[str, Arm] = {
     "rubric": Arm(
         "rubric", context=_rubric(), routes="backend_routes.yml",
         overrides={**VERDICTS, "graph": _graph(), "rubric": _rubric_spec(), "profile": _profile()},
+        skills="skills.lock", memory="memory.lock", authority="authority.yml",
+        approver="rule", bounds="bounds.yml", durable="sync",
+    ),
+    # The Exit Ramp, on graph: the fixed errand ported into plain nodes, one declared
+    # variable. `history` and `metrics` hand the deploys, the changes and one metric
+    # summary per series to the node's first message; Inquest is built with log-analyst
+    # alone, its delegation sentence naming it; everything else is the graph arm's.
+    "ported": Arm(
+        "ported", context=_provenance(quarantine=False),
+        routes="backend_routes.yml", overrides={**VERDICTS, "graph": _ported(), "profile": _profile()},
         skills="skills.lock", memory="memory.lock", authority="authority.yml",
         approver="rule", bounds="bounds.yml", durable="sync",
     ),

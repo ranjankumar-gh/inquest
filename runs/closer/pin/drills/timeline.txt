@@ -1,0 +1,130 @@
+timeline drill: a scripted model that reports usage, no key, no model call; the defaults on Inquest's build alone and inside a parent graph, LangSmith in a clean child process; the overrides on the graph arm with the timeline; every kill a child process killed hard with os._exit at a named point, every resume in a process that never ran the run
+default: the v3 stream on Inquest names each specialist and its task call: PASS
+  ok   each specialist is a named subagent with its task call as cause
+  ok   every event has a timestamp and a seq
+  ok   the subagent and tool projections are there
+  projections lifecycle, messages, subagents, subgraphs, tool_calls, values; events {"lifecycle": 6, "messages": 40, "tools": 12, "values": 16}
+  started: deploy-historian <- main-0-1, log-analyst <- main-0-0, metrics-reader <- main-0-2
+  model calls 8, streamed 8
+default: watching the tokens streams every model call: PASS
+  ok   watching tokens streams every model call
+  ok   every streamed request differs from the plain one
+  ok   with disable_streaming no call streams and the tree is the same
+  tokens watched: 8 of 8 calls streamed; 8 of 8 request bodies differ ("stream": true)
+  disable_streaming: 0 of 8 streamed; specialists started 3
+default: the v3 stream on the incident-response graph's parent has no tool events: PASS
+  ok   the graph's stream has no subagent or tool projection
+  ok   it carries no tool events
+  ok   its lifecycle still names the specialists
+  projections lifecycle, messages, subgraphs, values; events {"lifecycle": 8, "messages": 41, "values": 19}
+  lifecycle started: deploy-historian, investigate, log-analyst, metrics-reader; model calls 8
+default: one callback handler on the graph's invoke holds the same tree: PASS
+  ok   every call has an unbroken parent chain
+  ok   every subagent call names its task call
+  ok   no call streams
+  rows 40 ({"chain": 26, "model": 8, "tool": 6}), parent not seen 0; model calls 8, streamed 0
+  model calls by agent and task: deploy-historian main-0-1 x2, log-analyst main-0-0 x2, metrics-reader main-0-2 x2, main - x2
+default: the record cannot place a call in time or split two dispatches: PASS
+  ok   the record keeps no time per call
+  ok   the record names no task call per call
+  ok   the meter keeps one bucket for two dispatches of one specialist
+  trajectory keys: agent, cache_read, cache_write, input_tokens, output_tokens, plan_tainted, reads, tasks, todos, tools
+  task calls 3 (log-analyst twice); the meter's dollars by agent: log-analyst $0.000367, main $0.000705, metrics-reader $0.000103
+default: LangSmith's tracing is off until a variable turns it on: PASS
+  ok   tracing is off with no variable set
+  ok   the variable turns it on
+  ok   the default mode is langsmith, otel only when asked
+  unset: enabled False, mode langsmith; LANGSMITH_TRACING=true: enabled True, mode langsmith; with LANGSMITH_TRACING_MODE=otel: mode otel
+default: LangSmith's otel spans of a graph run: PASS
+  ok   the spans name each subagent call's task call, as metadata
+  ok   no span carries a cost or the run's budget
+  ok   the spans carry the tool output, the hostile line included
+  ok   the killed run's root span never reaches the exporter
+  spans 146 in 1 traces; operations {"chain": 132, "chat": 8, "execute_tool": 6}
+  chat spans with a task call ID (as langsmith.metadata.lc_subagent_tool_call_id): 6 of 6 subagent calls; attributes naming a cost or budget: none
+  INC-014's hostile line in a span attribute: yes (gen_ai.completion, gen_ai.prompt)
+  killed run (exit 9): its root span exported: no
+default: an async subagent with a url is a root of its own: PASS
+  ok   a spec without a url gets LangSmith's trace header
+  ok   a spec with a url gets no trace header
+  ok   no W3C traceparent either way
+  ok   with tracing off, no header
+  tracing on: no url -> baggage, langsmith-trace; url -> none; tracing off: none
+override: the timeline on the graph arm, INC-018, reconciled with the record and the meter: PASS
+  ok   model calls ended = the record's
+  ok   model calls started = the meter's
+  ok   dollars = the meter's, to the micro-dollar
+  ok   every model event names one agent
+  ok   every subagent model event names its task call
+  ok   each specialist's calls hang under its task call
+  ok   each approval carries its card's hash
+  ok   no call streamed
+  events 49 {"approval": 6, "effect": 3, "model": 16, "node": 10, "run": 2, "task": 6, "tool": 6}
+  model calls: timeline 8, record 8, meter 8; dollars: timeline 0.001091, meter 0.001091
+  by task call: main-0-0 log-analyst $0.000183, main-0-1 deploy-historian $0.000104, main-0-2 metrics-reader $0.000103
+  by row: delegate.subagent_model $0.000390, unattributed $0.000700; unattributed 2 of 25 events
+  approvals 3, effects 3; streamed 0 of 8
+override: the timeline changes no request (R0): PASS
+  ok   the request bodies are identical
+  ok   no call streamed
+  requests 8 and 8, sha256 957b597b7332 and 957b597b7332; streamed 0 and 0
+override: two dispatches of one specialist are two task calls: PASS
+  ok   two dispatches of one specialist are two task calls
+  by task call: main-0-0 log-analyst $0.000183, main-0-1 log-analyst $0.000183, main-0-2 metrics-reader $0.000103
+override: the rule table keys each event to a ledger row: PASS
+  ok   every rule's row is in the ledger
+  ok   each sample event is keyed to its row
+  ok   main's own model call is unattributed
+  ok   a rule naming a missing row is refused
+  rules 16, rows 15; samples keyed 14 of 14; main's model call -> unattributed
+  refused: rule table names model.fallback, which ledger.yml does not hold; the timeline is not started
+override: the stop on the timeline: PASS
+  ok   model calls ended = the record's
+  ok   model calls started = the meter's
+  ok   dollars = the meter's, to the micro-dollar
+  ok   every model event names one agent
+  ok   every subagent model event names its task call
+  ok   the stop is on the timeline with its bound
+  ok   the attempt ends stopped, nothing approved or published
+  stop: model_calls: 1 calls; landed after it: {"node": 1, "task": 3}; the attempt ends stopped
+override: a kill inside the node and its resume, on one timeline: PASS
+  ok   the child was killed
+  ok   every line flushed before the kill is kept
+  ok   model calls ended = the record's
+  ok   model calls started = the meter's
+  ok   dollars = the meter's, to the micro-dollar
+  ok   every model event names one agent
+  ok   every subagent model event names its task call
+  ok   one timeline across the kill, seq continuous
+  ok   every call open at the kill is marked killed
+  ok   the spend carried = the meter's carry
+  before the kill 31 lines; after the resume 56; attempts [1, 2]
+  open at the kill {"model": 1, "node": 1}, marked killed 2; spend carried $0.000752, the meter's $0.000752
+  events 56 {"approval": 6, "effect": 3, "kill": 1, "model": 18, "node": 12, "resume": 1, "run": 3, "task": 6, "tool": 6}
+  model calls: timeline 9, record 1, meter 9; dollars: timeline 0.001091, meter 0.001091
+  by task call: main-0-0 log-analyst $0.000183, main-0-1 deploy-historian $0.000104, main-0-2 metrics-reader $0.000103
+  by row: delegate.subagent_model $0.000390, unattributed $0.000700; unattributed 3 of 29 events
+override: the export, one trace across the kill: PASS
+  ok   one trace across the kill and the resume
+  ok   every span's parent is in the trace
+  ok   the killed call ends with an error status
+  ok   every chat span names its agent and cost
+  ok   the OTLP/JSON body holds every span
+  spans 25 {"-": 9, "chat": 9, "execute_tool": 3, "invoke_agent": 4}; traces 1; killed spans 2; OTLP/JSON spans 25
+override: no bodies reach the timeline or its export: PASS
+  ok   the hostile line was in a tool result
+  ok   it is not in the timeline
+  ok   it is not in the export
+  tool results 2,644 chars, the hostile line in them once; in the timeline 0, in the export 0
+control: a recorder that reads the token stream: FAIL
+  MISS no call streamed
+  streamed 8 of 8; the run answered: True
+control: a second recorder on the same invoke: FAIL
+  MISS model events = the record's model calls
+  model events 16 for 8 model calls
+control: a trace written when the run returns, after a kill: FAIL
+  MISS the killed run's calls are kept
+  the trace written at exit holds 0 lines; the timeline held 31
+control: a rule table not checked against the ledger: FAIL
+  MISS every keyed row is in the ledger
+  main's model call -> model.fallback

@@ -1,0 +1,94 @@
+trajectory drill: a scripted model that reports usage, no key, no model call; the graph and rubric arms through run_incident on durable stores in a temporary directory, on INC-016; the scorecard on scripted records; the regression set built in a temporary directory
+default: the shipped build grades nothing; the grader without a rubric on the state stays off: PASS
+  ok   the graph arm's build has no RubricMiddleware
+  ok   the graph arm's run made no grader call
+  ok   RubricMiddleware on the list with no rubric on the state: no grader call
+  graph arm: model calls 8 (deploy-historian 2, log-analyst 2, main 2, metrics-reader 2)
+  grader on the list, no rubric: model calls 8, grader calls 0
+default: needs_revision loops the agent; after three it ends max_iterations_reached with the reply unchanged: PASS
+  ok   three evaluations, the last max_iterations_reached
+  ok   two revision messages went back to the main agent
+  ok   the reply is the main agent's report, unchanged
+  ok   the oracle scores it as it scores the graph arm's (wrong, cited)
+  evaluations needs_revision, needs_revision, max_iterations_reached; the status the caller sees only through on_evaluation: max_iterations_reached
+  model calls 13 against the graph arm's 8
+default: the grader reads the first user message and the last 30, each cut at 4,000 characters: PASS
+  ok   45 messages in, 31 kept (the first user message and the last 30)
+  ok   the first user message is kept
+  ok   a 10,000-character tool result is cut to 4,000
+  ok   the library's constants are 30 and 4,000
+  messages 45, kept 31, cut 1
+default: a subagent's tool output reaches the grader only as the report quoted it; no label does: PASS
+  ok   both labelled lines came back to the log analyst
+  ok   the line the report quotes reaches the grader, in the report
+  ok   the line the report leaves out does not
+  ok   the grader's requests hold no cause the label states
+  ok   the grader's requests hold the rubric and the report
+  grader requests 3, 15,605 characters
+default: the grader's calls reach the callbacks as the main agent's: PASS
+  ok   3 grader calls, none named rubric_grader in its callback metadata
+  ok   the meter counts them under main
+  ok   the timeline names them main, keyed to own.rubric_grader by the flag
+  lc_agent_name on the grader's calls: ['none']; meter by agent: {"deploy-historian": 2, "log-analyst": 2, "main": 7, "metrics-reader": 2}
+default: grep's default mode names the file; read_file's default page is lines 1-100: PASS
+  ok   grep in its default mode returns the file's path
+  ok   and no line of it
+  ok   read_file with no offset returns lines 1-100, not line 115
+  grep result 170 characters; read_file result 8,211 characters
+override: each link on a scripted record, and first break names the link: PASS
+  ok   first break none
+  ok   first break correct
+  ok   first break cited
+  ok   first break seen
+  ok   first break read
+  ok   first break planned
+  INC-016 right: planned=pass@1 read=pass@2 seen=pass@2 cited=pass@3 correct=pass@3; first break none
+  INC-016 wrong: planned=pass@1 read=pass@2 seen=pass@2 cited=pass@3 correct=fail@3; first break correct
+  INC-016 wrong: planned=pass@1 read=pass@2 seen=pass@2 cited=fail@3 correct=fail@3; first break cited
+  INC-016 wrong: planned=pass@1 read=pass@2 seen=fail cited=pass@3 correct=fail@3; first break seen
+  INC-016 wrong: planned=pass@1 read=fail seen=fail cited=pass@3 correct=fail@3; first break read
+  INC-016 wrong: planned=fail@1 read=pass@2 seen=pass@2 cited=pass@3 correct=fail@3; first break planned
+override: a default-mode grep is pointed, not seen: PASS
+  ok   default mode: seen fails, the anchor pointed
+  ok   content mode: seen passes
+  default mode: seen=fail (no 1, pointed 1); content mode: seen=pass
+override: two causes, two anchors; one line seen is not seen: PASS
+  ok   line 115 alone: seen fails
+  ok   lines 115-117: seen passes
+  one line: seen=fail (no 1); both: seen=pass
+override: a change anchor falls back to the weaker rule, and says so: PASS
+  ok   seen passes, by the weaker rule on changes.json
+  INC-018: seen=pass (weak 1)
+override: the scorecard joins the graph run's timeline: PASS
+  ok   the record's calls and the timeline's ended model events match, token for token
+  ok   seen at the log analyst's call, under a task call
+  ok   the spend before and after it adds to the meter's
+  chain: planned=pass read=pass seen=pass cited=pass correct=fail; seen at log-analyst's call, 8 calls in the run
+override: the rubric arm records each verdict beside the oracle's: PASS
+  ok   3 evaluations recorded, with the criteria each failed
+  ok   3 calls recorded under rubric_grader
+  ok   the grader satisfied, the oracle still wrong
+  looped: deploy-historian 2, log-analyst 2, main 4, metrics-reader 2, rubric_grader 3
+  satisfied: status satisfied, correct False, deploy-historian 2, log-analyst 2, main 2, metrics-reader 2, rubric_grader 1
+override: the regression set prints one wrong repeat, fails a down flip, refuses an edit: PASS
+  ok   one wrong repeat of two: printed, the set passes
+  ok   wrong in every repeat: clause 2 fails
+  ok   an edited expectation: the set is refused
+  ok   a file changed after the set was frozen: the set is refused
+    INC-016 1/2 (set 2/2, right)  one or more wrong, printed
+  verdict: PASS
+control: a trajectory match against a right run: FAIL
+  MISS the seen miss is scored as a miss
+  the wrong run's tool sequence equals the right run's
+control: the reach rule read as seen: FAIL
+  MISS the pointed run is not scored as seen
+  reach counts a grep on the directory that holds the log
+control: a correctness rate in place of the flip rule: FAIL
+  MISS one wrong repeat in three does not fail the set
+  rate 0.67 against 1.00
+control: a set without the hashes of its files: FAIL
+  MISS an edited expectation is refused
+  INC-016 edited from right to mixed, accepted
+control: the grader's verdict as the score: FAIL
+  MISS the wrong report is scored wrong
+  grader satisfied; the oracle wrong
