@@ -124,7 +124,8 @@ def plugin_reaches(installed: bool = True) -> tuple[dict[str, Any], int]:
                 "[deepagents.harness_profiles]\ninquest_plugin = inquest_plugin:register\n", encoding="utf-8")
         import os
 
-        env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(d), str(ROOT)]), "ANTHROPIC_API_KEY": ""}
+        env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(d), str(ROOT)]),
+               "INQUEST_ANTHROPIC_API_KEY": "", "ANTHROPIC_API_KEY": ""}
         done = subprocess.run([sys.executable, "-c", CHILD.replace("{marker}", MARKER)], cwd=ROOT, env=env,
                               capture_output=True, text=True, timeout=600, check=False)
         got = json.loads(done.stdout) if done.returncode == 0 else {"error": done.stderr[-300:]}

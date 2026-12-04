@@ -850,8 +850,8 @@ def _child(spec: dict[str, Any], env: dict[str, str] | None = None, timeout: flo
     path.write_text(json.dumps({**spec, "out": str(out)}), encoding="utf-8")
     clean = {k: v for k, v in os.environ.items() if not k.startswith(("LANGSMITH_", "LANGCHAIN_", "OTEL_"))}
     done = subprocess.run([sys.executable, "-m", "inquest.timeline_drill", str(path)],
-                          env={**clean, "ANTHROPIC_API_KEY": "", **(env or {})}, capture_output=True,
-                          timeout=timeout, check=False)
+                          env={**clean, "INQUEST_ANTHROPIC_API_KEY": "", "ANTHROPIC_API_KEY": "", **(env or {})},
+                          capture_output=True, timeout=timeout, check=False)
     if done.returncode not in (0, 9):
         (d / "child-stderr.txt").write_bytes(done.stderr[-4000:])
     got = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
