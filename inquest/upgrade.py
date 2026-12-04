@@ -20,7 +20,7 @@ advance decides.
   counts.
 
 No model is called by plan, capture, free or decide; every child process runs with
-ANTHROPIC_API_KEY empty.
+INQUEST_ANTHROPIC_API_KEY and ANTHROPIC_API_KEY empty.
 """
 
 from __future__ import annotations
@@ -96,8 +96,8 @@ def python_of(env: Path) -> Path:
 def run(py: Path, args: Sequence[str], project: Path, timeout: float = 3600.0) -> subprocess.CompletedProcess[str]:
     """ARGS under PY, on this checkout's code and files, with PROJECT's pin, lock and
     profile, and no key."""
-    env = {**os.environ, "PYTHONPATH": str(ROOT), "INQUEST_PROJECT": str(project), "ANTHROPIC_API_KEY": "",
-           "PYTHONIOENCODING": "utf-8"}
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "INQUEST_PROJECT": str(project),
+           "INQUEST_ANTHROPIC_API_KEY": "", "ANTHROPIC_API_KEY": "", "PYTHONIOENCODING": "utf-8"}
     return subprocess.run([str(py), *args], cwd=ROOT, env=env, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", timeout=timeout, check=False)
 

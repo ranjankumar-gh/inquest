@@ -120,7 +120,7 @@ def _child(spec: dict[str, Any], timeout: float = 300.0) -> int:
     d.mkdir(parents=True, exist_ok=True)
     path = d / f"spec-{uuid4().hex[:6]}.json"
     path.write_text(json.dumps(spec), encoding="utf-8")
-    env = {**os.environ, "ANTHROPIC_API_KEY": ""}
+    env = {**os.environ, "INQUEST_ANTHROPIC_API_KEY": "", "ANTHROPIC_API_KEY": ""}
     done = subprocess.run([sys.executable, "-m", "inquest.resume_drill", str(path)], env=env,
                           capture_output=True, timeout=timeout, check=False)
     if done.returncode not in (0, 9):
@@ -446,7 +446,7 @@ def two_resumers(lease: bool = False) -> Result:
         path.write_text(json.dumps({**spec, "phase": ph, "die": [], "lease": lease, "barrier": True}),
                         encoding="utf-8")
         procs.append(subprocess.Popen([sys.executable, "-m", "inquest.resume_drill", str(path)],
-                                      env={**os.environ, "ANTHROPIC_API_KEY": ""},
+                                      env={**os.environ, "INQUEST_ANTHROPIC_API_KEY": "", "ANTHROPIC_API_KEY": ""},
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     while not all((d / f"ready-{ph}").exists() for ph in ("resume", "resume2")):
         if any(p.poll() is not None for p in procs):

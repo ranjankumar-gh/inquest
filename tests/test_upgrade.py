@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
+from typing import Any
+
+import pytest
+
+from inquest import upgrade
 
 from inquest.upgrade import (
     RULE,
@@ -139,3 +145,18 @@ def test_the_decision_prints_each_sides_failing_runs_and_matches_the_committed_f
     assert "provider moved" not in lines[-1]
     committed = Path("runs/ch19/decision.txt").read_text(encoding="utf-8").splitlines()
     assert committed == lines
+
+
+def test_a_child_process_gets_both_key_variables_empty(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INQUEST_ANTHROPIC_API_KEY", "sk-ant-inquest")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-other-tool")
+    seen: dict[str, Any] = {}
+
+    def fake_run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        seen.update(kw)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    upgrade.run(Path("python"), ["-c", "pass"], tmp_path)
+    assert seen["env"]["INQUEST_ANTHROPIC_API_KEY"] == ""
+    assert seen["env"]["ANTHROPIC_API_KEY"] == ""
