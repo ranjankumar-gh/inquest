@@ -37,5 +37,10 @@ jobs:
       - name: Tests
         run: uv run pytest -q
 
+      # The tests ran on the plain install, as a reader has it. The type check reads the
+      # optional groups' own types (fastmcp, OpenTelemetry), so it needs them installed.
+      - name: Install the optional groups
+        run: uv sync --locked --all-extras --all-groups
+
       - name: Type check
         run: uv run mypy
