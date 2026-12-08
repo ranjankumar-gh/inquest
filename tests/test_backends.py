@@ -220,6 +220,7 @@ def test_traversal_is_refused_as_a_tool_error(tmp_path: Path) -> None:
     assert result.startswith("Error: Path traversal not allowed")
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="needs a drive letter")
 def test_an_absolute_path_out_of_the_root_ends_the_run(tmp_path: Path) -> None:
     mine, theirs = _tenant_roots(tmp_path)
     path = f"/workspace/{(theirs / 'bw.log').as_posix()}"
@@ -227,6 +228,17 @@ def test_an_absolute_path_out_of_the_root_ends_the_run(tmp_path: Path) -> None:
         _scripted_run([_call("read_file", {"file_path": path}, 1), REPORT],
                       backend=_disk(mine))
     assert str(theirs) in str(err.value)  # the host path, in the error text
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a drive letter leaves the root")
+def test_an_absolute_posix_path_is_read_inside_the_root(tmp_path: Path) -> None:
+    mine, theirs = _tenant_roots(tmp_path)
+    path = f"/workspace/{(theirs / 'bw.log').as_posix()}"
+    state = _scripted_run([_call("read_file", {"file_path": path}, 1), REPORT],
+                          backend=_disk(mine))
+    (result,) = _tool_results(state)
+    assert result.startswith("Error") and "not found" in result
+    assert _bw_line() not in result
 
 
 def _link(at: Path, to: Path) -> bool:
@@ -272,7 +284,7 @@ def test_without_virtual_mode_an_absolute_path_reads_the_other_tenant(
     tmp_path: Path,
 ) -> None:
     mine, theirs = _tenant_roots(tmp_path)
-    # The same path that ends the run in virtual mode, with virtual mode off.
+    # The path that finds nothing in virtual mode, with virtual mode off.
     path = f"/workspace/{(theirs / 'bw.log').as_posix()}"
     state = _scripted_run([_call("read_file", {"file_path": path}, 1), REPORT],
                           backend=_disk(mine, virtual=False))
