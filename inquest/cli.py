@@ -286,6 +286,8 @@ def main(argv: list[str] | None = None) -> int:
     fl.add_argument("file")
     fl.add_argument("--json", action="store_true", help="every rate as JSON too")
     fl.add_argument("--out", default=None, help="also write the printout here")
+    df = sub.add_parser("drift", help="Chapter 3: one version in two batches, the gap per grade, offline")
+    df.add_argument("--out", default=None, help="also write the printout here")
     rs = sub.add_parser("rescore")
     rs.add_argument("file")
     bu = sub.add_parser("budget", help="the context budget profile (Chapter 4)")
@@ -840,6 +842,10 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.trajectory import card_lines
 
         _emit(card_lines(args.files, args.timelines, incident=args.incident), args.out)
+    elif args.cmd == "drift":
+        from inquest.drift import drift_lines
+
+        _emit(drift_lines(), args.out)
     elif args.cmd == "key":
         from inquest import records as stored
         from inquest.loose_key import key_lines

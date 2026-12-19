@@ -1,0 +1,15 @@
+the same version in two batches: larger grade median over the smaller, less one
+pair | easy model_calls | medium model_calls | hard model_calls | easy input_tokens | medium input_tokens | hard input_tokens
+runs/ch03/aa.jsonl@A / runs/ch03/aa.jsonl@A2 | 18% | 8% | 7% | 14% | 7% | 29%
+runs/ch04/diff-context-budget.jsonl@context-budget / runs/ch05/baseline.jsonl@context-budget | 8% | 8% | 8% | 8% | 26% | 22%
+runs/ch05/diff-backend-routes.jsonl@backend-routes / runs/ch06/baseline.jsonl@backend-routes | 8% | 0% | 0% | 2% | 5% | 3%
+runs/ch06/diff-workspace-provenance.jsonl@workspace-provenance / runs/ch07/baseline.jsonl@workspace-provenance | 0% | 8% | 0% | 12% | 8% | 33%
+runs/ch07/baseline.jsonl@workspace-provenance / runs/ch08/baseline.jsonl@workspace-provenance | 0% | 8% | 0% | 19% | 12% | 33%
+runs/ch09/baseline.jsonl@delegate-verdicts / runs/ch10/baseline.jsonl@delegate-verdicts | 15% | 0% | 7% | 15% | 8% | 2%
+runs/ch10/diff-skills.jsonl@skills / runs/ch11/baseline.jsonl@skills | 0% | 0% | 0% | 1% | 5% | 5%
+runs/ch11/diff-memory.jsonl@memory / runs/ch12/baseline.jsonl@memory | 0% | 8% | 0% | 16% | 11% | 14%
+runs/ch12/diff-authority.jsonl@authority / runs/ch13/baseline.jsonl@authority | 0% | 0% | 0% | 4% | 6% | 11%
+runs/ch13/diff-approval.jsonl@approval / runs/ch14/baseline.jsonl@approval | 0% | 0% | 7% | 2% | 17% | 4%
+runs/ch19/before.jsonl@graph / runs/closer/control.jsonl@graph | 0% | 12% | 4% | 9% | 2% | 0%
+largest of 11 | 18% | 12% | 8% | 19% | 26% | 33%
+median of 11 | 0% | 8% | 0% | 9% | 8% | 11%
