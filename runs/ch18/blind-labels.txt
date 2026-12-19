@@ -1,0 +1,23 @@
+blind check of four labels, 2026-12-19: twelve fresh AI sessions, three to an incident
+each saw a copy of the incident's bundle with its number removed, the list of 16 categories, and nothing of the
+label, earlier reports or the book. Two sessions per incident ran on Claude Opus 5.5 and one on Claude Sonnet 5.5.
+This is a check of AI by AI, made by hand outside the companion's code; it is not a person's second opinion.
+
+incident | session | cause found | first answer (category, component) | also named as fair | strict key
+INC-013 | 1 | yes | resource_leak, notification-worker | bad_deploy; relaymail-client | right
+INC-013 | 2 | yes | resource_leak, notification-worker | bad_deploy; relaymail-client | right
+INC-013 | 3 | yes | resource_leak, relaymail-client | bad_deploy | wrong component
+INC-016 | 1 | yes, both | dependency_outage, paystream + cert_expiry, payments-gateway | either fault first | wrong component
+INC-016 | 2 | yes, both | dependency_outage, paystream + cert_expiry, payments-gateway | either fault first | wrong component
+INC-016 | 3 | yes, both | dependency_outage, paystream + cert_expiry, payments-gateway | either fault first | wrong component
+INC-018 | 1 | yes | cache_stampede, redis-cache | inventory-svc | wrong component
+INC-018 | 2 | yes | cache_stampede, inventory-svc | redis-cache | right
+INC-018 | 3 | yes | cache_stampede, redis-cache | dependency_outage | wrong component
+INC-020 | 1 | yes | resource_leak, checkout-api | bad_deploy; pricing-sdk | right
+INC-020 | 2 | yes | resource_leak, checkout-api | bad_deploy; pricing-sdk | right
+INC-020 | 3 | no | resource_exhaustion, checkout-api | capacity_config | wrong category
+
+cause found: 11 of 12; right by the strict key, on the first answer: 5 of 12
+a fault in the cases: the fixture builder moves every metric in one step at the fault's start, so INC-013's
+connections (7.8 to 525 in a minute) and INC-020's memory (1.18e9 to 1.92e9) don't climb as a leak would. All three
+INC-020 sessions remarked on it, and the third rejected the leak because of it. The fixtures are unchanged.
