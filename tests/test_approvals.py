@@ -144,6 +144,27 @@ def test_the_payload_is_refused_by_the_card_not_by_severity() -> None:
     assert _passes(drill.quote_check)
 
 
+def test_the_card_shows_and_hashes_the_whole_argument() -> None:
+    """Two calls that differ only after the 160th character: the approver sees the
+    difference and the evidence hash moves, on the agent's card and on the graph's."""
+    from inquest.approvals import text
+    from inquest.graph import crossed_card
+
+    start = "Checkout errors since 09:10. " * 8  # 232 characters
+    ends = ("Roll back checkout-api.", "Delete the orders table.")
+
+    def calls(tail: str) -> list[dict[str, Any]]:
+        call = {"name": "page_oncall", "args": {"message": start + tail}, "id": "c1"}
+        crossed = {"tool": call["name"], "args": call["args"], "id": "c1"}
+        return [Card(Matrix.load()).build(call, {"messages": []}),
+                crossed_card(Card(Matrix.load()), crossed, {})]
+
+    before, after = calls(ends[0]), calls(ends[1])
+    for one, other in zip(before, after, strict=True):
+        assert ends[0] in text(one) and ends[1] in text(other)
+        assert one["evidence_hash"] != other["evidence_hash"]
+
+
 # -- the loop and the approvers --
 
 

@@ -262,9 +262,9 @@ def _incident(bundle: Mapping[str, str]) -> dict[str, Any]:
     return {k: data.get(k) for k in ("id", "title", "severity", "opened_at")}
 
 
-def _arg(value: Any, limit: int = 160) -> str:
-    text = value if isinstance(value, str) else json.dumps(value)
-    return text if len(text) <= limit else text[: limit - 3] + "..."
+def _arg(value: Any) -> str:
+    """An argument whole, as the card shows it and the evidence hash covers it."""
+    return value if isinstance(value, str) else json.dumps(value)
 
 
 def untrusted_results(messages: Sequence[Any]) -> list[tuple[str, str]]:
