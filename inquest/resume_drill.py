@@ -180,11 +180,18 @@ def _rig(spec: dict[str, Any], log: Log) -> tuple[Any, Any]:
         """Perform an effect (an action into the sink)."""
         def effect_() -> str:
             sink.append("act", {"effect": effect, "phase": log.phase})
+            if log.phase == "run" and spec.get("die_in_effect") == effect:
+                # After the effect and before the sink's done line: the gap a key cannot close.
+                log.ev("KILL", f"inside {effect}")
+                os._exit(9)
             return f"{effect} done"
         if keyed == "none":
             return effect_()
         key = f"{THREAD}:{tool_call_id}" if keyed == "tool_call_id" else f"{THREAD}:{uuid4().hex}"
-        return sink.once("act", key, effect_)
+        said = sink.once("act", key, effect_)
+        if key in sink.unknown:
+            log.ev("act", "unknown", said)
+        return said
 
     @tool
     def spin(agent: str, seconds: float) -> str:
@@ -281,6 +288,7 @@ def _counts(d: Path) -> dict[str, Any]:
     rows = [json.loads(x) for x in sink.read_text(encoding="utf-8").splitlines()] if sink.is_file() else []
     out["effects"] = dict(Counter(r["effect"] for r in rows))
     out["twice"] = sorted(k for k, n in out["effects"].items() if n > 1)
+    out["unknown"] = [x["x"] for x in evs if x["what"] == "unknown"]
     return out
 
 
@@ -338,6 +346,13 @@ def cut_call(where: list[dict[str, Any]], effect: str, keyed: str = "none") -> R
     n = c["effects"].get(effect, 0)
     return {"the child was killed": c["exit"] == 9, "the run answers on resume": c["resume"]["answered"],
             f"{effect} ran twice": n == 2}, [f"{effect} {n}" + (f"; ran twice: {', '.join(c['twice']) or 'none'}" if keyed != "none" else "")]
+
+
+def cut_in_the_gap(keyed: str) -> dict[str, Any]:
+    """The main agent's action lands and the process dies before anything records it. A test
+    runs this (tests/test_resume.py) and the drill does not print it, so the drill's
+    committed output stays the one later chapters compare with."""
+    return _trial("gap", [], durability="sync", keyed=keyed, die_in_effect="main-page")
 
 
 def model_again() -> Result:

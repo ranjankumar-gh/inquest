@@ -546,6 +546,11 @@ def main(argv: list[str] | None = None) -> int:
     tj.add_argument("--timelines", nargs="*", default=[], help="directories of Chapter 17 timelines to join")
     tj.add_argument("--incident", default=None, help="also print every scored run of this incident, one chain each")
     tj.add_argument("--out", default=None)
+    ky = sub.add_parser("key", help="Chapter 18: stored runs marked again with a looser key, offline")
+    ky.add_argument("files", nargs="+", help="run files or globs (expanded here)")
+    ky.add_argument("--flips", nargs=2, action="append", default=[], metavar=("FROM", "TO"),
+                    help="FILE@ARM twice: the incidents that flip between two batches, under each key")
+    ky.add_argument("--out", default=None)
     rg = sub.add_parser("regression", help="Chapter 18: the regression set")
     rgs = rg.add_subparsers(dest="regression_cmd", required=True)
     rgb = rgs.add_parser("baseline", help="write the set from the current build's committed run files")
@@ -835,6 +840,13 @@ def main(argv: list[str] | None = None) -> int:
         from inquest.trajectory import card_lines
 
         _emit(card_lines(args.files, args.timelines, incident=args.incident), args.out)
+    elif args.cmd == "key":
+        from inquest import records as stored
+        from inquest.loose_key import key_lines
+        from inquest.trajectory import expand
+
+        named = {f.replace("\\", "/"): stored.read(Path(f)) for f in expand(args.files)}
+        _emit(key_lines(named, [(a, b) for a, b in args.flips]), args.out)
     elif args.cmd == "regression":
         return _regression_cmd(args)
     elif args.cmd == "drill" and args.graph:

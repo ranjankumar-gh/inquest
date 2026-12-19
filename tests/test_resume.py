@@ -49,6 +49,18 @@ def test_a_key_cut_mid_effect_is_reported_not_rerun(tmp_path: Path) -> None:
     assert sink.counts() == {}
 
 
+def test_a_process_killed_between_an_action_and_its_record() -> None:
+    """A real kill in the gap. With a key the action is not repeated and the model is told the
+    result is unknown; without one it is performed twice."""
+    from inquest.resume_drill import cut_in_the_gap
+
+    keyed, bare = cut_in_the_gap("tool_call_id"), cut_in_the_gap("none")
+    assert keyed["exit"] == bare["exit"] == 9
+    assert keyed["effects"]["main-page"] == 1 and keyed["resume"]["answered"]
+    assert keyed["unknown"] == [UNKNOWN.format(action="act")]
+    assert bare["effects"]["main-page"] == 2 and bare["unknown"] == []
+
+
 def test_keyed_actions_show_the_model_the_same_schemas(tmp_path: Path) -> None:
     plain = action_tools(Sink(tmp_path / "a"))
     keyed = action_tools(Sink(tmp_path / "b"), Durable().keys("t") or (lambda c: c))

@@ -1,0 +1,40 @@
+2059 runs, 663 wrong under the strict key; what the wrong ones got right:
+  component only               255
+  category only                236
+  neither, or a cause missing  172
+right under each key, batches of 20 or more:
+  runs/ch03/aa.jsonl@A                                  57  strict 38 (67%)  loose 51 (89%)
+  runs/ch03/aa.jsonl@A2                                 57  strict 42 (74%)  loose 53 (93%)
+  runs/ch03/diff-verify-before-stop-2.jsonl@verify-before-stop  57  strict 43 (75%)  loose 50 (88%)
+  runs/ch04/diff-context-budget.jsonl@context-budget    58  strict 38 (66%)  loose 53 (91%)
+  runs/ch05/baseline.jsonl@context-budget               60  strict 43 (72%)  loose 54 (90%)
+  runs/ch05/diff-backend-routes.jsonl@backend-routes    60  strict 37 (62%)  loose 57 (95%)
+  runs/ch06/baseline.jsonl@backend-routes               60  strict 39 (65%)  loose 56 (93%)
+  runs/ch06/diff-quarantine.jsonl@quarantine            60  strict 36 (60%)  loose 52 (87%)
+  runs/ch06/diff-workspace-provenance.jsonl@workspace-provenance  60  strict 46 (77%)  loose 55 (92%)
+  runs/ch07/baseline.jsonl@workspace-provenance         60  strict 40 (67%)  loose 55 (92%)
+  runs/ch07/diff-todo-list.jsonl@todo-list              60  strict 42 (70%)  loose 56 (93%)
+  runs/ch08/baseline.jsonl@workspace-provenance         60  strict 40 (67%)  loose 52 (87%)
+  runs/ch08/diff-inline.jsonl@inline                    60  strict 43 (72%)  loose 54 (90%)
+  runs/ch08/diff-scoped-main.jsonl@scoped-main          60  strict 41 (68%)  loose 59 (98%)
+  runs/ch09/baseline.jsonl@delegate-verdicts            60  strict 40 (67%)  loose 54 (90%)
+  runs/ch09/diff-async-supervised.jsonl@async-supervised  60  strict 42 (70%)  loose 54 (90%)
+  runs/ch09/diff-async.jsonl@async                      60  strict 44 (73%)  loose 55 (92%)
+  runs/ch09/invalid-diff-async-pre-45a8840.jsonl@async  60  strict 43 (72%)  loose 55 (92%)
+  runs/ch10/baseline.jsonl@delegate-verdicts            60  strict 40 (67%)  loose 54 (90%)
+  runs/ch10/diff-skills.jsonl@skills                    60  strict 39 (65%)  loose 55 (92%)
+  runs/ch11/baseline.jsonl@skills                       60  strict 38 (63%)  loose 55 (92%)
+  runs/ch11/diff-memory.jsonl@memory                    60  strict 36 (60%)  loose 56 (93%)
+  runs/ch12/baseline.jsonl@memory                       60  strict 40 (67%)  loose 55 (92%)
+  runs/ch12/diff-authority.jsonl@authority              60  strict 43 (72%)  loose 55 (92%)
+  runs/ch13/baseline.jsonl@authority                    60  strict 39 (65%)  loose 57 (95%)
+  runs/ch13/diff-approval.jsonl@approval                60  strict 42 (70%)  loose 55 (92%)
+  runs/ch14/baseline.jsonl@approval                     60  strict 37 (62%)  loose 55 (92%)
+  runs/ch16/pairs.jsonl@durable                         20  strict 12 (60%)  loose 18 (90%)
+  runs/ch16/pairs.jsonl@graph                           20  strict 14 (70%)  loose 18 (90%)
+  runs/ch19/after.jsonl@graph                           60  strict 40 (67%)  loose 56 (93%)
+  runs/ch19/before.jsonl@graph                          60  strict 44 (73%)  loose 54 (90%)
+  runs/closer/control.jsonl@graph                       40  strict 28 (70%)  loose 38 (95%)
+  runs/closer/port.jsonl@ported                         60  strict 42 (70%)  loose 55 (92%)
+flips runs/ch06/diff-workspace-provenance.jsonl@workspace-provenance -> runs/ch06/diff-quarantine.jsonl@quarantine: strict INC-002 down, INC-006 down; loose none
+flips runs/ch08/baseline.jsonl@workspace-provenance -> runs/ch08/diff-scoped-main.jsonl@scoped-main: strict none; loose INC-016 up
