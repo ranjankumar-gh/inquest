@@ -46,9 +46,9 @@ Every live run of the book's default model is counted in `runs/budget.yml`, whic
 past its cap. Its count starts with the runs that produced the book's printed numbers. Those run
 records are committed under `runs/`, so every number can be checked without running anything.
 
-## Async subagents (Chapter 9)
+## Async subagents (Chapter 8, tag `ch09-async-subagents`)
 
-Chapter 9 runs the three specialists as async subagents on a local Agent Server
+Chapter 8 runs the three specialists as async subagents on a local Agent Server
 (`langgraph dev`). The server is an optional dependency group; a plain `uv sync` does not install
 it:
 
